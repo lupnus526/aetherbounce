@@ -22,8 +22,8 @@
   }
   canvas {
     display: block;
-    width: 100%;
-    height: 100%;
+    width: 100vw;
+    height: 100vh;
   }
 
   /* Scrollbar discreta */
@@ -131,8 +131,8 @@
   /* HUD Superior Esquerdo */
   #hud-top-left {
     position: fixed;
-    top: 10px;
-    left: 10px;
+    top: 12px;
+    left: 12px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -140,13 +140,13 @@
     z-index: 15;
   }
   .duel-card {
-    background: rgba(9, 16, 32, 0.88);
-    border: 1px solid rgba(56, 189, 248, 0.36);
+    background: rgba(9, 16, 32, 0.86);
+    border: 1px solid rgba(56, 189, 248, 0.34);
     border-radius: 14px;
     padding: 9px 12px;
     backdrop-filter: blur(10px);
-    min-width: 225px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    min-width: 220px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
   .duel-header {
     display: flex;
@@ -159,12 +159,20 @@
     font-weight: 800;
     font-size: 13px;
     color: #38bdf8;
+    max-width: 115px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rival-name {
+    font-weight: 800;
+    font-size: 13px;
+    color: #f472b6;
     max-width: 120px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .rival-name { font-weight: 800; font-size: 13px; color: #f472b6; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mode-badge {
     background: rgba(56, 189, 248, 0.16);
     border: 1px solid rgba(56, 189, 248, 0.45);
@@ -207,11 +215,11 @@
   }
   .sub-meta b { color: #f8fafc; }
 
-  /* HUD Superior Direito & Botões Arrumados */
+  /* HUD Superior Direito & Botões */
   #hud-top-right {
     position: fixed;
-    top: 10px;
-    right: 10px;
+    top: 12px;
+    right: 12px;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -219,12 +227,12 @@
     z-index: 15;
   }
   .rival-box {
-    background: rgba(9, 16, 32, 0.88);
-    border: 1px solid rgba(244, 114, 182, 0.36);
+    background: rgba(9, 16, 32, 0.86);
+    border: 1px solid rgba(244, 114, 182, 0.34);
     border-radius: 14px;
     padding: 8px 12px;
     backdrop-filter: blur(10px);
-    min-width: 185px;
+    min-width: 190px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
   .hud-btn-group {
@@ -234,7 +242,7 @@
     gap: 6px;
   }
   .ui-btn {
-    background: rgba(13, 23, 45, 0.92);
+    background: rgba(13, 23, 45, 0.9);
     color: #f1f5f9;
     border: 1px solid rgba(56, 189, 248, 0.32);
     border-radius: 10px;
@@ -262,10 +270,10 @@
   /* Menu Moderno de Salas no Quarto */
   #lobby-room-menu {
     position: fixed;
-    top: 126px;
+    top: 120px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(440px, calc(100% - 24px));
+    width: min(430px, calc(100% - 24px));
     background: rgba(9, 16, 33, 0.92);
     border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 16px;
@@ -463,27 +471,39 @@
   }
   .equip-btn.active { background: #1e293b; color: #4ade80; border: 1px solid #4ade80; }
 
-  /* Chat em Baixo - Visual Arrumado */
+  /* Chat Organizado na Direita */
   #chat-dock {
     position: fixed;
-    bottom: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(500px, calc(100% - 20px));
-    background: rgba(8, 15, 30, 0.9);
-    border: 1px solid rgba(56, 189, 248, 0.38);
+    bottom: 14px;
+    right: 14px;
+    width: min(350px, calc(100% - 28px));
+    background: rgba(8, 15, 30, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.36);
     border-radius: 14px;
     backdrop-filter: blur(10px);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
     z-index: 25;
     overflow: hidden;
   }
+  .chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    background: rgba(13, 24, 46, 0.95);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  }
   #chat-messages {
-    max-height: 78px;
+    max-height: 92px;
     overflow-y: auto;
-    padding: 8px 12px;
-    font-size: 11.5px;
-    line-height: 1.4;
+    padding: 7px 10px;
+    font-size: 11px;
+    line-height: 1.38;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -491,8 +511,8 @@
   .chat-line {
     color: #e2e8f0;
     word-break: break-word;
-    background: rgba(15, 23, 42, 0.45);
-    padding: 2px 7px;
+    background: rgba(15, 23, 42, 0.52);
+    padding: 3px 7px;
     border-radius: 6px;
   }
   .chat-line .tag-sys { color: #38bdf8; font-weight: 800; }
@@ -513,7 +533,7 @@
     outline: none;
     color: #f8fafc;
     padding: 5px 4px;
-    font-size: 12px;
+    font-size: 11.5px;
     user-select: text;
     -webkit-user-select: text;
   }
@@ -523,8 +543,8 @@
     color: #061021;
     border: none;
     border-radius: 8px;
-    padding: 6px 13px;
-    font-size: 11.5px;
+    padding: 6px 12px;
+    font-size: 11px;
     font-weight: 800;
     cursor: pointer;
     transition: filter 0.15s ease, transform 0.1s ease;
@@ -532,33 +552,33 @@
   #chat-send:hover { filter: brightness(1.06); }
   #chat-send:active { transform: scale(0.95); }
 
-  /* Controles Touch Modernos (Esquerda, Direita, Pulo e Dash) */
+  /* Controles Touch / Ações Organizados na Esquerda */
   #touch-left {
     position: fixed;
-    bottom: 132px;
+    bottom: 14px;
     left: 14px;
     display: flex;
-    gap: 10px;
+    gap: 8px;
     z-index: 20;
     touch-action: none;
   }
   #touch-right {
     position: fixed;
-    bottom: 132px;
-    right: 14px;
+    bottom: 76px;
+    left: 14px;
     display: flex;
-    gap: 10px;
+    gap: 8px;
     z-index: 20;
     touch-action: none;
   }
   .touch-btn {
-    width: 54px;
-    height: 54px;
-    border-radius: 16px;
-    border: 1.5px solid rgba(56, 189, 248, 0.52);
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    border: 1.5px solid rgba(56, 189, 248, 0.5);
     background: linear-gradient(160deg, rgba(16, 29, 56, 0.92), rgba(8, 15, 30, 0.94));
     color: #f8fafc;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 0.3px;
     display: flex;
@@ -573,7 +593,7 @@
     transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
   }
   .touch-btn span {
-    font-size: 7.5px;
+    font-size: 7px;
     color: #93c5fd;
     font-weight: 800;
     letter-spacing: 0.4px;
@@ -612,12 +632,14 @@
   #btn-dash span { color: #f3e8ff; }
 
   @media (max-width: 720px) {
-    .duel-card { min-width: 162px; padding: 6px 9px; }
-    .rival-box { min-width: 142px; padding: 6px 9px; }
-    #chat-messages { max-height: 66px; font-size: 11px; }
-    #lobby-room-menu { top: 132px; }
-    .touch-btn { width: 50px; height: 50px; border-radius: 14px; font-size: 11px; }
-    #touch-left, #touch-right { bottom: 126px; gap: 8px; }
+    .duel-card { min-width: 158px; padding: 6px 9px; }
+    .rival-box { min-width: 146px; padding: 6px 9px; }
+    #chat-dock { width: min(260px, calc(100% - 140px)); bottom: 10px; right: 10px; }
+    #chat-messages { max-height: 68px; font-size: 10.5px; }
+    #lobby-room-menu { top: 124px; }
+    .touch-btn { width: 46px; height: 46px; border-radius: 13px; font-size: 11px; }
+    #touch-left { bottom: 10px; left: 10px; gap: 6px; }
+    #touch-right { bottom: 64px; left: 10px; gap: 6px; }
   }
 </style>
 </head>
@@ -714,7 +736,7 @@
   <p id="banner-sub">Crie uma sala ou entre em uma sala disponível.</p>
 </div>
 
-<!-- Controles Touch Mobile -->
+<!-- Controles na Esquerda -->
 <div id="touch-left">
   <button class="touch-btn" id="btn-left">◀<span>ESQ</span></button>
   <button class="touch-btn" id="btn-right">▶<span>DIR</span></button>
@@ -724,11 +746,15 @@
   <button class="touch-btn" id="btn-jump">PULO<span>WJ</span></button>
 </div>
 
-<!-- Chat em Baixo -->
+<!-- Chat Organizado na Direita -->
 <div id="chat-dock">
+  <div class="chat-header">
+    <span>Chat da Sala</span>
+    <span id="ui-chat-status">Online</span>
+  </div>
   <div id="chat-messages"></div>
   <form id="chat-form">
-    <input id="chat-input" type="text" maxlength="140" placeholder="Digite uma mensagem ou /limpar..." autocomplete="off" />
+    <input id="chat-input" type="text" maxlength="140" placeholder="Mensagem ou /limpar..." autocomplete="off" />
     <button id="chat-send" type="submit">Enviar</button>
   </form>
 </div>
@@ -857,6 +883,13 @@ let serverRooms = [];
 let remotePeers = [];
 let lastStateSentAt = 0;
 
+function setChatStatus(label, connected) {
+  const el = document.getElementById('ui-chat-status');
+  if (!el) return;
+  el.textContent = label;
+  el.style.color = connected ? '#6ee7b7' : '#fca5a5';
+}
+
 function mergeRemotePeers(incomingPeers) {
   const prevById = new Map(remotePeers.map(p => [p.id, p]));
   remotePeers = incomingPeers.map(raw => {
@@ -895,14 +928,17 @@ function connectSocket() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
     return;
   }
+  setChatStatus('Conectando...', false);
   try {
     ws = new WebSocket(WS_URL);
   } catch (e) {
+    setChatStatus('Offline', false);
     pushChat('Sistema', `Não foi possível iniciar o WebSocket (${WS_URL}).`, 'sys');
     return;
   }
 
   ws.addEventListener('open', () => {
+    setChatStatus('Online', true);
     pushChat('Sistema', `Conectado ao servidor (${WS_URL}).`, 'sys');
     if (isLoggedIn) {
       sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
@@ -947,6 +983,7 @@ function connectSocket() {
 
   ws.addEventListener('close', () => {
     remotePeers = [];
+    setChatStatus('Offline', false);
     pushChat('Sistema', `Desconectado de ${WS_URL} — verifique se o servidor está online e ativo na pasta server (npm start).`, 'sys');
   });
 }
@@ -972,7 +1009,7 @@ function syncRivalFromPeers() {
   updateHUD();
 }
 
-/* ================= CHAT EM BAIXO ================= */
+/* ================= CHAT ================= */
 const chatMessagesEl = document.getElementById('chat-messages');
 const chatFormEl = document.getElementById('chat-form');
 const chatInputEl = document.getElementById('chat-input');
@@ -1932,7 +1969,7 @@ function updateHUD() {
   document.getElementById('ui-match-wins').textContent = player.matchWins;
 }
 
-/* ================= LOOP & RENDERIZAÇÃO ================= */
+/* ================= LOOP & RENDERIZAÇÃO FULL SCREEN ================= */
 let lastTime = performance.now();
 
 function update(dt, now) {
@@ -2011,15 +2048,21 @@ function update(dt, now) {
   updateHUD();
 }
 
-function drawLobbyRoom() {
-  const grad = ctx.createLinearGradient(0, 0, 0, LOBBY_ROOM.height);
-  grad.addColorStop(0, '#070d1b');
-  grad.addColorStop(0.65, '#0d1b33');
-  grad.addColorStop(1, '#122442');
+function drawFullScreenBackground(topColor, midColor, botColor) {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, topColor);
+  grad.addColorStop(0.55, midColor);
+  grad.addColorStop(1, botColor);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, LOBBY_ROOM.width, LOBBY_ROOM.height);
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawLobbyRoom() {
+  drawFullScreenBackground('#070d1b', '#0d1b33', '#122442');
 
   ctx.save();
+  ctx.translate(-camera.x, -camera.y);
+
   drawRoundedRect(ctx, 470, 110, 120, 130, 12);
   ctx.fillStyle = '#060a14';
   ctx.fill();
@@ -2042,6 +2085,7 @@ function drawLobbyRoom() {
   ctx.restore();
 
   ctx.save();
+  ctx.translate(-camera.x, -camera.y);
   const mx = LOBBY_ROOM.roomMenuX;
   const my = LOBBY_ROOM.floorY;
   ctx.fillStyle = '#162642';
@@ -2058,6 +2102,7 @@ function drawLobbyRoom() {
   ctx.restore();
 
   ctx.save();
+  ctx.translate(-camera.x, -camera.y);
   const px = LOBBY_ROOM.portalX;
   const py = LOBBY_ROOM.floorY;
   const pulse = 0.75 + Math.sin(performance.now() * 0.006) * 0.25;
@@ -2261,47 +2306,53 @@ function draw() {
   const sx = (Math.random() - 0.5) * camera.shake;
   const sy = (Math.random() - 0.5) * camera.shake;
 
-  ctx.save();
-  ctx.translate(-camera.x + sx, -camera.y + sy);
-
   if (gameMode === 'lobby') {
     drawLobbyRoom();
   } else {
-    const grad = ctx.createLinearGradient(0, 0, 0, currentArena.height);
-    grad.addColorStop(0, '#060a14');
-    grad.addColorStop(0.55, '#0b162a');
-    grad.addColorStop(1, '#10213b');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, currentArena.width, currentArena.height);
+    drawFullScreenBackground('#060a14', '#0b162a', '#10213b');
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
     ctx.lineWidth = 1;
-    for (let x = 0; x < currentArena.width; x += 60) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, currentArena.height); ctx.stroke();
+    const gridSize = 60;
+    const offsetX = -(camera.x % gridSize);
+    const offsetY = -(camera.y % gridSize);
+    for (let x = offsetX; x < W; x += gridSize) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
     }
-    for (let y = 0; y < currentArena.height; y += 60) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(currentArena.width, y); ctx.stroke();
+    for (let y = offsetY; y < H; y += gridSize) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
+    ctx.restore();
+  }
 
+  ctx.save();
+  ctx.translate(-camera.x + sx, -camera.y + sy);
+
+  if (gameMode !== 'lobby') {
     drawArenaBackdrop();
 
-    const abGrad = ctx.createLinearGradient(0, currentArena.abyssY - 12, 0, currentArena.height);
-    abGrad.addColorStop(0, 'rgba(239, 68, 68, 0.25)');
+    const abyssScreenLeft = -camera.x + sx - 40;
+    const abyssWidth = Math.max(W + 80, currentArena.width + 80);
+    const abyssHeight = Math.max(120, H - (currentArena.abyssY - camera.y + sy) + 80);
+    const abGrad = ctx.createLinearGradient(0, currentArena.abyssY - 12, 0, currentArena.abyssY + abyssHeight);
+    abGrad.addColorStop(0, 'rgba(239, 68, 68, 0.22)');
     abGrad.addColorStop(1, 'rgba(127, 29, 29, 0.72)');
     ctx.fillStyle = abGrad;
-    ctx.fillRect(0, currentArena.abyssY, currentArena.width, currentArena.height - currentArena.abyssY);
+    ctx.fillRect(abyssScreenLeft, currentArena.abyssY, abyssWidth, abyssHeight);
 
     ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.moveTo(0, currentArena.abyssY);
-    ctx.lineTo(currentArena.width, currentArena.abyssY);
+    ctx.moveTo(abyssScreenLeft, currentArena.abyssY);
+    ctx.lineTo(abyssScreenLeft + abyssWidth, currentArena.abyssY);
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
   for (const p of activePlatforms) {
+    if (p.type === 'wall') continue;
     if (p.type === 'upperFloor') {
       ctx.save();
       ctx.fillStyle = '#0d1f38';
@@ -2312,11 +2363,12 @@ function draw() {
       ctx.stroke();
       ctx.restore();
     } else {
-      ctx.fillStyle = p.type === 'roomFloor' ? '#0f233d' : (p.type === 'startFloor' ? '#0f2942' : '#1e293b');
+      ctx.fillStyle = p.type === 'roomFloor' ? '#0f233d' : '#0f2942';
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = (p.type === 'startFloor' || p.type === 'roomFloor') ? 2 : 1.5;
-      ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.strokeRect(p.x, p.y, p.w, p.h);
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      ctx.stroke();
     }
   }
 
