@@ -30,14 +30,14 @@
     display: block;
     width: 100vw;
     height: 100vh;
+    transform: translateZ(0);
   }
 
   /* Aviso caso o aparelho esteja em pé (Retrato) */
   #rotate-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(6, 10, 20, 0.96);
-    backdrop-filter: blur(10px);
+    background: rgba(6, 10, 20, 0.97);
     display: none;
     flex-direction: column;
     align-items: center;
@@ -71,8 +71,7 @@
   #login-screen {
     position: fixed;
     inset: 0;
-    background: radial-gradient(circle at 50% 30%, rgba(15, 36, 69, 0.22) 0%, rgba(6, 10, 20, 0.52) 78%);
-    backdrop-filter: blur(2px);
+    background: radial-gradient(circle at 50% 30%, rgba(15, 36, 69, 0.35) 0%, rgba(6, 10, 20, 0.72) 78%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -84,12 +83,11 @@
     max-width: 400px;
     max-height: 94vh;
     overflow-y: auto;
-    background: rgba(9, 16, 32, 0.91);
+    background: rgba(9, 16, 32, 0.95);
     border: 1px solid rgba(56, 189, 248, 0.48);
     border-radius: 18px;
     padding: 16px 18px;
-    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
-    backdrop-filter: blur(12px);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.75);
   }
   .login-badge {
     display: inline-block;
@@ -129,7 +127,7 @@
     -webkit-user-select: text;
     margin-bottom: 10px;
   }
-  #login-name-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+  #login-name-input:focus { border-color: #38bdf8; }
   .login-skins {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -155,7 +153,7 @@
   }
   .login-skin-btn.selected {
     border-color: #38bdf8;
-    background: rgba(2, 132, 199, 0.24);
+    background: rgba(2, 132, 199, 0.28);
     color: #fff;
   }
   .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
@@ -171,7 +169,7 @@
     cursor: pointer;
   }
 
-  /* HUD Superior Esquerdo */
+  /* HUD Superior Esquerdo (sem blur pesado para 60 FPS no mobile) */
   #hud-top-left {
     position: fixed;
     top: max(10px, env(safe-area-inset-top));
@@ -181,15 +179,15 @@
     gap: 8px;
     pointer-events: none;
     z-index: 15;
+    contain: layout style;
   }
   .duel-card {
-    background: rgba(9, 16, 32, 0.84);
+    background: rgba(9, 16, 32, 0.92);
     border: 1px solid rgba(56, 189, 248, 0.34);
     border-radius: 14px;
     padding: 8px 11px;
-    backdrop-filter: blur(10px);
     min-width: 220px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   }
   .duel-header {
     display: flex;
@@ -208,7 +206,7 @@
     width: 30px;
     height: 30px;
     border-radius: 9px;
-    background: rgba(15, 23, 42, 0.95);
+    background: #0f172a;
     border: 1px solid rgba(56, 189, 248, 0.38);
     flex-shrink: 0;
   }
@@ -258,11 +256,15 @@
   .bar-bg {
     width: 100%;
     height: 6px;
-    background: rgba(30, 41, 59, 0.95);
+    background: #1e293b;
     border-radius: 999px;
     overflow: hidden;
   }
-  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.08s linear; }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    will-change: width;
+  }
   #dash-fill { background: linear-gradient(90deg, #0284c7, #38bdf8); width: 100%; }
   .sub-meta {
     display: flex;
@@ -285,15 +287,15 @@
     align-items: flex-end;
     gap: 6px;
     z-index: 15;
+    contain: layout style;
   }
   .rival-box {
-    background: rgba(9, 16, 32, 0.84);
+    background: rgba(9, 16, 32, 0.92);
     border: 1px solid rgba(244, 114, 182, 0.34);
     border-radius: 14px;
     padding: 7px 11px;
-    backdrop-filter: blur(10px);
     min-width: 192px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   }
   .hud-btn-group {
     display: flex;
@@ -302,21 +304,15 @@
     gap: 6px;
   }
   .ui-btn {
-    background: rgba(13, 23, 45, 0.9);
+    background: rgba(13, 23, 45, 0.95);
     color: #f1f5f9;
-    border: 1px solid rgba(56, 189, 248, 0.32);
+    border: 1px solid rgba(56, 189, 248, 0.35);
     border-radius: 10px;
     padding: 5px 10px;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-  }
-  .ui-btn:hover {
-    border-color: #38bdf8;
-    background: rgba(19, 34, 66, 0.96);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
   }
   .ui-btn:active { transform: scale(0.95); }
   .ui-btn.primary {
@@ -335,12 +331,11 @@
     width: min(430px, calc(100% - 24px));
     max-height: calc(100vh - 170px);
     overflow-y: auto;
-    background: rgba(9, 16, 33, 0.93);
+    background: rgba(9, 16, 33, 0.96);
     border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 16px;
     padding: 12px 14px;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
     z-index: 22;
     display: none;
   }
@@ -354,7 +349,7 @@
   .lobby-tabs {
     display: flex;
     gap: 4px;
-    background: rgba(15, 23, 42, 0.95);
+    background: #0f172a;
     padding: 3px;
     border-radius: 10px;
     border: 1px solid rgba(56, 189, 248, 0.22);
@@ -400,7 +395,7 @@
     cursor: pointer;
   }
   .map-option.selected {
-    background: rgba(2, 132, 199, 0.25);
+    background: rgba(2, 132, 199, 0.28);
     border-color: #38bdf8;
     color: #7dd3fc;
   }
@@ -471,15 +466,15 @@
     top: 26%;
     left: 50%;
     transform: translate(-50%, -50%) scale(0.95);
-    background: rgba(9, 14, 28, 0.95);
+    background: rgba(9, 14, 28, 0.96);
     border: 2px solid #38bdf8;
     border-radius: 16px;
     padding: 12px 22px;
     text-align: center;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.25s, transform 0.25s;
+    transition: opacity 0.2s, transform 0.2s;
     z-index: 30;
   }
   #duel-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
@@ -490,8 +485,7 @@
   #cosmetic-modal {
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 23, 0.78);
-    backdrop-filter: blur(5px);
+    background: rgba(2, 6, 23, 0.85);
     display: none;
     align-items: center;
     justify-content: center;
@@ -558,20 +552,18 @@
   }
   .equip-btn.active { background: #1e293b; color: #4ade80; border: 1px solid #4ade80; }
 
-  /* Chat posicionado acima dos botões da direita para não atrapalhar o Dash/Pulo */
+  /* Chat posicionado acima dos botões da direita */
   #chat-dock {
     position: fixed;
     bottom: 92px;
     right: max(14px, env(safe-area-inset-right));
     width: min(310px, calc(100% - 28px));
-    background: rgba(8, 15, 30, 0.88);
+    background: rgba(8, 15, 30, 0.93);
     border: 1px solid rgba(56, 189, 248, 0.36);
     border-radius: 13px;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
     z-index: 25;
     overflow: hidden;
-    transition: transform 0.2s ease, opacity 0.2s ease;
   }
   #chat-dock.minimized {
     width: auto;
@@ -593,7 +585,7 @@
     letter-spacing: 0.4px;
     text-transform: uppercase;
     color: #7dd3fc;
-    background: rgba(13, 24, 46, 0.95);
+    background: #0d182e;
     border-bottom: 1px solid rgba(56, 189, 248, 0.16);
   }
   #chat-dock.minimized .chat-header {
@@ -606,7 +598,7 @@
     gap: 6px;
   }
   #btn-toggle-chat {
-    background: rgba(30, 41, 59, 0.9);
+    background: #1e293b;
     color: #e2e8f0;
     border: 1px solid rgba(56, 189, 248, 0.32);
     border-radius: 6px;
@@ -628,7 +620,7 @@
   .chat-line {
     color: #e2e8f0;
     word-break: break-word;
-    background: rgba(15, 23, 42, 0.52);
+    background: rgba(15, 23, 42, 0.72);
     padding: 3px 7px;
     border-radius: 6px;
   }
@@ -641,7 +633,7 @@
     gap: 6px;
     padding: 4px 6px 4px 9px;
     border-top: 1px solid rgba(56, 189, 248, 0.18);
-    background: rgba(12, 20, 38, 0.95);
+    background: #0c1426;
   }
   #chat-input {
     flex: 1;
@@ -689,8 +681,8 @@
     width: 62px;
     height: 62px;
     border-radius: 18px;
-    border: 1.5px solid rgba(56, 189, 248, 0.55);
-    background: linear-gradient(160deg, rgba(16, 29, 56, 0.88), rgba(8, 15, 30, 0.92));
+    border: 1.5px solid rgba(56, 189, 248, 0.58);
+    background: linear-gradient(160deg, rgba(16, 29, 56, 0.92), rgba(8, 15, 30, 0.95));
     color: #f8fafc;
     font-size: 13px;
     font-weight: 800;
@@ -700,11 +692,8 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    backdrop-filter: blur(8px);
-    box-shadow:
-      0 8px 20px rgba(0, 0, 0, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.18);
-    transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+    will-change: transform;
   }
   .touch-btn span {
     font-size: 8px;
@@ -713,22 +702,19 @@
     letter-spacing: 0.4px;
   }
   .touch-btn:active, .touch-btn.pressed {
-    transform: scale(0.91);
+    transform: scale(0.92);
     border-color: #bae6fd;
-    background: linear-gradient(160deg, rgba(2, 132, 199, 0.62), rgba(12, 25, 52, 0.96));
-    box-shadow:
-      0 4px 12px rgba(56, 189, 248, 0.4),
-      inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    background: linear-gradient(160deg, rgba(2, 132, 199, 0.72), rgba(12, 25, 52, 0.96));
   }
   #btn-jump {
-    background: linear-gradient(155deg, rgba(56, 189, 248, 0.38), rgba(3, 105, 161, 0.86));
-    border-color: rgba(186, 230, 253, 0.78);
+    background: linear-gradient(155deg, rgba(56, 189, 248, 0.44), rgba(3, 105, 161, 0.92));
+    border-color: rgba(186, 230, 253, 0.82);
     color: #ffffff;
   }
   #btn-jump span { color: #e0f2fe; }
   #btn-dash {
-    background: linear-gradient(155deg, rgba(168, 85, 247, 0.42), rgba(88, 28, 135, 0.86));
-    border-color: rgba(233, 213, 255, 0.75);
+    background: linear-gradient(155deg, rgba(168, 85, 247, 0.48), rgba(88, 28, 135, 0.92));
+    border-color: rgba(233, 213, 255, 0.8);
     color: #ffffff;
   }
   #btn-dash span { color: #f3e8ff; }
@@ -914,14 +900,38 @@
 
 <script>
 const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
 
 let W = canvas.width = Math.max(320, window.innerWidth || 800);
 let H = canvas.height = Math.max(240, window.innerHeight || 600);
 
+/* Cache de gradientes de fundo para evitar recriação a cada frame */
+let cachedBgLobby = null;
+let cachedBgMatch = null;
+let cachedBgLogin = null;
+
+function rebuildBackgroundCache() {
+  cachedBgLobby = ctx.createLinearGradient(0, 0, 0, H);
+  cachedBgLobby.addColorStop(0, '#070d1b');
+  cachedBgLobby.addColorStop(0.55, '#0d1b33');
+  cachedBgLobby.addColorStop(1, '#122442');
+
+  cachedBgMatch = ctx.createLinearGradient(0, 0, 0, H);
+  cachedBgMatch.addColorStop(0, '#060a14');
+  cachedBgMatch.addColorStop(0.55, '#0b162a');
+  cachedBgMatch.addColorStop(1, '#10213b');
+
+  cachedBgLogin = ctx.createLinearGradient(0, 0, 0, H);
+  cachedBgLogin.addColorStop(0, '#060b18');
+  cachedBgLogin.addColorStop(0.55, '#0c1a32');
+  cachedBgLogin.addColorStop(1, '#122646');
+}
+rebuildBackgroundCache();
+
 function handleResize() {
   W = canvas.width = Math.max(320, window.innerWidth || 800);
   H = canvas.height = Math.max(240, window.innerHeight || 600);
+  rebuildBackgroundCache();
   updateCamera(1, true);
 }
 window.addEventListener('resize', handleResize);
@@ -1093,6 +1103,8 @@ function mergeRemotePeers(incomingPeers) {
     const prev = prevById.get(raw.id);
     const targetX = Number.isFinite(Number(raw.x)) ? Number(raw.x) : (prev ? prev.targetX : 480);
     const targetY = Number.isFinite(Number(raw.y)) ? Number(raw.y) : (prev ? prev.targetY : 470);
+    const targetVx = Number.isFinite(Number(raw.vx)) ? Number(raw.vx) : 0;
+    const targetVy = Number.isFinite(Number(raw.vy)) ? Number(raw.vy) : 0;
     const facing = raw.facing === -1 ? -1 : 1;
 
     if (!prev) {
@@ -1102,6 +1114,8 @@ function mergeRemotePeers(incomingPeers) {
         y: targetY,
         targetX,
         targetY,
+        targetVx,
+        targetVy,
         facing
       };
     }
@@ -1116,6 +1130,8 @@ function mergeRemotePeers(incomingPeers) {
       y: snapFar ? targetY : prev.y,
       targetX,
       targetY,
+      targetVx,
+      targetVy,
       facing
     };
   });
@@ -1206,7 +1222,7 @@ function syncRivalFromPeers() {
     rival.name = 'Aguardando...';
   }
   renderHudAvatars();
-  updateHUD();
+  updateHUD(true);
 }
 
 /* ================= CHAT ================= */
@@ -1220,7 +1236,7 @@ function pushChat(sender, text, role = 'sys') {
   const tagClass = role === 'you' ? 'tag-you' : (role === 'rival' ? 'tag-rival' : 'tag-sys');
   line.innerHTML = `<span class="${tagClass}">[${escapeHtml(sender)}]</span> ${escapeHtml(text)}`;
   chatMessagesEl.appendChild(line);
-  while (chatMessagesEl.children.length > 40) {
+  while (chatMessagesEl.children.length > 35) {
     chatMessagesEl.removeChild(chatMessagesEl.firstChild);
   }
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
@@ -1335,7 +1351,7 @@ const ARENAS = [
       { x: 230, y: 365, w: 120, h: 145, color: '#38bdf8' },
       { x: 930, y: 365, w: 120, h: 145, color: '#38bdf8' }
     ],
-    petals: Array.from({ length: 24 }, (_, i) => ({
+    petals: Array.from({ length: 20 }, (_, i) => ({
       x: (i * 53) % 1160,
       y: (i * 37) % 560,
       r: 2.5 + (i % 3),
@@ -1408,7 +1424,7 @@ const ARENAS = [
       { x: 220, y: 315, w: 215, h: 14, color: '#7dd3fc' },
       { x: 725, y: 315, w: 215, h: 14, color: '#fde047' }
     ],
-    stars: Array.from({ length: 42 }, (_, i) => ({
+    stars: Array.from({ length: 34 }, (_, i) => ({
       x: (i * 71 + 40) % 1100,
       y: (i * 43 + 50) % 410,
       r: 1.2 + (i % 3) * 0.8,
@@ -1501,9 +1517,10 @@ const rival = {
 const camera = { x: 0, y: 0, zoom: 1, shake: 0 };
 const particles = [];
 const floatingTexts = [];
+const MAX_PARTICLES = 45;
 
 /* ================= ELEMENTOS ANIMADOS DO FUNDO DE LOGIN ================= */
-const loginAmbientStars = Array.from({ length: 48 }, (_, i) => ({
+const loginAmbientStars = Array.from({ length: 36 }, (_, i) => ({
   xRatio: ((i * 73 + 17) % 100) / 100,
   yRatio: ((i * 41 + 11) % 72) / 100,
   r: 1.2 + (i % 3) * 0.85,
@@ -1511,7 +1528,7 @@ const loginAmbientStars = Array.from({ length: 48 }, (_, i) => ({
   drift: ((i % 2 === 0 ? 1 : -1) * (0.004 + (i % 3) * 0.002))
 }));
 
-const loginAmbientPetals = Array.from({ length: 22 }, (_, i) => ({
+const loginAmbientPetals = Array.from({ length: 16 }, (_, i) => ({
   xRatio: ((i * 59 + 9) % 100) / 100,
   yRatio: ((i * 37 + 5) % 100) / 100,
   r: 2.6 + (i % 3),
@@ -1525,12 +1542,7 @@ function getWinsNeeded(rounds) {
 }
 
 function drawRoundedRect(context, x, y, w, h, r) {
-  if (typeof context.roundRect === 'function') {
-    context.beginPath();
-    context.roundRect(x, y, w, h, r);
-    return;
-  }
-  const rad = Math.min(r, w / 2, h / 2);
+  const rad = Math.min(r, w * 0.5, h * 0.5);
   context.beginPath();
   context.moveTo(x + rad, y);
   context.arcTo(x + w, y, x + w, y + h, rad);
@@ -1540,20 +1552,22 @@ function drawRoundedRect(context, x, y, w, h, r) {
   context.closePath();
 }
 
-function spawnParticles(x, y, color, count = 12, speed = 170) {
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
+function spawnParticles(x, y, color, count = 10, speed = 170) {
+  const allowed = Math.min(count, MAX_PARTICLES - particles.length);
+  for (let i = 0; i < allowed; i++) {
+    const a = Math.random() * 6.283185;
     const s = 35 + Math.random() * speed;
     particles.push({
       x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
-      life: 0.3 + Math.random() * 0.25, maxLife: 0.55,
-      size: 2.5 + Math.random() * 3, color
+      life: 0.28 + Math.random() * 0.2, maxLife: 0.48,
+      size: 2.5 + Math.random() * 2.5, color
     });
   }
 }
 
 function addFloatingText(x, y, text, color = '#fff') {
-  floatingTexts.push({ x, y, text, color, life: 0.95 });
+  if (floatingTexts.length > 10) floatingTexts.shift();
+  floatingTexts.push({ x, y, text, color, life: 0.9 });
 }
 
 function showBanner(title, sub, durationMs = 1500) {
@@ -1573,8 +1587,8 @@ function drawAnimalEars(context, ear) {
   context.strokeStyle = '#0f172a';
   context.lineWidth = 1.5;
   context.beginPath();
-  context.arc(-8, -16, 5.5, 0, Math.PI * 2);
-  context.arc(8, -16, 5.5, 0, Math.PI * 2);
+  context.arc(-8, -16, 5.5, 0, 6.283185);
+  context.arc(8, -16, 5.5, 0, 6.283185);
   context.fill();
   context.stroke();
 }
@@ -1607,8 +1621,8 @@ function drawAvatarPortrait(targetCanvas, skinObj) {
 
   actx.fillStyle = '#090d16';
   actx.beginPath();
-  actx.arc(-4.5, -2, 2.5, 0, Math.PI * 2);
-  actx.arc(4.5, -2, 2.5, 0, Math.PI * 2);
+  actx.arc(-4.5, -2, 2.5, 0, 6.283185);
+  actx.arc(4.5, -2, 2.5, 0, 6.283185);
   actx.fill();
 
   actx.restore();
@@ -1718,13 +1732,13 @@ function renderCreateRoomOptions() {
 window.selectRoomMap = function(idx) {
   roomConfig.mapIdx = idx;
   renderCreateRoomOptions();
-  updateHUD();
+  updateHUD(true);
 };
 
 window.selectRoomRounds = function(r) {
   roomConfig.totalRounds = r;
   renderCreateRoomOptions();
-  updateHUD();
+  updateHUD(true);
 };
 
 function renderPublicRooms() {
@@ -1827,10 +1841,9 @@ function updateCamera(dt, snap = false) {
   const worldW = gameMode === 'lobby' ? LOBBY_ROOM.width : currentArena.width;
   const worldH = gameMode === 'lobby' ? LOBBY_ROOM.height : currentArena.height;
 
-  // Enquadra toda a altura da arena confortavelmente no mobile paisagem sem cortar o chão ou o topo
   const fitHeightZoom = H / (worldH + 35);
   const fitWidthZoom = W / worldW;
-  let desiredZoom = gameMode === 'lobby'
+  const desiredZoom = gameMode === 'lobby'
     ? Math.max(0.62, Math.min(1.05, Math.min(fitHeightZoom, fitWidthZoom * 1.15)))
     : Math.max(0.56, Math.min(1.05, Math.max(fitWidthZoom * 0.96, fitHeightZoom)));
 
@@ -1854,14 +1867,13 @@ function updateCamera(dt, snap = false) {
     focusY = Math.min(currentArena.startFloorY - 95, Math.max(240, player.y - 35));
   }
 
-  // Margem inferior para os botões touch não encobrirem a plataforma principal
   const verticalBias = isMobileDevice() ? 0.52 : 0.54;
 
-  let desiredX = worldW <= viewW
+  const desiredX = worldW <= viewW
     ? (worldW - viewW) * 0.5
     : Math.max(0, Math.min(worldW - viewW, focusX - viewW * 0.5));
 
-  let desiredY = worldH <= viewH
+  const desiredY = worldH <= viewH
     ? (worldH - viewH) * 0.5
     : Math.max(0, Math.min(worldH - viewH, focusY - viewH * verticalBias));
 
@@ -1896,7 +1908,7 @@ function enterLobbyRoom(showWelcomeBanner = true) {
   renderHudAvatars();
   syncInterfaceForMode();
   updateCamera(1, true);
-  updateHUD();
+  updateHUD(true);
 
   if (isLoggedIn && showWelcomeBanner) {
     showBanner(`QUARTO DE ${playerDisplayName.toUpperCase()}`, 'Crie uma sala ou entre em uma sala disponível.', 1500);
@@ -1945,7 +1957,7 @@ function applyServerRoomMatch(room) {
   syncRivalFromPeers();
   syncInterfaceForMode();
   updateCamera(1, true);
-  updateHUD();
+  updateHUD(true);
 
   showBanner(
     `${currentArena.name} • ${roomConfig.totalRounds} Rounds`,
@@ -1969,7 +1981,7 @@ function executeJump(fighter, isPlayer = true) {
     fighter.wjTimer = 0;
     if (isPlayer) {
       playTone(340, 'sine', 0.12, 0.06, 160);
-      spawnParticles(fighter.x, fighter.y + fighter.h / 2, '#94a3b8', 6, 90);
+      spawnParticles(fighter.x, fighter.y + fighter.h / 2, '#94a3b8', 5, 90);
     }
     return true;
   }
@@ -1984,7 +1996,7 @@ function executeJump(fighter, isPlayer = true) {
     fighter.jumpBufferTimer = 0;
     if (isPlayer) {
       playTone(500, 'triangle', 0.13, 0.075, 240);
-      spawnParticles(fighter.x + side * (fighter.w / 2), fighter.y, '#38bdf8', 10, 130);
+      spawnParticles(fighter.x + side * (fighter.w / 2), fighter.y, '#38bdf8', 8, 130);
       addFloatingText(fighter.x, fighter.y - 22, 'WJ!', '#38bdf8');
     }
     return true;
@@ -2005,7 +2017,7 @@ function triggerDash(fighter, dirX, dirY, isPlayer = true) {
 
   if (isPlayer) {
     playTone(460, 'sine', 0.14, 0.08, 220);
-    spawnParticles(fighter.x, fighter.y, currentSkin.body, 12, 140);
+    spawnParticles(fighter.x, fighter.y, currentSkin.body, 9, 140);
   }
 }
 
@@ -2016,14 +2028,14 @@ function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
 function finishRoundByFall(fallenIsPlayer) {
   if (roundPaused || matchFinished || gameMode !== 'match') return;
   roundPaused = true;
-  camera.shake = 10;
+  camera.shake = 9;
 
   playTone(150, 'sawtooth', 0.28, 0.09, -90);
-  spawnParticles(player.x, Math.min(player.y, currentArena.abyssY - 6), '#ef4444', 26, 200);
+  spawnParticles(player.x, Math.min(player.y, currentArena.abyssY - 6), '#ef4444', 18, 200);
 
   if (fallenIsPlayer) rivalRoundWins++;
   else playerRoundWins++;
-  updateHUD();
+  updateHUD(true);
 
   const roundsPlayed = playerRoundWins + rivalRoundWins;
   const winsTarget = getWinsNeeded(roomConfig.totalRounds);
@@ -2041,7 +2053,7 @@ function finishRoundByFall(fallenIsPlayer) {
       showBanner('DERROTA NA PARTIDA', `${rival.name} venceu ${rivalRoundWins} x ${playerRoundWins}. Voltando ao Quarto...`, 1800);
     }
     syncInterfaceForMode();
-    updateHUD();
+    updateHUD(true);
 
     setTimeout(() => {
       if (gameMode === 'match') {
@@ -2068,7 +2080,7 @@ function finishRoundByFall(fallenIsPlayer) {
     roundNumber++;
     resetPositionsForRound();
     roundPaused = false;
-    updateHUD();
+    updateHUD(true);
   }, 1450);
 }
 
@@ -2092,7 +2104,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     fighter.dashTimer -= dt;
     fighter.vx = fighter.dashDirX * PHYSICS.dashSpeed;
     fighter.vy = fighter.dashDirY * PHYSICS.dashSpeed * 0.78;
-    if (isPlayer && Math.random() < 0.6) {
+    if (isPlayer && Math.random() < 0.45) {
       spawnParticles(fighter.x, fighter.y, currentSkin.body, 1, 40);
     }
   } else {
@@ -2195,7 +2207,7 @@ function checkAirHeadBounce() {
     player.bounces++;
 
     playTone(620, 'triangle', 0.14, 0.08, 220);
-    spawnParticles(player.x, player.y + player.h / 2, '#38bdf8', 12, 150);
+    spawnParticles(player.x, player.y + player.h / 2, '#38bdf8', 9, 150);
     addFloatingText(player.x, player.y - 24, 'QUICOU!', '#38bdf8');
   }
 }
@@ -2284,28 +2296,68 @@ bindPulse('btn-dash', () => {
   triggerDash(player, dx, -0.45, true);
 });
 
-/* ================= HUD ================= */
-function updateHUD() {
-  const dashPct = Math.max(0, Math.min(100, (1 - player.dashCooldown / PHYSICS.dashCooldown) * 100));
-  document.getElementById('dash-fill').style.width = `${dashPct}%`;
-  document.getElementById('ui-dash-txt').textContent = player.dashCooldown <= 0 ? 'Pronto' : `${player.dashCooldown.toFixed(1)}s`;
-  document.getElementById('ui-player-name').textContent = playerDisplayName;
+/* ================= HUD COM CACHE (SEM REFLOW A 60 FPS) ================= */
+const hudEls = {
+  dashFill: document.getElementById('dash-fill'),
+  dashTxt: document.getElementById('ui-dash-txt'),
+  playerName: document.getElementById('ui-player-name'),
+  modeBadge: document.getElementById('ui-mode-badge'),
+  roomCfg: document.getElementById('ui-room-cfg'),
+  bounces: document.getElementById('ui-bounces'),
+  rivalName: document.getElementById('ui-rival-name'),
+  score: document.getElementById('ui-score'),
+  matchWins: document.getElementById('ui-match-wins')
+};
+const hudCache = {};
 
-  const badge = document.getElementById('ui-mode-badge');
-  if (gameMode === 'lobby') {
-    badge.textContent = 'Quarto / Lobby';
-    badge.classList.add('lobby');
-    document.getElementById('ui-room-cfg').textContent = `${ARENAS[roomConfig.mapIdx].name} • ${roomConfig.totalRounds}R`;
-  } else {
-    badge.textContent = roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`;
-    badge.classList.remove('lobby');
-    document.getElementById('ui-room-cfg').textContent = `${currentArena.name} • ${roomConfig.totalRounds}R`;
+function updateHUD(force = false) {
+  const dashPct = Math.round(Math.max(0, Math.min(100, (1 - player.dashCooldown / PHYSICS.dashCooldown) * 100)));
+  const dashTxt = player.dashCooldown <= 0 ? 'Pronto' : `${player.dashCooldown.toFixed(1)}s`;
+  const badgeTxt = gameMode === 'lobby'
+    ? 'Quarto / Lobby'
+    : (roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`);
+  const roomCfgTxt = gameMode === 'lobby'
+    ? `${ARENAS[roomConfig.mapIdx].name} • ${roomConfig.totalRounds}R`
+    : `${currentArena.name} • ${roomConfig.totalRounds}R`;
+  const scoreTxt = `${playerRoundWins} - ${rivalRoundWins}`;
+
+  if (force || hudCache.dashPct !== dashPct) {
+    hudCache.dashPct = dashPct;
+    hudEls.dashFill.style.width = `${dashPct}%`;
   }
-
-  document.getElementById('ui-bounces').textContent = player.bounces;
-  document.getElementById('ui-rival-name').textContent = rival.name;
-  document.getElementById('ui-score').textContent = `${playerRoundWins} - ${rivalRoundWins}`;
-  document.getElementById('ui-match-wins').textContent = player.matchWins;
+  if (force || hudCache.dashTxt !== dashTxt) {
+    hudCache.dashTxt = dashTxt;
+    hudEls.dashTxt.textContent = dashTxt;
+  }
+  if (force || hudCache.playerName !== playerDisplayName) {
+    hudCache.playerName = playerDisplayName;
+    hudEls.playerName.textContent = playerDisplayName;
+  }
+  if (force || hudCache.badgeTxt !== badgeTxt) {
+    hudCache.badgeTxt = badgeTxt;
+    hudEls.modeBadge.textContent = badgeTxt;
+    hudEls.modeBadge.classList.toggle('lobby', gameMode === 'lobby');
+  }
+  if (force || hudCache.roomCfgTxt !== roomCfgTxt) {
+    hudCache.roomCfgTxt = roomCfgTxt;
+    hudEls.roomCfg.textContent = roomCfgTxt;
+  }
+  if (force || hudCache.bounces !== player.bounces) {
+    hudCache.bounces = player.bounces;
+    hudEls.bounces.textContent = player.bounces;
+  }
+  if (force || hudCache.rivalName !== rival.name) {
+    hudCache.rivalName = rival.name;
+    hudEls.rivalName.textContent = rival.name;
+  }
+  if (force || hudCache.scoreTxt !== scoreTxt) {
+    hudCache.scoreTxt = scoreTxt;
+    hudEls.score.textContent = scoreTxt;
+  }
+  if (force || hudCache.matchWins !== player.matchWins) {
+    hudCache.matchWins = player.matchWins;
+    hudEls.matchWins.textContent = player.matchWins;
+  }
 }
 
 /* ================= LOOP & RENDERIZAÇÃO FULL SCREEN ================= */
@@ -2356,12 +2408,15 @@ function update(dt, now) {
     checkAirHeadBounce();
   }
 
-  const smoothFactor = Math.min(1, 22 * dt);
+  /* Interpolação suave + predição de velocidade para movimento liso do oponente */
+  const smoothFactor = Math.min(1, 20 * dt);
   for (const peer of remotePeers) {
     if (Number.isFinite(peer.targetX)) {
+      peer.targetX += (peer.targetVx || 0) * dt * 0.65;
       peer.x += (peer.targetX - peer.x) * smoothFactor;
     }
     if (Number.isFinite(peer.targetY)) {
+      peer.targetY += (peer.targetVy || 0) * dt * 0.65;
       peer.y += (peer.targetY - peer.y) * smoothFactor;
     }
   }
@@ -2403,44 +2458,37 @@ function update(dt, now) {
     if (ft.life <= 0) floatingTexts.splice(i, 1);
   }
 
-  updateHUD();
-}
-
-function drawFullScreenBackground(topColor, midColor, botColor) {
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, topColor);
-  grad.addColorStop(0.55, midColor);
-  grad.addColorStop(1, botColor);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
+  updateHUD(false);
 }
 
 function drawLoginAnimatedBackdrop(now) {
-  drawFullScreenBackground('#060b18', '#0c1a32', '#122646');
+  ctx.fillStyle = cachedBgLogin;
+  ctx.fillRect(0, 0, W, H);
 
   ctx.save();
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
   ctx.lineWidth = 1;
   const gridSize = 60;
   const scrollX = (now * 0.015) % gridSize;
+  ctx.beginPath();
   for (let x = -scrollX; x < W; x += gridSize) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    ctx.moveTo(x, 0); ctx.lineTo(x, H);
   }
   for (let y = 0; y < H; y += gridSize) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    ctx.moveTo(0, y); ctx.lineTo(W, y);
   }
+  ctx.stroke();
   ctx.restore();
 
   const sec = now * 0.0025;
+  ctx.fillStyle = '#e0f2fe';
   for (const st of loginAmbientStars) {
-    ctx.save();
-    ctx.fillStyle = '#e0f2fe';
     ctx.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(sec + st.phase));
     ctx.beginPath();
-    ctx.arc(st.xRatio * W, st.yRatio * H, st.r, 0, Math.PI * 2);
+    ctx.arc(st.xRatio * W, st.yRatio * H, st.r, 0, 6.283185);
     ctx.fill();
-    ctx.restore();
   }
+  ctx.globalAlpha = 1;
 
   const floorY = H * 0.78;
   const platW = Math.min(540, W * 0.62);
@@ -2486,15 +2534,14 @@ function drawLoginAnimatedBackdrop(now) {
     false
   );
 
+  ctx.fillStyle = '#f9a8d4';
+  ctx.globalAlpha = 0.65;
   for (const pt of loginAmbientPetals) {
-    ctx.save();
-    ctx.fillStyle = '#f9a8d4';
-    ctx.globalAlpha = 0.65;
     ctx.beginPath();
-    ctx.ellipse(pt.xRatio * W, pt.yRatio * H, pt.r * 1.4, pt.r * 0.8, Math.sin(sec + pt.phase) * 0.8, 0, Math.PI * 2);
+    ctx.ellipse(pt.xRatio * W, pt.yRatio * H, pt.r * 1.4, pt.r * 0.8, Math.sin(sec + pt.phase) * 0.8, 0, 6.283185);
     ctx.fill();
-    ctx.restore();
   }
+  ctx.globalAlpha = 1;
 }
 
 function drawLobbyRoom() {
@@ -2507,18 +2554,17 @@ function drawLobbyRoom() {
 
   ctx.fillStyle = '#fef08a';
   ctx.beginPath();
-  ctx.arc(545, 152, 15, 0, Math.PI * 2);
+  ctx.arc(545, 152, 15, 0, 6.283185);
   ctx.fill();
 
   ctx.fillStyle = '#172846';
   ctx.fillRect(140, 210, 95, 14);
-  ctx.save();
-  ctx.fillStyle = '#38bdf8';
   ctx.globalAlpha = 0.5;
+  ctx.fillStyle = '#38bdf8';
   ctx.fillRect(156, 186, 22, 24);
   ctx.fillStyle = '#f472b6';
   ctx.fillRect(186, 190, 24, 20);
-  ctx.restore();
+  ctx.globalAlpha = 1;
 
   const mx = LOBBY_ROOM.roomMenuX;
   const my = LOBBY_ROOM.floorY;
@@ -2554,12 +2600,11 @@ function drawLobbyRoom() {
 function drawArenaBackdrop() {
   if (currentArena.theme === 'forest') {
     for (const t of currentArena.trees) {
-      ctx.save();
       ctx.fillStyle = '#17253b';
-      ctx.fillRect(t.x - t.trunkW / 2, t.baseY - t.h, t.trunkW, t.h);
+      ctx.fillRect(t.x - t.trunkW * 0.5, t.baseY - t.h, t.trunkW, t.h);
 
       ctx.beginPath();
-      ctx.arc(t.x, t.baseY - t.h, t.canopyR, 0, Math.PI * 2);
+      ctx.arc(t.x, t.baseY - t.h, t.canopyR, 0, 6.283185);
       ctx.fillStyle = t.hue;
       ctx.fill();
       ctx.lineWidth = 2;
@@ -2569,48 +2614,40 @@ function drawArenaBackdrop() {
 
       ctx.globalAlpha = 0.75;
       ctx.beginPath();
-      ctx.arc(t.x - t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, Math.PI * 2);
-      ctx.arc(t.x + t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, Math.PI * 2);
+      ctx.arc(t.x - t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, 6.283185);
+      ctx.arc(t.x + t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, 6.283185);
       ctx.fill();
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
   } else if (currentArena.theme === 'sakura') {
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 8;
     for (const g of currentArena.toriis) {
-      ctx.save();
       ctx.strokeStyle = g.color;
-      ctx.globalAlpha = 0.35;
-      ctx.lineWidth = 8;
       ctx.beginPath();
       ctx.moveTo(g.x - g.w * 0.36, g.y + g.h);
       ctx.lineTo(g.x - g.w * 0.36, g.y);
       ctx.moveTo(g.x + g.w * 0.36, g.y + g.h);
       ctx.lineTo(g.x + g.w * 0.36, g.y);
-      ctx.stroke();
-
-      ctx.lineWidth = 10;
-      ctx.beginPath();
       ctx.moveTo(g.x - g.w * 0.56, g.y - 6);
       ctx.quadraticCurveTo(g.x, g.y + 8, g.x + g.w * 0.56, g.y - 6);
       ctx.stroke();
-      ctx.restore();
     }
+    ctx.fillStyle = '#f9a8d4';
+    ctx.globalAlpha = 0.65;
     for (const pt of currentArena.petals) {
-      ctx.save();
-      ctx.fillStyle = '#f9a8d4';
-      ctx.globalAlpha = 0.65;
       ctx.beginPath();
-      ctx.ellipse(pt.x, pt.y, pt.r * 1.4, pt.r * 0.8, 0.5, 0, Math.PI * 2);
+      ctx.ellipse(pt.x, pt.y, pt.r * 1.4, pt.r * 0.8, 0.5, 0, 6.283185);
       ctx.fill();
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
   } else if (currentArena.theme === 'mushrooms') {
     for (const m of currentArena.mushrooms) {
-      ctx.save();
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(m.x - 9, m.baseY - m.stemH, 18, m.stemH);
 
       ctx.beginPath();
-      ctx.ellipse(m.x, m.baseY - m.stemH, m.capRx, m.capRy, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(m.x, m.baseY - m.stemH, m.capRx, m.capRy, 0, Math.PI, 6.283185);
       ctx.fillStyle = m.color;
       ctx.globalAlpha = 0.42;
       ctx.fill();
@@ -2618,14 +2655,13 @@ function drawArenaBackdrop() {
       ctx.globalAlpha = 0.7;
       ctx.fillStyle = '#e0f2fe';
       ctx.beginPath();
-      ctx.arc(m.x - m.capRx * 0.35, m.baseY - m.stemH - m.capRy * 0.35, 4, 0, Math.PI * 2);
-      ctx.arc(m.x + m.capRx * 0.25, m.baseY - m.stemH - m.capRy * 0.45, 3, 0, Math.PI * 2);
+      ctx.arc(m.x - m.capRx * 0.35, m.baseY - m.stemH - m.capRy * 0.35, 4, 0, 6.283185);
+      ctx.arc(m.x + m.capRx * 0.25, m.baseY - m.stemH - m.capRy * 0.45, 3, 0, 6.283185);
       ctx.fill();
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
   } else if (currentArena.theme === 'dojo') {
     for (const l of currentArena.lanterns) {
-      ctx.save();
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -2634,41 +2670,39 @@ function drawArenaBackdrop() {
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(l.x, l.y, 12, 0, Math.PI * 2);
+      ctx.arc(l.x, l.y, 12, 0, 6.283185);
       ctx.fillStyle = l.color;
       ctx.globalAlpha = 0.55;
       ctx.fill();
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
   } else if (currentArena.theme === 'starcliff') {
     const nowSec = performance.now() * 0.003;
+    ctx.fillStyle = '#e0f2fe';
     for (const st of currentArena.stars) {
-      ctx.save();
-      ctx.fillStyle = '#e0f2fe';
       ctx.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(nowSec + st.phase));
       ctx.beginPath();
-      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.arc(st.x, st.y, st.r, 0, 6.283185);
       ctx.fill();
-      ctx.restore();
     }
-    ctx.save();
     ctx.fillStyle = '#fef08a';
     ctx.globalAlpha = 0.75;
     ctx.beginPath();
-    ctx.arc(920, 125, 28, 0, Math.PI * 2);
+    ctx.arc(920, 125, 28, 0, 6.283185);
     ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#112038';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 1.5;
     for (const pil of currentArena.pillars) {
-      ctx.fillStyle = '#112038';
       ctx.fillRect(pil.x, pil.y, pil.w, pil.h);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-      ctx.lineWidth = 1.5;
       ctx.strokeRect(pil.x, pil.y, pil.w, pil.h);
     }
-    ctx.restore();
   } else if (currentArena.theme === 'crystals') {
+    ctx.lineWidth = 2;
     for (const cr of currentArena.crystals) {
-      ctx.save();
       ctx.fillStyle = cr.color;
+      ctx.strokeStyle = cr.color;
       ctx.globalAlpha = 0.35;
       ctx.beginPath();
       ctx.moveTo(cr.x - cr.w * 0.5, cr.baseY);
@@ -2677,12 +2711,10 @@ function drawArenaBackdrop() {
       ctx.lineTo(cr.x + cr.w * 0.5, cr.baseY);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = cr.color;
       ctx.globalAlpha = 0.65;
-      ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -2692,7 +2724,7 @@ function drawFighter(f, body, ear, label, isMe) {
 
   if (isMe && f.wjReady) {
     ctx.beginPath();
-    ctx.arc(0, 0, f.w * 0.85, 0, Math.PI * 2);
+    ctx.arc(0, 0, f.w * 0.85, 0, 6.283185);
     ctx.strokeStyle = '#4ade80';
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 4]);
@@ -2703,7 +2735,7 @@ function drawFighter(f, body, ear, label, isMe) {
   drawAnimalEars(ctx, ear);
 
   ctx.fillStyle = body;
-  drawRoundedRect(ctx, -f.w / 2, -f.h / 2, f.w, f.h, 8);
+  drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
   ctx.fill();
   ctx.lineWidth = isMe ? 2.5 : 1.8;
   ctx.strokeStyle = isMe ? '#ffffff' : '#0f172a';
@@ -2712,47 +2744,47 @@ function drawFighter(f, body, ear, label, isMe) {
   const ex = (f.facing || 1) * 4;
   ctx.fillStyle = '#090d16';
   ctx.beginPath();
-  ctx.arc(ex - 3.5, -3, 2.6, 0, Math.PI * 2);
-  ctx.arc(ex + 3.5, -3, 2.6, 0, Math.PI * 2);
+  ctx.arc(ex - 3.5, -3, 2.6, 0, 6.283185);
+  ctx.arc(ex + 3.5, -3, 2.6, 0, 6.283185);
   ctx.fill();
 
   ctx.fillStyle = isMe ? '#f8fafc' : '#cbd5e1';
   ctx.font = isMe ? 'bold 11px sans-serif' : '11px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(label, 0, -f.h / 2 - 15);
+  ctx.fillText(label, 0, -f.h * 0.5 - 15);
 
   ctx.restore();
 }
 
 function draw(now = performance.now()) {
-  ctx.clearRect(0, 0, W, H);
-
   if (!isLoggedIn) {
     drawLoginAnimatedBackdrop(now);
     return;
   }
 
-  const sx = (Math.random() - 0.5) * camera.shake;
-  const sy = (Math.random() - 0.5) * camera.shake;
+  const sx = camera.shake > 0.1 ? (Math.random() - 0.5) * camera.shake : 0;
+  const sy = camera.shake > 0.1 ? (Math.random() - 0.5) * camera.shake : 0;
 
   if (gameMode === 'lobby') {
-    drawFullScreenBackground('#070d1b', '#0d1b33', '#122442');
+    ctx.fillStyle = cachedBgLobby;
+    ctx.fillRect(0, 0, W, H);
   } else {
-    drawFullScreenBackground('#060a14', '#0b162a', '#10213b');
+    ctx.fillStyle = cachedBgMatch;
+    ctx.fillRect(0, 0, W, H);
 
-    ctx.save();
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
     ctx.lineWidth = 1;
     const gridSize = 60 * camera.zoom;
     const offsetX = -((camera.x * camera.zoom) % gridSize);
     const offsetY = -((camera.y * camera.zoom) % gridSize);
+    ctx.beginPath();
     for (let x = offsetX; x < W; x += gridSize) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      ctx.moveTo(x, 0); ctx.lineTo(x, H);
     }
     for (let y = offsetY; y < H; y += gridSize) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      ctx.moveTo(0, y); ctx.lineTo(W, y);
     }
-    ctx.restore();
+    ctx.stroke();
   }
 
   ctx.save();
@@ -2770,10 +2802,7 @@ function draw(now = performance.now()) {
     const abyssWidth = Math.max(viewW + 160, currentArena.width + 160);
     const abyssHeight = Math.max(180, (camera.y + viewH) - currentArena.abyssY + 120);
 
-    const abGrad = ctx.createLinearGradient(0, currentArena.abyssY - 12, 0, currentArena.abyssY + abyssHeight);
-    abGrad.addColorStop(0, 'rgba(239, 68, 68, 0.24)');
-    abGrad.addColorStop(1, 'rgba(127, 29, 29, 0.78)');
-    ctx.fillStyle = abGrad;
+    ctx.fillStyle = 'rgba(185, 28, 28, 0.34)';
     ctx.fillRect(abyssLeft, currentArena.abyssY, abyssWidth, abyssHeight);
 
     ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
@@ -2789,14 +2818,12 @@ function draw(now = performance.now()) {
   for (const p of activePlatforms) {
     if (p.type === 'wall') continue;
     if (p.type === 'upperFloor') {
-      ctx.save();
       ctx.fillStyle = '#0d1f38';
       ctx.strokeStyle = p.color || '#38bdf8';
       ctx.lineWidth = 2;
       drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
       ctx.fill();
       ctx.stroke();
-      ctx.restore();
     } else {
       ctx.fillStyle = p.type === 'roomFloor' ? '#0f233d' : '#0f2942';
       ctx.strokeStyle = '#38bdf8';
@@ -2823,7 +2850,7 @@ function draw(now = performance.now()) {
   for (const p of particles) {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283185); ctx.fill();
   }
   ctx.globalAlpha = 1;
 
@@ -2849,7 +2876,7 @@ function loop(now) {
 
 renderHudAvatars();
 enterLobbyRoom(false);
-updateHUD();
+updateHUD(true);
 requestAnimationFrame(loop);
 </script>
 </body>
