@@ -857,6 +857,40 @@ let serverRooms = [];
 let remotePeers = [];
 let lastStateSentAt = 0;
 
+function mergeRemotePeers(incomingPeers) {
+  const prevById = new Map(remotePeers.map(p => [p.id, p]));
+  remotePeers = incomingPeers.map(raw => {
+    const prev = prevById.get(raw.id);
+    const targetX = Number.isFinite(Number(raw.x)) ? Number(raw.x) : (prev ? prev.targetX : 480);
+    const targetY = Number.isFinite(Number(raw.y)) ? Number(raw.y) : (prev ? prev.targetY : 470);
+    const facing = raw.facing === -1 ? -1 : 1;
+
+    if (!prev) {
+      return {
+        ...raw,
+        x: targetX,
+        y: targetY,
+        targetX,
+        targetY,
+        facing
+      };
+    }
+
+    const dist = Math.hypot(targetX - prev.x, targetY - prev.y);
+    const snapFar = dist > 260;
+
+    return {
+      ...prev,
+      ...raw,
+      x: snapFar ? targetX : prev.x,
+      y: snapFar ? targetY : prev.y,
+      targetX,
+      targetY,
+      facing
+    };
+  });
+}
+
 function connectSocket() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
     return;
@@ -897,7 +931,7 @@ function connectSocket() {
     }
 
     if (data.type === 'peers' && Array.isArray(data.peers)) {
-      remotePeers = data.peers;
+      mergeRemotePeers(data.peers);
       syncRivalFromPeers();
     }
 
@@ -1927,7 +1961,17 @@ function update(dt, now) {
     checkAirHeadBounce();
   }
 
-  if (isLoggedIn && now - lastStateSentAt >= 45) {
+  const smoothFactor = Math.min(1, 22 * dt);
+  for (const peer of remotePeers) {
+    if (Number.isFinite(peer.targetX)) {
+      peer.x += (peer.targetX - peer.x) * smoothFactor;
+    }
+    if (Number.isFinite(peer.targetY)) {
+      peer.y += (peer.targetY - peer.y) * smoothFactor;
+    }
+  }
+
+  if (isLoggedIn && now - lastStateSentAt >= 33) {
     lastStateSentAt = now;
     sendSocket({
       type: 'state',
