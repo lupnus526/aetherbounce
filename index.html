@@ -331,11 +331,11 @@
   /* Painel Estilo DDTank de Criar & Procurar Sala */
   #lobby-room-menu {
     position: fixed;
-    top: 76px;
+    top: 66px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(468px, calc(100% - 20px));
-    max-height: calc(100vh - 165px);
+    width: min(492px, calc(100% - 20px));
+    max-height: calc(100vh - 150px);
     overflow-y: auto;
     background: linear-gradient(180deg, rgba(11, 20, 40, 0.98), rgba(7, 13, 27, 0.98));
     border: 1.5px solid rgba(250, 204, 21, 0.55);
@@ -381,6 +381,12 @@
     align-items: center;
     margin-bottom: 6px;
     gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ddtank-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .mode-preset-pill {
     background: rgba(250, 204, 21, 0.16);
@@ -390,6 +396,16 @@
     font-weight: 800;
     padding: 2px 8px;
     border-radius: 999px;
+  }
+  .online-list-btn {
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #7dd3fc;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 8px;
+    cursor: pointer;
   }
   .ddtank-arena-board {
     background: rgba(7, 14, 28, 0.9);
@@ -434,12 +450,12 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     padding: 6px 8px;
     border-radius: 9px;
     border: 1px solid rgba(56, 189, 248, 0.35);
     background: rgba(16, 31, 58, 0.92);
-    min-height: 34px;
+    min-height: 36px;
   }
   .ddtank-slot.occupied {
     border-color: rgba(52, 211, 153, 0.65);
@@ -448,7 +464,7 @@
   .ddtank-slot.closed {
     border-color: rgba(248, 113, 113, 0.45);
     background: rgba(34, 15, 24, 0.85);
-    opacity: 0.86;
+    opacity: 0.9;
   }
   .slot-info {
     display: flex;
@@ -468,6 +484,23 @@
     color: #94a3b8;
     font-weight: 700;
   }
+  .slot-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .slot-invite-btn {
+    border: 1px solid rgba(56, 189, 248, 0.6);
+    background: rgba(2, 132, 199, 0.35);
+    color: #bae6fd;
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 9px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
   .slot-toggle-btn {
     border: 1px solid rgba(248, 113, 113, 0.55);
     background: rgba(127, 29, 29, 0.55);
@@ -483,6 +516,97 @@
     border-color: rgba(52, 211, 153, 0.6);
     background: rgba(6, 78, 59, 0.65);
     color: #a7f3d0;
+  }
+
+  /* Subjanela de Jogadores Online para Convidar */
+  #online-invite-subwindow {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 65;
+    padding: 14px;
+  }
+  .subwindow-panel {
+    width: 100%;
+    max-width: 390px;
+    max-height: 82vh;
+    overflow-y: auto;
+    background: #0b1426;
+    border: 1.5px solid rgba(56, 189, 248, 0.6);
+    border-radius: 15px;
+    padding: 13px 14px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.85);
+  }
+  .subwindow-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .subwindow-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #7dd3fc;
+  }
+  .target-slot-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 9px;
+    font-size: 10.5px;
+    color: #cbd5e1;
+  }
+  #invite-slot-select {
+    flex: 1;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .online-player-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .online-player-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #111e36;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 10px;
+    padding: 7px 10px;
+  }
+  .online-player-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .online-player-status {
+    font-size: 9.5px;
+    color: #6ee7b7;
+    font-weight: 700;
+  }
+  .invite-action-btn {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #061021;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
   }
 
   .field-group { margin-bottom: 9px; }
@@ -923,7 +1047,7 @@
       width: min(250px, calc(100% - 190px));
     }
     #chat-messages { max-height: 58px; font-size: 10px; }
-    #lobby-room-menu { top: 74px; max-height: calc(100vh - 150px); }
+    #lobby-room-menu { top: 64px; max-height: calc(100vh - 140px); }
   }
 </style>
 </head>
@@ -1014,7 +1138,10 @@
   <div id="panel-create-room">
     <div class="ddtank-header-row">
       <span class="field-label" style="margin:0;">Slots da Sala (DDTank • 4 Vagas)</span>
-      <span class="mode-preset-pill" id="ddtank-mode-preset">Modo 1x1</span>
+      <div class="ddtank-header-actions">
+        <button type="button" class="online-list-btn" id="btn-open-online-subwindow">Lista Online</button>
+        <span class="mode-preset-pill" id="ddtank-mode-preset">Modo 1x1</span>
+      </div>
     </div>
 
     <div class="ddtank-arena-board">
@@ -1050,6 +1177,27 @@
       <button type="button" class="ui-btn" id="btn-refresh-rooms">Atualizar</button>
     </div>
     <div class="rooms-list" id="public-rooms-list"></div>
+  </div>
+</div>
+
+<!-- Subjanela de Jogadores Online com Botão de Convidar para o Slot -->
+<div id="online-invite-subwindow">
+  <div class="subwindow-panel">
+    <div class="subwindow-header">
+      <span class="subwindow-title">Jogadores Online • Convidar para Slot</span>
+      <button type="button" class="ui-btn" id="btn-close-online-subwindow">X</button>
+    </div>
+
+    <div class="target-slot-bar">
+      <span>Slot destino:</span>
+      <select id="invite-slot-select">
+        <option value="2">Slot 3 (Time Rosa)</option>
+        <option value="1">Slot 2 (Time Azul)</option>
+        <option value="3">Slot 4 (Time Rosa)</option>
+      </select>
+    </div>
+
+    <div class="online-player-list" id="online-players-list"></div>
   </div>
 </div>
 
@@ -1296,6 +1444,7 @@ let mySocketId = null;
 let isRoomHost = true;
 let serverRooms = [];
 let remotePeers = [];
+let onlinePlayersList = [];
 let lastStateSentAt = 0;
 
 function setChatStatus(label, connected) {
@@ -1384,6 +1533,10 @@ function connectSocket() {
         serverRooms = data.rooms;
         renderPublicRooms();
       }
+      if (Array.isArray(data.onlinePlayers)) {
+        onlinePlayersList = data.onlinePlayers;
+        renderOnlinePlayersSubwindow();
+      }
       renderDdtankSlots();
     }
 
@@ -1392,10 +1545,22 @@ function connectSocket() {
       renderPublicRooms();
     }
 
+    if (data.type === 'onlinePlayers' && Array.isArray(data.players)) {
+      onlinePlayersList = data.players;
+      renderOnlinePlayersSubwindow();
+    }
+
     if (data.type === 'peers' && Array.isArray(data.peers)) {
       mergeRemotePeers(data.peers);
       syncRivalFromPeers();
       renderDdtankSlots();
+      renderOnlinePlayersSubwindow();
+    }
+
+    if (data.type === 'inviteRoom') {
+      const slotIdx = Number(data.slotIndex) || 2;
+      pushChat('Sistema', `${data.from || 'Um jogador'} convidou você para o Slot ${slotIdx}.`, 'sys');
+      showBanner('CONVITE DE SALA', `${data.from || 'Jogador'} convidou você para o Slot ${slotIdx}!`, 1800);
     }
 
     if (data.type === 'dashHit' && (!data.targetId || data.targetId === mySocketId)) {
@@ -1732,10 +1897,10 @@ function buildArenaPlatforms(a) {
 
 /* Configuração estilo DDTank com 4 slots (0 e 1 no Time Azul, 2 e 3 no Time Rosa) */
 const ddtankSlots = [
-  { index: 0, team: 'Azul', closed: false },
-  { index: 1, team: 'Azul', closed: true },
-  { index: 2, team: 'Rosa', closed: false },
-  { index: 3, team: 'Rosa', closed: true }
+  { index: 0, team: 'Azul', closed: false, invitedName: '' },
+  { index: 1, team: 'Azul', closed: true, invitedName: '' },
+  { index: 2, team: 'Rosa', closed: false, invitedName: '' },
+  { index: 3, team: 'Rosa', closed: true, invitedName: '' }
 ];
 
 function getDdtankModeLabel() {
@@ -1926,9 +2091,9 @@ function syncInterfaceForMode() {
     rivalHudBoxEl.classList.remove('visible-in-match');
     lobbyRoomMenuEl.style.display = lobbyMenuVisible ? 'block' : 'none';
     hudButtonsEl.innerHTML = `
-      <button class="ui-btn primary" id="hud-toggle-menu">${lobbyMenuVisible ? 'Fechar Salas' : 'Criar / Salas'}</button>
-      <button class="ui-btn" id="hud-open-skins">Visual</button>
-      <button class="ui-btn" id="hud-toggle-sound">${soundEnabled ? 'Som' : 'Mudo'}</button>
+      <button type="button" class="ui-btn primary" id="hud-toggle-menu">${lobbyMenuVisible ? 'Fechar Salas' : 'Criar / Salas'}</button>
+      <button type="button" class="ui-btn" id="hud-open-skins">Visual</button>
+      <button type="button" class="ui-btn" id="hud-toggle-sound">${soundEnabled ? 'Som' : 'Mudo'}</button>
     `;
     document.getElementById('hud-toggle-menu').onclick = () => {
       markUserInteraction();
@@ -1954,9 +2119,10 @@ function syncInterfaceForMode() {
     rivalHudBoxEl.classList.add('visible-in-match');
     lobbyRoomMenuEl.style.display = 'none';
     document.getElementById('cosmetic-modal').style.display = 'none';
+    document.getElementById('online-invite-subwindow').style.display = 'none';
     hudButtonsEl.innerHTML = `
-      <button class="ui-btn" id="hud-leave-room">Sair da Sala</button>
-      <button class="ui-btn" id="hud-toggle-sound">${soundEnabled ? 'Som' : 'Mudo'}</button>
+      <button type="button" class="ui-btn" id="hud-leave-room">Sair da Sala</button>
+      <button type="button" class="ui-btn" id="hud-toggle-sound">${soundEnabled ? 'Som' : 'Mudo'}</button>
     `;
     document.getElementById('hud-leave-room').onclick = () => {
       markUserInteraction();
@@ -1971,7 +2137,7 @@ function syncInterfaceForMode() {
   }
 }
 
-/* ================= MENU DDTANK DE CRIAR & PROCURAR SALA ================= */
+/* ================= MENU DDTANK DE CRIAR & PROCURAR SALA + SUBJANELA ONLINE ================= */
 const roomMapListEl = document.getElementById('room-map-list');
 const roomRoundsListEl = document.getElementById('room-rounds-list');
 const panelCreateRoomEl = document.getElementById('panel-create-room');
@@ -1981,10 +2147,17 @@ const publicRoomsListEl = document.getElementById('public-rooms-list');
 const ddtankSlotsLeftEl = document.getElementById('ddtank-slots-left');
 const ddtankSlotsRightEl = document.getElementById('ddtank-slots-right');
 const ddtankModePresetEl = document.getElementById('ddtank-mode-preset');
+const onlineInviteSubwindowEl = document.getElementById('online-invite-subwindow');
+const onlinePlayersListEl = document.getElementById('online-players-list');
+const inviteSlotSelectEl = document.getElementById('invite-slot-select');
 
 function getOccupiedSlotOccupant(slotIndex) {
+  const slot = ddtankSlots[slotIndex];
   if (slotIndex === 0) {
     return { name: playerDisplayName, isHost: true };
+  }
+  if (slot && slot.invitedName) {
+    return { name: slot.invitedName, isHost: false };
   }
   const extraPeers = remotePeers.filter(p => p.mode === 'match' || p.mode === 'lobby');
   if (slotIndex === 2 && extraPeers[0]) {
@@ -1999,15 +2172,118 @@ function getOccupiedSlotOccupant(slotIndex) {
   return null;
 }
 
-window.toggleDdtankSlot = function(slotIndex) {
+window.toggleDdtankSlot = function(slotIndex, e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
   if (slotIndex === 0) return;
   const slot = ddtankSlots[slotIndex];
   if (!slot) return;
-  const occupant = getOccupiedSlotOccupant(slotIndex);
-  if (occupant && !slot.closed) return;
   slot.closed = !slot.closed;
+  if (slot.closed) {
+    slot.invitedName = '';
+  }
   renderDdtankSlots();
   updateHUD(true);
+};
+
+window.openInviteSubwindowForSlot = function(slotIndex, e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  const slot = ddtankSlots[slotIndex];
+  if (!slot || slot.closed || slotIndex === 0) return;
+  inviteSlotSelectEl.value = String(slotIndex);
+  renderOnlinePlayersSubwindow();
+  onlineInviteSubwindowEl.style.display = 'flex';
+};
+
+function getCombinedOnlinePlayers() {
+  const map = new Map();
+  for (const p of onlinePlayersList) {
+    if (p && p.name && p.name !== playerDisplayName && p.id !== mySocketId) {
+      map.set(p.id || p.name, {
+        id: p.id || p.name,
+        name: p.name,
+        status: p.mode === 'match' ? 'Na Arena' : 'No Quarto'
+      });
+    }
+  }
+  for (const peer of remotePeers) {
+    const key = peer.id || peer.name;
+    if (key && peer.name && peer.name !== playerDisplayName && !map.has(key)) {
+      map.set(key, {
+        id: key,
+        name: peer.name,
+        status: peer.mode === 'match' ? 'Na Arena' : 'No Quarto'
+      });
+    }
+  }
+  return Array.from(map.values());
+}
+
+window.invitePlayerToSlot = function(playerId, playerName) {
+  const targetIdx = Number(inviteSlotSelectEl.value);
+  const slot = ddtankSlots[targetIdx];
+  if (!slot || targetIdx === 0) return;
+  if (slot.closed) {
+    slot.closed = false;
+  }
+  slot.invitedName = playerName;
+  sendSocket({
+    type: 'invitePlayer',
+    targetId: playerId,
+    targetName: playerName,
+    slotIndex: targetIdx + 1,
+    mapIdx: roomConfig.mapIdx,
+    rounds: roomConfig.totalRounds
+  });
+  pushChat('Sistema', `Convite enviado para ${playerName} no Slot ${targetIdx + 1}.`, 'sys');
+  renderDdtankSlots();
+  updateHUD(true);
+  onlineInviteSubwindowEl.style.display = 'none';
+};
+
+function renderOnlinePlayersSubwindow() {
+  if (!onlinePlayersListEl) return;
+  const players = getCombinedOnlinePlayers();
+  if (players.length === 0) {
+    onlinePlayersListEl.innerHTML = `
+      <div class="online-player-row">
+        <div>
+          <div class="online-player-name">Nenhum outro jogador online agora</div>
+          <div class="online-player-status">Aguardando jogadores conectarem no servidor</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  onlinePlayersListEl.innerHTML = players.map(p => `
+    <div class="online-player-row">
+      <div>
+        <div class="online-player-name">${escapeHtml(p.name)}</div>
+        <div class="online-player-status">${escapeHtml(p.status)}</div>
+      </div>
+      <button type="button" class="invite-action-btn" onclick="invitePlayerToSlot('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')">Convidar</button>
+    </div>
+  `).join('');
+}
+
+document.getElementById('btn-open-online-subwindow').onclick = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const firstOpenSlot = ddtankSlots.find(s => s.index > 0 && !s.closed);
+  if (firstOpenSlot) {
+    inviteSlotSelectEl.value = String(firstOpenSlot.index);
+  }
+  renderOnlinePlayersSubwindow();
+  onlineInviteSubwindowEl.style.display = 'flex';
+};
+
+document.getElementById('btn-close-online-subwindow').onclick = () => {
+  onlineInviteSubwindowEl.style.display = 'none';
 };
 
 function renderDdtankSlots() {
@@ -2018,12 +2294,12 @@ function renderDdtankSlots() {
     const occupant = getOccupiedSlotOccupant(slot.index);
     const isHostSlot = slot.index === 0;
 
-    if (occupant && !slot.closed) {
+    if (isHostSlot) {
       return `
         <div class="ddtank-slot occupied">
           <div class="slot-info">
-            <span class="slot-title">${escapeHtml(occupant.name)}</span>
-            <span class="slot-sub">Slot ${slot.index + 1} • ${isHostSlot ? 'Líder' : 'Pronto'}</span>
+            <span class="slot-title">${escapeHtml(playerDisplayName)}</span>
+            <span class="slot-sub">Slot 1 • Líder</span>
           </div>
         </div>
       `;
@@ -2036,18 +2312,26 @@ function renderDdtankSlots() {
             <span class="slot-title">Slot ${slot.index + 1} • Fechado</span>
             <span class="slot-sub">Bloqueado</span>
           </div>
-          <button type="button" class="slot-toggle-btn open-btn" onclick="toggleDdtankSlot(${slot.index})">Abrir</button>
+          <div class="slot-actions">
+            <button type="button" class="slot-toggle-btn open-btn" onclick="toggleDdtankSlot(${slot.index}, event)">Abrir</button>
+          </div>
         </div>
       `;
     }
 
+    const displayLabel = occupant ? occupant.name : `Slot ${slot.index + 1} • Aberto`;
+    const subLabel = occupant ? 'Convidado / Pronto' : 'Aguardando';
+
     return `
-      <div class="ddtank-slot">
+      <div class="ddtank-slot ${occupant ? 'occupied' : ''}">
         <div class="slot-info">
-          <span class="slot-title">Slot ${slot.index + 1} • Aberto</span>
-          <span class="slot-sub">Aguardando</span>
+          <span class="slot-title">${escapeHtml(displayLabel)}</span>
+          <span class="slot-sub">${escapeHtml(subLabel)}</span>
         </div>
-        <button type="button" class="slot-toggle-btn" onclick="toggleDdtankSlot(${slot.index})">Fechar</button>
+        <div class="slot-actions">
+          <button type="button" class="slot-invite-btn" onclick="openInviteSubwindowForSlot(${slot.index}, event)">Convidar</button>
+          <button type="button" class="slot-toggle-btn" onclick="toggleDdtankSlot(${slot.index}, event)">Fechar</button>
+        </div>
       </div>
     `;
   };
@@ -2079,25 +2363,33 @@ document.getElementById('btn-toggle-lobby-menu').onclick = () => {
 
 function renderCreateRoomOptions() {
   roomMapListEl.innerHTML = ARENAS.map((a, idx) => `
-    <button type="button" class="map-option ${a.hardcore ? 'hardcore' : ''} ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
+    <button type="button" class="map-option ${a.hardcore ? 'hardcore' : ''} ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx}, event)">
       ${a.name}
     </button>
   `).join('');
 
   roomRoundsListEl.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(r => `
-    <button type="button" class="round-chip ${roomConfig.totalRounds === r ? 'selected' : ''}" onclick="selectRoomRounds(${r})">
+    <button type="button" class="round-chip ${roomConfig.totalRounds === r ? 'selected' : ''}" onclick="selectRoomRounds(${r}, event)">
       ${r}
     </button>
   `).join('');
 }
 
-window.selectRoomMap = function(idx) {
+window.selectRoomMap = function(idx, e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
   roomConfig.mapIdx = idx;
   renderCreateRoomOptions();
   updateHUD(true);
 };
 
-window.selectRoomRounds = function(r) {
+window.selectRoomRounds = function(r, e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
   roomConfig.totalRounds = r;
   renderCreateRoomOptions();
   updateHUD(true);
@@ -2162,7 +2454,13 @@ document.getElementById('btn-start-room-fight').onclick = () => {
     title,
     mapIdx: roomConfig.mapIdx,
     rounds: roomConfig.totalRounds,
-    maxSlots: openSlotsCount
+    maxSlots: openSlotsCount,
+    slots: ddtankSlots.map(s => ({
+      index: s.index,
+      team: s.team,
+      closed: s.closed,
+      invitedName: s.invitedName || ''
+    }))
   });
   if (!sent) {
     pushChat('Sistema', 'Verifique se o servidor está online e ativo.', 'sys');
@@ -3098,7 +3396,6 @@ function drawLoginAnimatedBackdrop(now) {
 function drawLobbyRoom() {
   const fy = LOBBY_ROOM.floorY;
 
-  /* Painel decorativo de parede ao fundo */
   drawRoundedRect(ctx, 110, 96, 820, 295, 16);
   ctx.fillStyle = 'rgba(13, 25, 48, 0.55)';
   ctx.fill();
@@ -3106,7 +3403,6 @@ function drawLobbyRoom() {
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  /* Janela panorâmica central com lua e estrelas */
   drawRoundedRect(ctx, 455, 118, 130, 142, 14);
   ctx.fillStyle = '#050913';
   ctx.fill();
@@ -3114,7 +3410,6 @@ function drawLobbyRoom() {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  /* Divisórias da janela */
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -3129,7 +3424,6 @@ function drawLobbyRoom() {
   ctx.arc(552, 152, 14, 0, 6.283185);
   ctx.fill();
 
-  /* Estante limpa à esquerda */
   ctx.fillStyle = '#142440';
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
   ctx.lineWidth = 1.5;
@@ -3143,7 +3437,6 @@ function drawLobbyRoom() {
   ctx.fillStyle = '#fbbf24';
   ctx.fillRect(202, 196, 20, 28);
 
-  /* Tapete central organizado no chão do quarto */
   drawRoundedRect(ctx, 270, fy - 5, 500, 10, 5);
   ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
   ctx.fill();
@@ -3151,7 +3444,6 @@ function drawLobbyRoom() {
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  /* Quiosque organizado de Salas (DDTank) */
   const mx = LOBBY_ROOM.roomMenuX;
   drawRoundedRect(ctx, mx - 28, fy - 54, 56, 54, 10);
   ctx.fillStyle = '#132442';
@@ -3169,7 +3461,6 @@ function drawLobbyRoom() {
   ctx.textAlign = 'center';
   ctx.fillText('SALAS [E]', mx, fy - 65);
 
-  /* Espelho / Cabideiro de Visual organizado à direita */
   const sx = LOBBY_ROOM.skinStationX;
   drawRoundedRect(ctx, sx - 26, fy - 62, 52, 62, 12);
   ctx.fillStyle = '#13223c';
