@@ -31,11 +31,12 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
 
-  /* Tela de Login */
+  /* Tela de Login Animada sobre o Canvas */
   #login-screen {
     position: fixed;
     inset: 0;
-    background: radial-gradient(circle at 50% 25%, #0f2445 0%, #060a14 72%);
+    background: radial-gradient(circle at 50% 30%, rgba(15, 36, 69, 0.22) 0%, rgba(6, 10, 20, 0.52) 78%);
+    backdrop-filter: blur(2px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -45,11 +46,11 @@
   .login-card {
     width: 100%;
     max-width: 390px;
-    background: rgba(9, 16, 32, 0.94);
-    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(9, 16, 32, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.48);
     border-radius: 18px;
     padding: 22px 20px;
-    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
     backdrop-filter: blur(12px);
   }
   .login-badge {
@@ -1288,6 +1289,24 @@ const camera = { x: 0, y: 0, shake: 0 };
 const particles = [];
 const floatingTexts = [];
 
+/* ================= ELEMENTOS ANIMADOS DO FUNDO DE LOGIN ================= */
+const loginAmbientStars = Array.from({ length: 48 }, (_, i) => ({
+  xRatio: ((i * 73 + 17) % 100) / 100,
+  yRatio: ((i * 41 + 11) % 72) / 100,
+  r: 1.2 + (i % 3) * 0.85,
+  phase: i * 0.65,
+  drift: ((i % 2 === 0 ? 1 : -1) * (0.004 + (i % 3) * 0.002))
+}));
+
+const loginAmbientPetals = Array.from({ length: 22 }, (_, i) => ({
+  xRatio: ((i * 59 + 9) % 100) / 100,
+  yRatio: ((i * 37 + 5) % 100) / 100,
+  r: 2.6 + (i % 3),
+  speedY: 0.032 + (i % 4) * 0.012,
+  driftX: ((i % 2 === 0 ? 1 : -1) * (0.016 + (i % 3) * 0.008)),
+  phase: i * 0.9
+}));
+
 function getWinsNeeded(rounds) {
   return Math.floor(rounds / 2) + 1;
 }
@@ -1975,13 +1994,32 @@ let lastTime = performance.now();
 function update(dt, now) {
   portalCooldown = Math.max(0, portalCooldown - dt);
 
+  if (!isLoggedIn) {
+    for (const st of loginAmbientStars) {
+      st.xRatio += st.drift * dt;
+      if (st.xRatio > 1.04) st.xRatio = -0.04;
+      if (st.xRatio < -0.04) st.xRatio = 1.04;
+    }
+    for (const pt of loginAmbientPetals) {
+      pt.yRatio += pt.speedY * dt;
+      pt.xRatio += (pt.driftX + Math.sin(now * 0.002 + pt.phase) * 0.01) * dt;
+      if (pt.yRatio > 1.05) {
+        pt.yRatio = -0.05;
+        pt.xRatio = Math.random();
+      }
+      if (pt.xRatio > 1.05) pt.xRatio = -0.05;
+      if (pt.xRatio < -0.05) pt.xRatio = 1.05;
+    }
+    return;
+  }
+
   let moveInput = 0;
-  if (isLoggedIn && document.activeElement !== chatInputEl && document.activeElement !== roomSearchInputEl) {
+  if (document.activeElement !== chatInputEl && document.activeElement !== roomSearchInputEl) {
     if (keys['a'] || keys['arrowleft'] || touchInput.left) moveInput -= 1;
     if (keys['d'] || keys['arrowright'] || touchInput.right) moveInput += 1;
   }
 
-  if (isLoggedIn && gameMode === 'lobby') {
+  if (gameMode === 'lobby') {
     stepFighter(player, moveInput, dt, true);
     if (portalCooldown <= 0 && Math.abs(player.x - LOBBY_ROOM.portalX) < 34) {
       isRoomHost = true;
@@ -1993,7 +2031,7 @@ function update(dt, now) {
       });
       portalCooldown = 1.2;
     }
-  } else if (isLoggedIn && !roundPaused && !matchFinished) {
+  } else if (!roundPaused && !matchFinished) {
     stepFighter(player, moveInput, dt, true);
     checkAirHeadBounce();
   }
@@ -2008,7 +2046,7 @@ function update(dt, now) {
     }
   }
 
-  if (isLoggedIn && now - lastStateSentAt >= 33) {
+  if (now - lastStateSentAt >= 33) {
     lastStateSentAt = now;
     sendSocket({
       type: 'state',
@@ -2055,6 +2093,88 @@ function drawFullScreenBackground(topColor, midColor, botColor) {
   grad.addColorStop(1, botColor);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
+}
+
+function drawLoginAnimatedBackdrop(now) {
+  drawFullScreenBackground('#060b18', '#0c1a32', '#122646');
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
+  ctx.lineWidth = 1;
+  const gridSize = 60;
+  const scrollX = (now * 0.015) % gridSize;
+  for (let x = -scrollX; x < W; x += gridSize) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += gridSize) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.restore();
+
+  const sec = now * 0.0025;
+  for (const st of loginAmbientStars) {
+    ctx.save();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(sec + st.phase));
+    ctx.beginPath();
+    ctx.arc(st.xRatio * W, st.yRatio * H, st.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const floorY = H * 0.78;
+  const platW = Math.min(540, W * 0.62);
+  const platX = (W - platW) * 0.5;
+
+  drawRoundedRect(ctx, platX, floorY, platW, 16, 6);
+  ctx.fillStyle = '#0f2942';
+  ctx.fill();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const bobA = Math.sin(now * 0.0042) * 26;
+  const bobB = Math.cos(now * 0.0036) * 22;
+
+  drawFighter(
+    {
+      x: platX + platW * 0.28 + Math.sin(now * 0.0018) * 32,
+      y: floorY - 15 - Math.abs(bobA),
+      w: 28,
+      h: 30,
+      facing: 1,
+      wjReady: false
+    },
+    currentSkin.body,
+    currentSkin.ear,
+    'Aether',
+    true
+  );
+
+  drawFighter(
+    {
+      x: platX + platW * 0.72 + Math.cos(now * 0.0018) * 32,
+      y: floorY - 15 - Math.abs(bobB),
+      w: 28,
+      h: 30,
+      facing: -1,
+      wjReady: false
+    },
+    '#f472b6',
+    '#fbcfe8',
+    'Sakura',
+    false
+  );
+
+  for (const pt of loginAmbientPetals) {
+    ctx.save();
+    ctx.fillStyle = '#f9a8d4';
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.ellipse(pt.xRatio * W, pt.yRatio * H, pt.r * 1.4, pt.r * 0.8, Math.sin(sec + pt.phase) * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawLobbyRoom() {
@@ -2301,8 +2421,14 @@ function drawFighter(f, body, ear, label, isMe) {
   ctx.restore();
 }
 
-function draw() {
+function draw(now = performance.now()) {
   ctx.clearRect(0, 0, W, H);
+
+  if (!isLoggedIn) {
+    drawLoginAnimatedBackdrop(now);
+    return;
+  }
+
   const sx = (Math.random() - 0.5) * camera.shake;
   const sy = (Math.random() - 0.5) * camera.shake;
 
@@ -2408,7 +2534,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   update(dt, now);
-  draw();
+  draw(now);
   requestAnimationFrame(loop);
 }
 
