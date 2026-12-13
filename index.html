@@ -634,7 +634,7 @@
   #chat-send:hover { filter: brightness(1.06); }
   #chat-send:active { transform: scale(0.95); }
 
-  /* Controles Touch / Ações Organizados na Esquerda */
+  /* Controles Touch / Ações (Layout Desktop mantido) */
   #touch-left {
     position: fixed;
     bottom: 14px;
@@ -713,16 +713,30 @@
   }
   #btn-dash span { color: #f3e8ff; }
 
+  /* SOMENTE MOBILE: Setas na esquerda e botões de ação na direita */
   @media (max-width: 720px) {
     .duel-card { min-width: 168px; padding: 6px 9px; }
     .rival-box { min-width: 156px; padding: 6px 9px; }
     .avatar-canvas { width: 26px; height: 26px; }
-    #chat-dock { width: min(260px, calc(100% - 140px)); bottom: 8px; right: 10px; }
-    #chat-messages { max-height: 68px; font-size: 10.5px; }
+    #chat-dock { width: min(230px, calc(100% - 24px)); bottom: 72px; right: 12px; }
+    #chat-messages { max-height: 64px; font-size: 10.5px; }
     #lobby-room-menu { top: 124px; }
-    .touch-btn { width: 46px; height: 46px; border-radius: 13px; font-size: 11px; }
-    #touch-left { bottom: 10px; left: 10px; gap: 6px; }
-    #touch-right { bottom: 64px; left: 10px; gap: 6px; }
+    .touch-btn { width: 48px; height: 48px; border-radius: 14px; font-size: 11px; }
+
+    #touch-left {
+      top: auto;
+      right: auto;
+      bottom: 14px;
+      left: 14px;
+      gap: 8px;
+    }
+    #touch-right {
+      top: auto;
+      left: auto;
+      bottom: 14px;
+      right: 14px;
+      gap: 8px;
+    }
   }
 </style>
 </head>
@@ -825,11 +839,13 @@
   <p id="banner-sub">Crie uma sala ou entre em uma sala disponível.</p>
 </div>
 
-<!-- Controles na Esquerda -->
+<!-- Controles de Movimento (Esquerda no Mobile) -->
 <div id="touch-left">
   <button class="touch-btn" id="btn-left">◀<span>ESQ</span></button>
   <button class="touch-btn" id="btn-right">▶<span>DIR</span></button>
 </div>
+
+<!-- Controles de Ação (Direita no Mobile) -->
 <div id="touch-right">
   <button class="touch-btn" id="btn-dash">DASH<span>IMPULSO</span></button>
   <button class="touch-btn" id="btn-jump">PULO<span>WJ</span></button>
