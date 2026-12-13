@@ -7,7 +7,7 @@
 <meta name="x5-orientation" content="landscape" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>AetherBounce - Login, Quarto, Salas & Batalha</title>
+<title>AetherBounce - Quarto, Painel DDTank & Batalha</title>
 <style>
   * {
     box-sizing: border-box;
@@ -292,12 +292,16 @@
     contain: layout style;
   }
   .rival-box {
+    display: none;
     background: rgba(9, 16, 32, 0.92);
     border: 1px solid rgba(244, 114, 182, 0.34);
     border-radius: 14px;
     padding: 7px 11px;
     min-width: 192px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .rival-box.visible-in-match {
+    display: block;
   }
   .hud-btn-group {
     display: flex;
@@ -324,20 +328,20 @@
     font-weight: 800;
   }
 
-  /* Menu Moderno de Salas no Quarto */
+  /* Painel Estilo DDTank de Criar & Procurar Sala */
   #lobby-room-menu {
     position: fixed;
-    top: 86px;
+    top: 76px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(430px, calc(100% - 24px));
-    max-height: calc(100vh - 170px);
+    width: min(468px, calc(100% - 20px));
+    max-height: calc(100vh - 165px);
     overflow-y: auto;
-    background: rgba(9, 16, 33, 0.96);
-    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: linear-gradient(180deg, rgba(11, 20, 40, 0.98), rgba(7, 13, 27, 0.98));
+    border: 1.5px solid rgba(250, 204, 21, 0.55);
     border-radius: 16px;
     padding: 12px 14px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78);
     z-index: 22;
     display: none;
   }
@@ -346,7 +350,9 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin-bottom: 9px;
+    margin-bottom: 10px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
   }
   .lobby-tabs {
     display: flex;
@@ -354,7 +360,7 @@
     background: #0f172a;
     padding: 3px;
     border-radius: 10px;
-    border: 1px solid rgba(56, 189, 248, 0.22);
+    border: 1px solid rgba(56, 189, 248, 0.25);
   }
   .lobby-tab {
     border: none;
@@ -367,6 +373,118 @@
     cursor: pointer;
   }
   .lobby-tab.active { background: #38bdf8; color: #061021; }
+
+  /* DDTank 4 Slots Grid */
+  .ddtank-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .mode-preset-pill {
+    background: rgba(250, 204, 21, 0.16);
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    color: #fde047;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .ddtank-arena-board {
+    background: rgba(7, 14, 28, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 12px;
+    padding: 8px;
+    margin-bottom: 9px;
+  }
+  .ddtank-sides {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 7px;
+    align-items: center;
+  }
+  .ddtank-team-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .ddtank-team-label {
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    text-align: center;
+    color: #93c5fd;
+  }
+  .ddtank-team-label.team-b {
+    color: #f9a8d4;
+  }
+  .ddtank-vs-badge {
+    font-size: 11px;
+    font-weight: 900;
+    color: #fde047;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.4);
+    border-radius: 8px;
+    padding: 5px 6px;
+    text-align: center;
+  }
+  .ddtank-slot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(16, 31, 58, 0.92);
+    min-height: 34px;
+  }
+  .ddtank-slot.occupied {
+    border-color: rgba(52, 211, 153, 0.65);
+    background: rgba(16, 48, 56, 0.92);
+  }
+  .ddtank-slot.closed {
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(34, 15, 24, 0.85);
+    opacity: 0.86;
+  }
+  .slot-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .slot-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .slot-sub {
+    font-size: 9px;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .slot-toggle-btn {
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    background: rgba(127, 29, 29, 0.55);
+    color: #fecaca;
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 9px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .slot-toggle-btn.open-btn {
+    border-color: rgba(52, 211, 153, 0.6);
+    background: rgba(6, 78, 59, 0.65);
+    color: #a7f3d0;
+  }
+
   .field-group { margin-bottom: 9px; }
   .field-label {
     display: block;
@@ -381,7 +499,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 5px;
-    max-height: 125px;
+    max-height: 112px;
     overflow-y: auto;
     padding-right: 2px;
   }
@@ -735,7 +853,6 @@
   }
   #btn-dash span { color: #facc15; }
 
-  /* Visual DOURADO ESPECIAL quando Double Dash ou Double Jump está pronto */
   .touch-btn.special-ready {
     background: linear-gradient(155deg, rgba(250, 204, 21, 0.54), rgba(180, 83, 9, 0.96)) !important;
     border: 2px solid #fde047 !important;
@@ -746,7 +863,6 @@
     color: #fef08a !important;
   }
 
-  /* Anel amarelo giratório dentro dos botões durante cooldown */
   .spinner-ring {
     position: absolute;
     inset: 4px;
@@ -780,7 +896,6 @@
     100% { transform: rotate(360deg); }
   }
 
-  /* Ajustes refinados para Mobile em modo paisagem */
   @media (max-width: 920px) {
     .duel-card { min-width: 175px; padding: 6px 9px; }
     .rival-box { min-width: 158px; padding: 6px 9px; }
@@ -808,7 +923,7 @@
       width: min(250px, calc(100% - 190px));
     }
     #chat-messages { max-height: 58px; font-size: 10px; }
-    #lobby-room-menu { top: 76px; max-height: calc(100vh - 155px); }
+    #lobby-room-menu { top: 74px; max-height: calc(100vh - 150px); }
   }
 </style>
 </head>
@@ -870,7 +985,7 @@
 
 <!-- HUD Direito -->
 <div id="hud-top-right">
-  <div class="rival-box">
+  <div class="rival-box" id="rival-hud-box">
     <div class="duel-header">
       <div class="identity-row">
         <canvas id="ui-rival-avatar" class="avatar-canvas" width="48" height="48"></canvas>
@@ -886,7 +1001,7 @@
   <div class="hud-btn-group" id="hud-buttons"></div>
 </div>
 
-<!-- Menu Moderno de Salas no Quarto -->
+<!-- Painel Estilo DDTank de Criar & Procurar Sala -->
 <div id="lobby-room-menu">
   <div class="lobby-menu-top">
     <div class="lobby-tabs">
@@ -897,8 +1012,27 @@
   </div>
 
   <div id="panel-create-room">
+    <div class="ddtank-header-row">
+      <span class="field-label" style="margin:0;">Slots da Sala (DDTank • 4 Vagas)</span>
+      <span class="mode-preset-pill" id="ddtank-mode-preset">Modo 1x1</span>
+    </div>
+
+    <div class="ddtank-arena-board">
+      <div class="ddtank-sides">
+        <div class="ddtank-team-col">
+          <div class="ddtank-team-label">Time Azul</div>
+          <div id="ddtank-slots-left"></div>
+        </div>
+        <div class="ddtank-vs-badge">VS</div>
+        <div class="ddtank-team-col">
+          <div class="ddtank-team-label team-b">Time Rosa</div>
+          <div id="ddtank-slots-right"></div>
+        </div>
+      </div>
+    </div>
+
     <div class="field-group">
-      <label class="field-label">Mapa da Arena (Chão Aberto com Buraco & 2 Pisos)</label>
+      <label class="field-label">Escolher Mapa da Arena</label>
       <div class="map-grid" id="room-map-list"></div>
     </div>
     <div class="field-group">
@@ -986,9 +1120,9 @@ let cachedBgLogin = null;
 
 function rebuildBackgroundCache() {
   cachedBgLobby = ctx.createLinearGradient(0, 0, 0, H);
-  cachedBgLobby.addColorStop(0, '#070d1b');
-  cachedBgLobby.addColorStop(0.55, '#0d1b33');
-  cachedBgLobby.addColorStop(1, '#122442');
+  cachedBgLobby.addColorStop(0, '#070e1d');
+  cachedBgLobby.addColorStop(0.55, '#0d1e38');
+  cachedBgLobby.addColorStop(1, '#13284a');
 
   cachedBgMatch = ctx.createLinearGradient(0, 0, 0, H);
   cachedBgMatch.addColorStop(0, '#060a14');
@@ -1250,6 +1384,7 @@ function connectSocket() {
         serverRooms = data.rooms;
         renderPublicRooms();
       }
+      renderDdtankSlots();
     }
 
     if (data.type === 'rooms' && Array.isArray(data.rooms)) {
@@ -1260,6 +1395,7 @@ function connectSocket() {
     if (data.type === 'peers' && Array.isArray(data.peers)) {
       mergeRemotePeers(data.peers);
       syncRivalFromPeers();
+      renderDdtankSlots();
     }
 
     if (data.type === 'dashHit' && (!data.targetId || data.targetId === mySocketId)) {
@@ -1399,8 +1535,8 @@ const LOBBY_ROOM = {
   width: 1040,
   height: 600,
   floorY: 485,
-  portalX: 760,
-  roomMenuX: 310,
+  roomMenuX: 340,
+  skinStationX: 700,
   platforms: [
     { x: 0, y: 0, w: 32, h: 600, type: 'wall' },
     { x: 1008, y: 0, w: 32, h: 600, type: 'wall' },
@@ -1594,6 +1730,20 @@ function buildArenaPlatforms(a) {
   return list;
 }
 
+/* Configuração estilo DDTank com 4 slots (0 e 1 no Time Azul, 2 e 3 no Time Rosa) */
+const ddtankSlots = [
+  { index: 0, team: 'Azul', closed: false },
+  { index: 1, team: 'Azul', closed: true },
+  { index: 2, team: 'Rosa', closed: false },
+  { index: 3, team: 'Rosa', closed: true }
+];
+
+function getDdtankModeLabel() {
+  const openBlue = ddtankSlots.filter(s => s.team === 'Azul' && !s.closed).length;
+  const openPink = ddtankSlots.filter(s => s.team === 'Rosa' && !s.closed).length;
+  return `Modo ${Math.max(1, openBlue)}x${Math.max(1, openPink)}`;
+}
+
 const roomConfig = {
   mapIdx: 0,
   totalRounds: 4,
@@ -1603,7 +1753,7 @@ const roomConfig = {
 let gameMode = 'lobby';
 let currentArena = ARENAS[0];
 let activePlatforms = LOBBY_ROOM.platforms;
-let lobbyMenuVisible = true;
+let lobbyMenuVisible = false;
 let lobbyActiveTab = 'create';
 
 let roundNumber = 1;
@@ -1611,7 +1761,6 @@ let playerRoundWins = 0;
 let rivalRoundWins = 0;
 let roundPaused = false;
 let matchFinished = false;
-let portalCooldown = 0;
 let dashHitCooldown = 0;
 
 const player = {
@@ -1763,24 +1912,32 @@ function renderHudAvatars() {
 /* ================= INTERFACE POR MODO (QUARTO VS BATALHA) ================= */
 const hudButtonsEl = document.getElementById('hud-buttons');
 const lobbyRoomMenuEl = document.getElementById('lobby-room-menu');
+const rivalHudBoxEl = document.getElementById('rival-hud-box');
 
 function syncInterfaceForMode() {
   if (!isLoggedIn) {
     lobbyRoomMenuEl.style.display = 'none';
+    rivalHudBoxEl.classList.remove('visible-in-match');
     hudButtonsEl.innerHTML = '';
     return;
   }
 
   if (gameMode === 'lobby') {
+    rivalHudBoxEl.classList.remove('visible-in-match');
     lobbyRoomMenuEl.style.display = lobbyMenuVisible ? 'block' : 'none';
     hudButtonsEl.innerHTML = `
-      <button class="ui-btn primary" id="hud-toggle-menu">${lobbyMenuVisible ? 'Menu Salas' : 'Abrir Salas'}</button>
+      <button class="ui-btn primary" id="hud-toggle-menu">${lobbyMenuVisible ? 'Fechar Salas' : 'Criar / Salas'}</button>
       <button class="ui-btn" id="hud-open-skins">Visual</button>
       <button class="ui-btn" id="hud-toggle-sound">${soundEnabled ? 'Som' : 'Mudo'}</button>
     `;
     document.getElementById('hud-toggle-menu').onclick = () => {
       markUserInteraction();
       lobbyMenuVisible = !lobbyMenuVisible;
+      if (lobbyMenuVisible) {
+        renderDdtankSlots();
+        renderCreateRoomOptions();
+        renderPublicRooms();
+      }
       syncInterfaceForMode();
     };
     document.getElementById('hud-open-skins').onclick = () => {
@@ -1794,6 +1951,7 @@ function syncInterfaceForMode() {
       syncInterfaceForMode();
     };
   } else {
+    rivalHudBoxEl.classList.add('visible-in-match');
     lobbyRoomMenuEl.style.display = 'none';
     document.getElementById('cosmetic-modal').style.display = 'none';
     hudButtonsEl.innerHTML = `
@@ -1813,13 +1971,90 @@ function syncInterfaceForMode() {
   }
 }
 
-/* ================= MENU DE CRIAR & PROCURAR SALA ================= */
+/* ================= MENU DDTANK DE CRIAR & PROCURAR SALA ================= */
 const roomMapListEl = document.getElementById('room-map-list');
 const roomRoundsListEl = document.getElementById('room-rounds-list');
 const panelCreateRoomEl = document.getElementById('panel-create-room');
 const panelFindRoomEl = document.getElementById('panel-find-room');
 const roomSearchInputEl = document.getElementById('room-search-input');
 const publicRoomsListEl = document.getElementById('public-rooms-list');
+const ddtankSlotsLeftEl = document.getElementById('ddtank-slots-left');
+const ddtankSlotsRightEl = document.getElementById('ddtank-slots-right');
+const ddtankModePresetEl = document.getElementById('ddtank-mode-preset');
+
+function getOccupiedSlotOccupant(slotIndex) {
+  if (slotIndex === 0) {
+    return { name: playerDisplayName, isHost: true };
+  }
+  const extraPeers = remotePeers.filter(p => p.mode === 'match' || p.mode === 'lobby');
+  if (slotIndex === 2 && extraPeers[0]) {
+    return { name: extraPeers[0].name || 'Jogador 2', isHost: false };
+  }
+  if (slotIndex === 1 && extraPeers[1]) {
+    return { name: extraPeers[1].name || 'Jogador 3', isHost: false };
+  }
+  if (slotIndex === 3 && extraPeers[2]) {
+    return { name: extraPeers[2].name || 'Jogador 4', isHost: false };
+  }
+  return null;
+}
+
+window.toggleDdtankSlot = function(slotIndex) {
+  if (slotIndex === 0) return;
+  const slot = ddtankSlots[slotIndex];
+  if (!slot) return;
+  const occupant = getOccupiedSlotOccupant(slotIndex);
+  if (occupant && !slot.closed) return;
+  slot.closed = !slot.closed;
+  renderDdtankSlots();
+  updateHUD(true);
+};
+
+function renderDdtankSlots() {
+  if (!ddtankSlotsLeftEl || !ddtankSlotsRightEl) return;
+  ddtankModePresetEl.textContent = getDdtankModeLabel();
+
+  const renderSlotCard = (slot) => {
+    const occupant = getOccupiedSlotOccupant(slot.index);
+    const isHostSlot = slot.index === 0;
+
+    if (occupant && !slot.closed) {
+      return `
+        <div class="ddtank-slot occupied">
+          <div class="slot-info">
+            <span class="slot-title">${escapeHtml(occupant.name)}</span>
+            <span class="slot-sub">Slot ${slot.index + 1} • ${isHostSlot ? 'Líder' : 'Pronto'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (slot.closed) {
+      return `
+        <div class="ddtank-slot closed">
+          <div class="slot-info">
+            <span class="slot-title">Slot ${slot.index + 1} • Fechado</span>
+            <span class="slot-sub">Bloqueado</span>
+          </div>
+          <button type="button" class="slot-toggle-btn open-btn" onclick="toggleDdtankSlot(${slot.index})">Abrir</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="ddtank-slot">
+        <div class="slot-info">
+          <span class="slot-title">Slot ${slot.index + 1} • Aberto</span>
+          <span class="slot-sub">Aguardando</span>
+        </div>
+        <button type="button" class="slot-toggle-btn" onclick="toggleDdtankSlot(${slot.index})">Fechar</button>
+      </div>
+    `;
+  };
+
+  ddtankSlotsLeftEl.innerHTML = [ddtankSlots[0], ddtankSlots[1]].map(renderSlotCard).join('');
+  ddtankSlotsRightEl.innerHTML = [ddtankSlots[2], ddtankSlots[3]].map(renderSlotCard).join('');
+}
 
 function setLobbyTab(tab) {
   lobbyActiveTab = tab;
@@ -1827,8 +2062,12 @@ function setLobbyTab(tab) {
   document.getElementById('tab-find-room').classList.toggle('active', tab === 'find');
   panelCreateRoomEl.style.display = tab === 'create' ? 'block' : 'none';
   panelFindRoomEl.style.display = tab === 'find' ? 'block' : 'none';
-  if (tab === 'create') renderCreateRoomOptions();
-  else renderPublicRooms();
+  if (tab === 'create') {
+    renderDdtankSlots();
+    renderCreateRoomOptions();
+  } else {
+    renderPublicRooms();
+  }
 }
 
 document.getElementById('tab-create-room').onclick = () => setLobbyTab('create');
@@ -1913,12 +2152,17 @@ document.getElementById('btn-start-room-fight').onclick = () => {
   markUserInteraction();
   isRoomHost = true;
   const isHardcore = Boolean(ARENAS[roomConfig.mapIdx]?.hardcore);
-  const title = isHardcore ? `Hardcore de ${playerDisplayName}` : `Sala de ${playerDisplayName}`;
+  const modeTag = getDdtankModeLabel();
+  const title = isHardcore
+    ? `Hardcore (${modeTag}) • ${playerDisplayName}`
+    : `${modeTag} • Sala de ${playerDisplayName}`;
+  const openSlotsCount = ddtankSlots.filter(s => !s.closed).length;
   const sent = sendSocket({
     type: 'createRoom',
     title,
     mapIdx: roomConfig.mapIdx,
-    rounds: roomConfig.totalRounds
+    rounds: roomConfig.totalRounds,
+    maxSlots: openSlotsCount
   });
   if (!sent) {
     pushChat('Sistema', 'Verifique se o servidor está online e ativo.', 'sys');
@@ -2016,13 +2260,12 @@ function enterLobbyRoom(showWelcomeBanner = true) {
   activePlatforms = LOBBY_ROOM.platforms;
   roundPaused = false;
   matchFinished = false;
-  lobbyMenuVisible = true;
-  portalCooldown = 0.75;
+  lobbyMenuVisible = false;
   dashHitCooldown = 0;
 
-  const lobbyOffset = (mySocketId ? (mySocketId.charCodeAt(mySocketId.length - 1) % 5) * 45 : 0);
+  const lobbyOffset = (mySocketId ? (mySocketId.charCodeAt(mySocketId.length - 1) % 5) * 35 : 0);
   Object.assign(player, {
-    x: 420 + lobbyOffset, y: LOBBY_ROOM.floorY - 15, vx: 0, vy: 0, facing: 1,
+    x: 450 + lobbyOffset, y: LOBBY_ROOM.floorY - 15, vx: 0, vy: 0, facing: 1,
     onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
     coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
     doubleJumpCooldown: 0, doubleJumpAnimTimer: 0,
@@ -2030,6 +2273,7 @@ function enterLobbyRoom(showWelcomeBanner = true) {
     staggerTimer: 0, bounceCooldown: 0
   });
 
+  renderDdtankSlots();
   renderCreateRoomOptions();
   renderPublicRooms();
   renderHudAvatars();
@@ -2038,7 +2282,7 @@ function enterLobbyRoom(showWelcomeBanner = true) {
   updateHUD(true);
 
   if (isLoggedIn && showWelcomeBanner) {
-    showBanner(`QUARTO DE ${playerDisplayName.toUpperCase()}`, 'Crie uma sala ou entre em uma sala disponível.', 1500);
+    showBanner(`QUARTO DE ${playerDisplayName.toUpperCase()}`, 'Use "Criar / Salas" para montar sua sala 4 slots estilo DDTank.', 1500);
   }
 }
 
@@ -2134,7 +2378,6 @@ function executeJump(fighter, isPlayer = true) {
     return true;
   }
 
-  /* Double Jump dourado a cada 15s quando no ar */
   if (isPlayer && (fighter.doubleJumpCooldown || 0) <= 0) {
     fighter.doubleJumpCooldown = PHYSICS.doubleJumpCooldown;
     fighter.doubleJumpAnimTimer = 0.35;
@@ -2252,7 +2495,6 @@ function finishRoundByFall(fallenIsPlayer) {
   }, 1450);
 }
 
-/* Colisão sólida entre personagens + impacto de Dash / Double Dash */
 function resolveFighterCollisions(dt) {
   if (roundPaused || matchFinished || remotePeers.length === 0) return;
   dashHitCooldown = Math.max(0, dashHitCooldown - dt);
@@ -2485,15 +2727,13 @@ window.addEventListener('keydown', e => {
     if (k === 'e' && gameMode === 'lobby') {
       if (Math.abs(player.x - LOBBY_ROOM.roomMenuX) < 65) {
         lobbyMenuVisible = true;
+        renderDdtankSlots();
+        renderCreateRoomOptions();
+        renderPublicRooms();
         syncInterfaceForMode();
-      } else if (Math.abs(player.x - LOBBY_ROOM.portalX) < 65) {
-        isRoomHost = true;
-        sendSocket({
-          type: 'createRoom',
-          title: `Sala de ${playerDisplayName}`,
-          mapIdx: roomConfig.mapIdx,
-          rounds: roomConfig.totalRounds
-        });
+      } else if (Math.abs(player.x - LOBBY_ROOM.skinStationX) < 65) {
+        renderSkins();
+        document.getElementById('cosmetic-modal').style.display = 'flex';
       }
     }
   }
@@ -2586,7 +2826,7 @@ function updateHUD(force = false) {
     ? 'Quarto / Lobby'
     : (roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`);
   const roomCfgTxt = gameMode === 'lobby'
-    ? `${ARENAS[roomConfig.mapIdx].name} • ${roomConfig.totalRounds}R`
+    ? `${ARENAS[roomConfig.mapIdx].name} • ${getDdtankModeLabel()} • ${roomConfig.totalRounds}R`
     : `${currentArena.name} • ${roomConfig.totalRounds}R`;
   const scoreTxt = `${playerRoundWins} - ${rivalRoundWins}`;
 
@@ -2675,8 +2915,6 @@ function updateHUD(force = false) {
 let lastTime = performance.now();
 
 function update(dt, now) {
-  portalCooldown = Math.max(0, portalCooldown - dt);
-
   if (!isLoggedIn) {
     for (const st of loginAmbientStars) {
       st.xRatio += st.drift * dt;
@@ -2705,16 +2943,6 @@ function update(dt, now) {
   if (gameMode === 'lobby') {
     stepFighter(player, moveInput, dt, true);
     resolveFighterCollisions(dt);
-    if (portalCooldown <= 0 && Math.abs(player.x - LOBBY_ROOM.portalX) < 34) {
-      isRoomHost = true;
-      sendSocket({
-        type: 'createRoom',
-        title: `Sala de ${playerDisplayName}`,
-        mapIdx: roomConfig.mapIdx,
-        rounds: roomConfig.totalRounds
-      });
-      portalCooldown = 1.2;
-    }
   } else if (!roundPaused && !matchFinished) {
     stepFighter(player, moveInput, dt, true);
     resolveFighterCollisions(dt);
@@ -2866,57 +3094,94 @@ function drawLoginAnimatedBackdrop(now) {
   ctx.globalAlpha = 1;
 }
 
+/* Quarto mais bonito, organizado e sem o portal verde */
 function drawLobbyRoom() {
-  drawRoundedRect(ctx, 470, 110, 120, 130, 12);
-  ctx.fillStyle = '#060a14';
+  const fy = LOBBY_ROOM.floorY;
+
+  /* Painel decorativo de parede ao fundo */
+  drawRoundedRect(ctx, 110, 96, 820, 295, 16);
+  ctx.fillStyle = 'rgba(13, 25, 48, 0.55)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  /* Janela panorâmica central com lua e estrelas */
+  drawRoundedRect(ctx, 455, 118, 130, 142, 14);
+  ctx.fillStyle = '#050913';
   ctx.fill();
   ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  /* Divisórias da janela */
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(520, 118);
+  ctx.lineTo(520, 260);
+  ctx.moveTo(455, 188);
+  ctx.lineTo(585, 188);
   ctx.stroke();
 
   ctx.fillStyle = '#fef08a';
   ctx.beginPath();
-  ctx.arc(545, 152, 15, 0, 6.283185);
+  ctx.arc(552, 152, 14, 0, 6.283185);
   ctx.fill();
 
-  ctx.fillStyle = '#172846';
-  ctx.fillRect(140, 210, 95, 14);
-  ctx.globalAlpha = 0.5;
+  /* Estante limpa à esquerda */
+  ctx.fillStyle = '#142440';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+  ctx.lineWidth = 1.5;
+  drawRoundedRect(ctx, 140, 224, 116, 12, 4);
+  ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(156, 186, 22, 24);
+  ctx.fillRect(156, 200, 18, 24);
   ctx.fillStyle = '#f472b6';
-  ctx.fillRect(186, 190, 24, 20);
-  ctx.globalAlpha = 1;
+  ctx.fillRect(180, 205, 16, 19);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(202, 196, 20, 28);
 
+  /* Tapete central organizado no chão do quarto */
+  drawRoundedRect(ctx, 270, fy - 5, 500, 10, 5);
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  /* Quiosque organizado de Salas (DDTank) */
   const mx = LOBBY_ROOM.roomMenuX;
-  const my = LOBBY_ROOM.floorY;
-  ctx.fillStyle = '#162642';
+  drawRoundedRect(ctx, mx - 28, fy - 54, 56, 54, 10);
+  ctx.fillStyle = '#132442';
+  ctx.fill();
   ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 2;
-  drawRoundedRect(ctx, mx - 24, my - 52, 48, 52, 8);
-  ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 11px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('SALAS [E]', mx, my - 62);
-
-  const px = LOBBY_ROOM.portalX;
-  const py = LOBBY_ROOM.floorY;
-  const pulse = 0.75 + Math.sin(performance.now() * 0.006) * 0.25;
-  ctx.strokeStyle = '#34d399';
-  ctx.lineWidth = 3;
-  drawRoundedRect(ctx, px - 30, py - 84, 60, 84, 30);
-  ctx.stroke();
-
-  ctx.fillStyle = `rgba(52, 211, 153, ${0.18 * pulse})`;
+  drawRoundedRect(ctx, mx - 18, fy - 44, 36, 20, 5);
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
   ctx.fill();
 
-  ctx.fillStyle = '#6ee7b7';
+  ctx.fillStyle = '#7dd3fc';
   ctx.font = 'bold 11px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('PORTAL LUTA', px, py - 94);
+  ctx.fillText('SALAS [E]', mx, fy - 65);
+
+  /* Espelho / Cabideiro de Visual organizado à direita */
+  const sx = LOBBY_ROOM.skinStationX;
+  drawRoundedRect(ctx, sx - 26, fy - 62, 52, 62, 12);
+  ctx.fillStyle = '#13223c';
+  ctx.fill();
+  ctx.strokeStyle = '#f472b6';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#f9a8d4';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('VISUAL [E]', sx, fy - 73);
 }
 
 function drawArenaBackdrop() {
@@ -3056,7 +3321,6 @@ function drawArenaBackdrop() {
   }
 }
 
-/* Animação no ar (pulo / double jump / dash) + corpo */
 function drawFighter(f, body, ear, label, isMe) {
   ctx.save();
   ctx.translate(f.x, f.y);
@@ -3087,7 +3351,6 @@ function drawFighter(f, body, ear, label, isMe) {
   ctx.rotate(rotAngle);
   ctx.scale(scaleX, scaleY);
 
-  /* Onda dourada de Double Jump no ar */
   if (isMe && (f.doubleJumpAnimTimer || 0) > 0) {
     const p = 1 - (f.doubleJumpAnimTimer / 0.35);
     ctx.save();
