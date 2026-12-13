@@ -169,7 +169,7 @@
     cursor: pointer;
   }
 
-  /* HUD Superior Esquerdo (sem blur pesado para 60 FPS no mobile) */
+  /* HUD Superior Esquerdo */
   #hud-top-left {
     position: fixed;
     top: max(10px, env(safe-area-inset-top));
@@ -678,6 +678,7 @@
     touch-action: none;
   }
   .touch-btn {
+    position: relative;
     width: 62px;
     height: 62px;
     border-radius: 18px;
@@ -693,9 +694,12 @@
     justify-content: center;
     gap: 2px;
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
     will-change: transform;
   }
   .touch-btn span {
+    position: relative;
+    z-index: 2;
     font-size: 8px;
     color: #93c5fd;
     font-weight: 800;
@@ -712,12 +716,47 @@
     color: #ffffff;
   }
   #btn-jump span { color: #e0f2fe; }
+
   #btn-dash {
     background: linear-gradient(155deg, rgba(168, 85, 247, 0.48), rgba(88, 28, 135, 0.92));
     border-color: rgba(233, 213, 255, 0.8);
     color: #ffffff;
   }
-  #btn-dash span { color: #f3e8ff; }
+  #btn-dash span { color: #facc15; }
+
+  /* Anel amarelo giratório dentro do botão DASH durante o cooldown */
+  #dash-spinner-ring {
+    position: absolute;
+    inset: 4px;
+    border-radius: 14px;
+    border: 3px solid transparent;
+    border-top-color: #facc15;
+    border-right-color: rgba(250, 204, 21, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+    animation: dashSpinRing 0.65s linear infinite;
+  }
+  #btn-dash.cooling #dash-spinner-ring {
+    opacity: 1;
+  }
+  #btn-dash.cooling {
+    border-color: rgba(250, 204, 21, 0.85);
+    background: linear-gradient(155deg, rgba(30, 27, 75, 0.94), rgba(15, 23, 42, 0.96));
+  }
+  #dash-cooldown-label {
+    position: relative;
+    z-index: 2;
+    font-size: 8px;
+    color: #fde047 !important;
+    font-weight: 900;
+    letter-spacing: 0.2px;
+  }
+
+  @keyframes dashSpinRing {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
 
   /* Ajustes refinados para Mobile em modo paisagem */
   @media (max-width: 920px) {
@@ -866,7 +905,11 @@
 
 <!-- Dash e Pulo na Direita -->
 <div id="touch-right">
-  <button class="touch-btn" id="btn-dash">DASH<span>IMPULSO</span></button>
+  <button class="touch-btn" id="btn-dash">
+    <div id="dash-spinner-ring"></div>
+    DASH
+    <span id="dash-cooldown-label">IMPULSO</span>
+  </button>
   <button class="touch-btn" id="btn-jump">PULO<span>WJ</span></button>
 </div>
 
@@ -905,7 +948,7 @@ const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
 let W = canvas.width = Math.max(320, window.innerWidth || 800);
 let H = canvas.height = Math.max(240, window.innerHeight || 600);
 
-/* Cache de gradientes de fundo para evitar recriação a cada frame */
+/* Cache de gradientes de fundo */
 let cachedBgLobby = null;
 let cachedBgMatch = null;
 let cachedBgLogin = null;
@@ -1116,12 +1159,14 @@ function mergeRemotePeers(incomingPeers) {
         targetY,
         targetVx,
         targetVy,
+        staggerTimer: 0,
+        staggerTilt: 0,
         facing
       };
     }
 
     const dist = Math.hypot(targetX - prev.x, targetY - prev.y);
-    const snapFar = dist > 260;
+    const snapFar = dist > 280;
 
     return {
       ...prev,
@@ -1132,6 +1177,8 @@ function mergeRemotePeers(incomingPeers) {
       targetY,
       targetVx,
       targetVy,
+      staggerTimer: prev.staggerTimer || 0,
+      staggerTilt: prev.staggerTilt || 0,
       facing
     };
   });
@@ -1182,6 +1229,19 @@ function connectSocket() {
     if (data.type === 'peers' && Array.isArray(data.peers)) {
       mergeRemotePeers(data.peers);
       syncRivalFromPeers();
+    }
+
+    /* Quando o servidor repassar um golpe/dash que desequilibra você */
+    if (data.type === 'dashHit' && (!data.targetId || data.targetId === mySocketId)) {
+      const kbX = Number(data.kbX) || 0;
+      const kbY = Number(data.kbY) || -240;
+      player.vx = kbX;
+      player.vy = kbY;
+      player.onGround = false;
+      player.staggerTimer = 0.45;
+      camera.shake = 7;
+      spawnParticles(player.x, player.y, '#facc15', 10, 160);
+      addFloatingText(player.x, player.y - 26, 'DESEQUILIBRADO!', '#facc15');
     }
 
     if (data.type === 'matchStart' && data.room) {
@@ -1285,6 +1345,8 @@ const PHYSICS = {
   dashSpeed: 710,
   dashDuration: 0.15,
   dashCooldown: 1.1,
+  dashKnockbackX: 540,
+  dashKnockbackY: -240,
   coyoteTime: 0.12,
   jumpBuffer: 0.12
 };
@@ -1493,6 +1555,7 @@ let rivalRoundWins = 0;
 let roundPaused = false;
 let matchFinished = false;
 let portalCooldown = 0;
+let dashHitCooldown = 0;
 
 const player = {
   x: 480, y: 470, w: 28, h: 30,
@@ -1500,6 +1563,7 @@ const player = {
   onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
   coyoteTimer: 0, jumpBufferTimer: 0,
   dashTimer: 0, dashCooldown: 0, dashDirX: 1, dashDirY: 0,
+  staggerTimer: 0,
   bounceCooldown: 0, bounces: 0, matchWins: 0
 };
 
@@ -1894,13 +1958,14 @@ function enterLobbyRoom(showWelcomeBanner = true) {
   matchFinished = false;
   lobbyMenuVisible = true;
   portalCooldown = 0.75;
+  dashHitCooldown = 0;
 
   const lobbyOffset = (mySocketId ? (mySocketId.charCodeAt(mySocketId.length - 1) % 5) * 45 : 0);
   Object.assign(player, {
     x: 420 + lobbyOffset, y: LOBBY_ROOM.floorY - 15, vx: 0, vy: 0, facing: 1,
     onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
     coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0, dashTimer: 0, dashCooldown: 0,
-    bounceCooldown: 0
+    staggerTimer: 0, bounceCooldown: 0
   });
 
   renderCreateRoomOptions();
@@ -1918,12 +1983,13 @@ function enterLobbyRoom(showWelcomeBanner = true) {
 function resetPositionsForRound() {
   const spawnX = isRoomHost ? currentArena.pSpawnX : currentArena.rSpawnX;
   const spawnFacing = isRoomHost ? 1 : -1;
+  dashHitCooldown = 0;
 
   Object.assign(player, {
     x: spawnX, y: currentArena.startFloorY - 15, vx: 0, vy: 0, facing: spawnFacing,
     onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
     coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0, dashTimer: 0, dashCooldown: 0,
-    bounceCooldown: 0
+    staggerTimer: 0, bounceCooldown: 0
   });
 }
 
@@ -2084,6 +2150,67 @@ function finishRoundByFall(fallenIsPlayer) {
   }, 1450);
 }
 
+/* Colisão sólida entre personagens + impacto de Dash jogando o inimigo para trás */
+function resolveFighterCollisions(dt) {
+  if (roundPaused || matchFinished || remotePeers.length === 0) return;
+  dashHitCooldown = Math.max(0, dashHitCooldown - dt);
+
+  for (const peer of remotePeers) {
+    if (peer.mode && peer.mode !== gameMode) continue;
+
+    const dx = peer.x - player.x;
+    const dy = peer.y - player.y;
+    const overlapX = (player.w + 28) * 0.5 - Math.abs(dx);
+    const overlapY = (player.h + 30) * 0.5 - Math.abs(dy);
+
+    if (overlapX > 0 && overlapY > 0) {
+      /* Golpe de Dash acertando o inimigo: empurra para trás perdendo o equilíbrio */
+      if (player.dashTimer > 0 && dashHitCooldown <= 0) {
+        dashHitCooldown = 0.25;
+        player.dashTimer = 0;
+
+        const dirSign = (player.dashDirX >= 0 ? 1 : -1) || (dx >= 0 ? 1 : -1);
+        const kbVx = dirSign * PHYSICS.dashKnockbackX;
+        const kbVy = PHYSICS.dashKnockbackY;
+
+        peer.targetVx = kbVx;
+        peer.targetVy = kbVy;
+        peer.targetX += dirSign * 38;
+        peer.targetY -= 12;
+        peer.staggerTimer = 0.5;
+        peer.staggerTilt = dirSign * 0.36;
+
+        /* Pequeno recuo tático do atacante */
+        player.vx = -dirSign * 140;
+        player.vy = -120;
+        camera.shake = 8;
+
+        playTone(210, 'square', 0.18, 0.085, -110);
+        spawnParticles(peer.x, peer.y, '#facc15', 14, 210);
+        addFloatingText(peer.x, peer.y - 26, 'DESEQUILIBRADO!', '#facc15');
+
+        sendSocket({
+          type: 'dashHit',
+          targetId: peer.id,
+          kbX: kbVx,
+          kbY: kbVy
+        });
+      } else if (overlapX < overlapY) {
+        /* Colisão lateral sólida entre corpos */
+        const pushDir = dx >= 0 ? 1 : -1;
+        const sep = overlapX * 0.5;
+        player.x -= pushDir * sep;
+        peer.x += pushDir * sep;
+        peer.targetX += pushDir * sep;
+
+        if (player.vx * pushDir > 0) {
+          player.vx *= 0.25;
+        }
+      }
+    }
+  }
+}
+
 function stepFighter(fighter, moveInput, dt, isPlayer) {
   if (roundPaused || matchFinished) return;
 
@@ -2092,12 +2219,14 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
   fighter.dashCooldown = Math.max(0, fighter.dashCooldown - dt);
   fighter.wjTimer = Math.max(0, fighter.wjTimer - dt);
   fighter.bounceCooldown = Math.max(0, fighter.bounceCooldown - dt);
+  fighter.staggerTimer = Math.max(0, (fighter.staggerTimer || 0) - dt);
   if (fighter.wjTimer <= 0) fighter.wjReady = false;
 
   const spdCap = PHYSICS.maxRunSpeed;
+  const effectiveMove = fighter.staggerTimer > 0 ? 0 : moveInput;
 
-  if (moveInput !== 0 && fighter.dashTimer <= 0) {
-    fighter.facing = moveInput > 0 ? 1 : -1;
+  if (effectiveMove !== 0 && fighter.dashTimer <= 0) {
+    fighter.facing = effectiveMove > 0 ? 1 : -1;
   }
 
   if (fighter.dashTimer > 0) {
@@ -2109,11 +2238,13 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     }
   } else {
     const accel = fighter.onGround ? PHYSICS.moveAccel : PHYSICS.airAccel;
-    if (moveInput !== 0) {
-      fighter.vx += moveInput * accel * dt;
-      if (Math.abs(fighter.vx) > spdCap) fighter.vx = Math.sign(fighter.vx) * spdCap;
+    if (effectiveMove !== 0) {
+      fighter.vx += effectiveMove * accel * dt;
+      if (Math.abs(fighter.vx) > spdCap && fighter.staggerTimer <= 0) {
+        fighter.vx = Math.sign(fighter.vx) * spdCap;
+      }
     } else {
-      const decel = PHYSICS.friction * dt;
+      const decel = (fighter.staggerTimer > 0 ? PHYSICS.friction * 0.42 : PHYSICS.friction) * dt;
       if (Math.abs(fighter.vx) <= decel) fighter.vx = 0;
       else fighter.vx -= Math.sign(fighter.vx) * decel;
     }
@@ -2124,7 +2255,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     }
   }
 
-  if (fighter.jumpBufferTimer > 0) {
+  if (fighter.jumpBufferTimer > 0 && fighter.staggerTimer <= 0) {
     executeJump(fighter, isPlayer);
   }
 
@@ -2296,7 +2427,7 @@ bindPulse('btn-dash', () => {
   triggerDash(player, dx, -0.45, true);
 });
 
-/* ================= HUD COM CACHE (SEM REFLOW A 60 FPS) ================= */
+/* ================= HUD & BOTÃO DASH AMARELO ================= */
 const hudEls = {
   dashFill: document.getElementById('dash-fill'),
   dashTxt: document.getElementById('ui-dash-txt'),
@@ -2306,13 +2437,17 @@ const hudEls = {
   bounces: document.getElementById('ui-bounces'),
   rivalName: document.getElementById('ui-rival-name'),
   score: document.getElementById('ui-score'),
-  matchWins: document.getElementById('ui-match-wins')
+  matchWins: document.getElementById('ui-match-wins'),
+  btnDash: document.getElementById('btn-dash'),
+  dashCooldownLabel: document.getElementById('dash-cooldown-label')
 };
 const hudCache = {};
 
 function updateHUD(force = false) {
+  const isCooling = player.dashCooldown > 0;
+  const cdSec = isCooling ? `${player.dashCooldown.toFixed(1)}s` : 'IMPULSO';
   const dashPct = Math.round(Math.max(0, Math.min(100, (1 - player.dashCooldown / PHYSICS.dashCooldown) * 100)));
-  const dashTxt = player.dashCooldown <= 0 ? 'Pronto' : `${player.dashCooldown.toFixed(1)}s`;
+  const dashTxt = isCooling ? cdSec : 'Pronto';
   const badgeTxt = gameMode === 'lobby'
     ? 'Quarto / Lobby'
     : (roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`);
@@ -2321,6 +2456,14 @@ function updateHUD(force = false) {
     : `${currentArena.name} • ${roomConfig.totalRounds}R`;
   const scoreTxt = `${playerRoundWins} - ${rivalRoundWins}`;
 
+  if (force || hudCache.isCooling !== isCooling) {
+    hudCache.isCooling = isCooling;
+    hudEls.btnDash.classList.toggle('cooling', isCooling);
+  }
+  if (force || hudCache.cdSec !== cdSec) {
+    hudCache.cdSec = cdSec;
+    hudEls.dashCooldownLabel.textContent = cdSec;
+  }
   if (force || hudCache.dashPct !== dashPct) {
     hudCache.dashPct = dashPct;
     hudEls.dashFill.style.width = `${dashPct}%`;
@@ -2328,6 +2471,7 @@ function updateHUD(force = false) {
   if (force || hudCache.dashTxt !== dashTxt) {
     hudCache.dashTxt = dashTxt;
     hudEls.dashTxt.textContent = dashTxt;
+    hudEls.dashTxt.style.color = isCooling ? '#facc15' : '#cbd5e1';
   }
   if (force || hudCache.playerName !== playerDisplayName) {
     hudCache.playerName = playerDisplayName;
@@ -2393,6 +2537,7 @@ function update(dt, now) {
 
   if (gameMode === 'lobby') {
     stepFighter(player, moveInput, dt, true);
+    resolveFighterCollisions(dt);
     if (portalCooldown <= 0 && Math.abs(player.x - LOBBY_ROOM.portalX) < 34) {
       isRoomHost = true;
       sendSocket({
@@ -2405,12 +2550,17 @@ function update(dt, now) {
     }
   } else if (!roundPaused && !matchFinished) {
     stepFighter(player, moveInput, dt, true);
+    resolveFighterCollisions(dt);
     checkAirHeadBounce();
   }
 
   /* Interpolação suave + predição de velocidade para movimento liso do oponente */
   const smoothFactor = Math.min(1, 20 * dt);
   for (const peer of remotePeers) {
+    peer.staggerTimer = Math.max(0, (peer.staggerTimer || 0) - dt);
+    if (peer.staggerTimer <= 0) {
+      peer.staggerTilt = (peer.staggerTilt || 0) * Math.pow(0.05, dt);
+    }
     if (Number.isFinite(peer.targetX)) {
       peer.targetX += (peer.targetVx || 0) * dt * 0.65;
       peer.x += (peer.targetX - peer.x) * smoothFactor;
@@ -2511,7 +2661,8 @@ function drawLoginAnimatedBackdrop(now) {
       w: 28,
       h: 30,
       facing: 1,
-      wjReady: false
+      wjReady: false,
+      tilt: 0
     },
     currentSkin.body,
     currentSkin.ear,
@@ -2526,7 +2677,8 @@ function drawLoginAnimatedBackdrop(now) {
       w: 28,
       h: 30,
       facing: -1,
-      wjReady: false
+      wjReady: false,
+      tilt: 0
     },
     '#f472b6',
     '#fbcfe8',
@@ -2721,6 +2873,9 @@ function drawArenaBackdrop() {
 function drawFighter(f, body, ear, label, isMe) {
   ctx.save();
   ctx.translate(f.x, f.y);
+  if (f.tilt) {
+    ctx.rotate(f.tilt);
+  }
 
   if (isMe && f.wjReady) {
     ctx.beginPath();
@@ -2738,7 +2893,7 @@ function drawFighter(f, body, ear, label, isMe) {
   drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
   ctx.fill();
   ctx.lineWidth = isMe ? 2.5 : 1.8;
-  ctx.strokeStyle = isMe ? '#ffffff' : '#0f172a';
+  ctx.strokeStyle = f.staggerTimer > 0 ? '#facc15' : (isMe ? '#ffffff' : '#0f172a');
   ctx.stroke();
 
   const ex = (f.facing || 1) * 4;
@@ -2748,12 +2903,12 @@ function drawFighter(f, body, ear, label, isMe) {
   ctx.arc(ex + 3.5, -3, 2.6, 0, 6.283185);
   ctx.fill();
 
+  ctx.restore();
+
   ctx.fillStyle = isMe ? '#f8fafc' : '#cbd5e1';
   ctx.font = isMe ? 'bold 11px sans-serif' : '11px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(label, 0, -f.h * 0.5 - 15);
-
-  ctx.restore();
+  ctx.fillText(label, f.x, f.y - f.h * 0.5 - 15);
 }
 
 function draw(now = performance.now()) {
@@ -2837,7 +2992,16 @@ function draw(now = performance.now()) {
   for (const peer of remotePeers) {
     const sk = getSkinById(peer.skinId);
     drawFighter(
-      { x: peer.x, y: peer.y, w: 28, h: 30, facing: peer.facing || 1, wjReady: false },
+      {
+        x: peer.x,
+        y: peer.y,
+        w: 28,
+        h: 30,
+        facing: peer.facing || 1,
+        wjReady: false,
+        staggerTimer: peer.staggerTimer || 0,
+        tilt: peer.staggerTilt || 0
+      },
       sk.body,
       sk.ear,
       peer.name || 'Jogador',
@@ -2845,7 +3009,16 @@ function draw(now = performance.now()) {
     );
   }
 
-  drawFighter(player, currentSkin.body, currentSkin.ear, playerDisplayName, true);
+  drawFighter(
+    {
+      ...player,
+      tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0
+    },
+    currentSkin.body,
+    currentSkin.ear,
+    playerDisplayName,
+    true
+  );
 
   for (const p of particles) {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
