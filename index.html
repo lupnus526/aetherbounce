@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="screen-orientation" content="landscape" />
+<meta name="x5-orientation" content="landscape" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
 <title>AetherBounce - Login, Quarto, Salas & Batalha</title>
 <style>
   * {
@@ -11,6 +15,7 @@
     padding: 0;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   }
   body, html {
@@ -19,11 +24,42 @@
     overflow: hidden;
     background: #060a14;
     color: #f1f5f9;
+    touch-action: manipulation;
   }
   canvas#gameCanvas {
     display: block;
     width: 100vw;
     height: 100vh;
+  }
+
+  /* Aviso caso o aparelho esteja em pé (Retrato) */
+  #rotate-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 10, 20, 0.96);
+    backdrop-filter: blur(10px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    z-index: 200;
+    gap: 12px;
+  }
+  .rotate-icon {
+    font-size: 42px;
+    animation: tiltPhone 1.6s ease-in-out infinite;
+  }
+  @keyframes tiltPhone {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+  }
+  #rotate-overlay h3 { font-size: 18px; color: #38bdf8; font-weight: 800; }
+  #rotate-overlay p { font-size: 13px; color: #cbd5e1; max-width: 300px; }
+
+  @media screen and (orientation: portrait) and (max-width: 900px) {
+    #rotate-overlay { display: flex; }
   }
 
   /* Scrollbar discreta */
@@ -40,16 +76,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: 12px;
     z-index: 90;
   }
   .login-card {
     width: 100%;
     max-width: 400px;
-    background: rgba(9, 16, 32, 0.89);
+    max-height: 94vh;
+    overflow-y: auto;
+    background: rgba(9, 16, 32, 0.91);
     border: 1px solid rgba(56, 189, 248, 0.48);
     border-radius: 18px;
-    padding: 20px 18px;
+    padding: 16px 18px;
     box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
     backdrop-filter: blur(12px);
   }
@@ -64,40 +102,40 @@
     border: 1px solid rgba(56, 189, 248, 0.35);
     padding: 3px 9px;
     border-radius: 999px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
-  .login-title { font-size: 20px; font-weight: 800; color: #f8fafc; margin-bottom: 4px; }
-  .login-sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
+  .login-title { font-size: 19px; font-weight: 800; color: #f8fafc; margin-bottom: 3px; }
+  .login-sub { font-size: 11.5px; color: #94a3b8; margin-bottom: 10px; }
   .login-label {
     display: block;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     color: #cbd5e1;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
   #login-name-input {
     width: 100%;
     background: #0f172a;
     border: 1px solid rgba(56, 189, 248, 0.4);
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 9px 12px;
     color: #f8fafc;
     font-size: 13.5px;
     font-weight: 600;
     outline: none;
     user-select: text;
     -webkit-user-select: text;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   #login-name-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
   .login-skins {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 7px;
-    margin-bottom: 14px;
-    max-height: 170px;
+    gap: 6px;
+    margin-bottom: 12px;
+    max-height: 140px;
     overflow-y: auto;
     padding-right: 2px;
   }
@@ -105,7 +143,7 @@
     background: #111b31;
     border: 1px solid rgba(148, 163, 184, 0.25);
     border-radius: 10px;
-    padding: 7px 9px;
+    padding: 6px 9px;
     color: #e2e8f0;
     font-size: 11px;
     font-weight: 700;
@@ -127,7 +165,7 @@
     color: #061021;
     border: none;
     border-radius: 11px;
-    padding: 11px 14px;
+    padding: 10px 14px;
     font-size: 13.5px;
     font-weight: 800;
     cursor: pointer;
@@ -136,8 +174,8 @@
   /* HUD Superior Esquerdo */
   #hud-top-left {
     position: fixed;
-    top: 12px;
-    left: 12px;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -145,19 +183,19 @@
     z-index: 15;
   }
   .duel-card {
-    background: rgba(9, 16, 32, 0.86);
+    background: rgba(9, 16, 32, 0.84);
     border: 1px solid rgba(56, 189, 248, 0.34);
     border-radius: 14px;
-    padding: 9px 12px;
+    padding: 8px 11px;
     backdrop-filter: blur(10px);
-    min-width: 232px;
+    min-width: 220px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
   .duel-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
     gap: 8px;
   }
   .identity-row {
@@ -167,8 +205,8 @@
     min-width: 0;
   }
   .avatar-canvas {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: 9px;
     background: rgba(15, 23, 42, 0.95);
     border: 1px solid rgba(56, 189, 248, 0.38);
@@ -179,18 +217,18 @@
   }
   .player-name {
     font-weight: 800;
-    font-size: 13px;
+    font-size: 12.5px;
     color: #38bdf8;
-    max-width: 105px;
+    max-width: 100px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .rival-name {
     font-weight: 800;
-    font-size: 13px;
+    font-size: 12.5px;
     color: #f472b6;
-    max-width: 112px;
+    max-width: 105px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -213,7 +251,7 @@
   .bar-label {
     display: flex;
     justify-content: space-between;
-    font-size: 10.5px;
+    font-size: 10px;
     color: #cbd5e1;
     margin-bottom: 3px;
   }
@@ -229,8 +267,8 @@
   .sub-meta {
     display: flex;
     justify-content: space-between;
-    margin-top: 6px;
-    font-size: 10.5px;
+    margin-top: 5px;
+    font-size: 10px;
     color: #94a3b8;
     font-weight: 600;
     gap: 6px;
@@ -240,21 +278,21 @@
   /* HUD Superior Direito & Botões */
   #hud-top-right {
     position: fixed;
-    top: 12px;
-    right: 12px;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 7px;
+    gap: 6px;
     z-index: 15;
   }
   .rival-box {
-    background: rgba(9, 16, 32, 0.86);
+    background: rgba(9, 16, 32, 0.84);
     border: 1px solid rgba(244, 114, 182, 0.34);
     border-radius: 14px;
-    padding: 8px 12px;
+    padding: 7px 11px;
     backdrop-filter: blur(10px);
-    min-width: 204px;
+    min-width: 192px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
   .hud-btn-group {
@@ -268,7 +306,7 @@
     color: #f1f5f9;
     border: 1px solid rgba(56, 189, 248, 0.32);
     border-radius: 10px;
-    padding: 6px 11px;
+    padding: 5px 10px;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
@@ -287,19 +325,20 @@
     color: #061021;
     font-weight: 800;
   }
-  .ui-btn.primary:hover { filter: brightness(1.06); }
 
   /* Menu Moderno de Salas no Quarto */
   #lobby-room-menu {
     position: fixed;
-    top: 120px;
+    top: 86px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(440px, calc(100% - 24px));
-    background: rgba(9, 16, 33, 0.92);
+    width: min(430px, calc(100% - 24px));
+    max-height: calc(100vh - 170px);
+    overflow-y: auto;
+    background: rgba(9, 16, 33, 0.93);
     border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 16px;
-    padding: 13px 14px;
+    padding: 12px 14px;
     backdrop-filter: blur(12px);
     box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
     z-index: 22;
@@ -310,7 +349,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 9px;
   }
   .lobby-tabs {
     display: flex;
@@ -324,29 +363,28 @@
     border: none;
     background: transparent;
     color: #94a3b8;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
-    padding: 5px 12px;
+    padding: 5px 11px;
     border-radius: 8px;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
   }
   .lobby-tab.active { background: #38bdf8; color: #061021; }
-  .field-group { margin-bottom: 10px; }
+  .field-group { margin-bottom: 9px; }
   .field-label {
     display: block;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     color: #cbd5e1;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     text-transform: uppercase;
     letter-spacing: 0.4px;
   }
   .map-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    max-height: 150px;
+    gap: 5px;
+    max-height: 115px;
     overflow-y: auto;
     padding-right: 2px;
   }
@@ -354,10 +392,10 @@
     background: #111b31;
     border: 1px solid rgba(148, 163, 184, 0.24);
     border-radius: 9px;
-    padding: 7px 9px;
+    padding: 6px 8px;
     text-align: left;
     color: #e2e8f0;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -368,13 +406,13 @@
   }
   .rounds-row { display: flex; gap: 5px; flex-wrap: wrap; }
   .round-chip {
-    min-width: 34px;
-    height: 30px;
+    min-width: 32px;
+    height: 28px;
     border-radius: 8px;
     background: #111b31;
     border: 1px solid rgba(148, 163, 184, 0.24);
     color: #e2e8f0;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
     cursor: pointer;
   }
@@ -397,7 +435,7 @@
     -webkit-user-select: text;
   }
   .rooms-list {
-    max-height: 155px;
+    max-height: 120px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -411,10 +449,10 @@
     background: #111c33;
     border: 1px solid rgba(148, 163, 184, 0.2);
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 7px 10px;
   }
-  .room-item-title { font-size: 12px; font-weight: 800; color: #f8fafc; }
-  .room-item-meta { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+  .room-item-title { font-size: 11.5px; font-weight: 800; color: #f8fafc; }
+  .room-item-meta { font-size: 10px; color: #94a3b8; margin-top: 2px; }
   .join-room-btn {
     background: linear-gradient(135deg, #10b981, #34d399);
     color: #052e16;
@@ -430,13 +468,13 @@
   /* Banner */
   #duel-banner {
     position: fixed;
-    top: 24%;
+    top: 26%;
     left: 50%;
     transform: translate(-50%, -50%) scale(0.95);
     background: rgba(9, 14, 28, 0.95);
     border: 2px solid #38bdf8;
     border-radius: 16px;
-    padding: 14px 24px;
+    padding: 12px 22px;
     text-align: center;
     box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8);
     opacity: 0;
@@ -445,8 +483,8 @@
     z-index: 30;
   }
   #duel-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  #duel-banner h2 { font-size: 18px; color: #fde047; margin-bottom: 4px; }
-  #duel-banner p { font-size: 12px; color: #cbd5e1; }
+  #duel-banner h2 { font-size: 17px; color: #fde047; margin-bottom: 3px; }
+  #duel-banner p { font-size: 11.5px; color: #cbd5e1; }
 
   /* Modal Cosmético */
   #cosmetic-modal {
@@ -464,9 +502,11 @@
     background: #0b1222;
     border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 16px;
-    padding: 16px;
+    padding: 14px;
     width: 100%;
     max-width: 390px;
+    max-height: 90vh;
+    overflow-y: auto;
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
   }
   .modal-title {
@@ -474,13 +514,13 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 800;
     color: #38bdf8;
   }
-  .modal-sub { font-size: 11.5px; color: #94a3b8; margin-bottom: 12px; }
+  .modal-sub { font-size: 11px; color: #94a3b8; margin-bottom: 10px; }
   #skin-list {
-    max-height: 290px;
+    max-height: 220px;
     overflow-y: auto;
     padding-right: 2px;
   }
@@ -490,9 +530,9 @@
     align-items: center;
     gap: 10px;
     background: #131d33;
-    padding: 8px 11px;
+    padding: 7px 10px;
     border-radius: 10px;
-    margin-bottom: 7px;
+    margin-bottom: 6px;
   }
   .skin-preview-meta {
     display: flex;
@@ -512,21 +552,21 @@
     padding: 6px 11px;
     border-radius: 8px;
     font-weight: 800;
-    font-size: 11.5px;
+    font-size: 11px;
     cursor: pointer;
     white-space: nowrap;
   }
   .equip-btn.active { background: #1e293b; color: #4ade80; border: 1px solid #4ade80; }
 
-  /* Chat Organizado na Direita com opção de fechar/recolher para baixo */
+  /* Chat posicionado acima dos botões da direita para não atrapalhar o Dash/Pulo */
   #chat-dock {
     position: fixed;
-    bottom: 8px;
-    right: 12px;
-    width: min(350px, calc(100% - 24px));
+    bottom: 92px;
+    right: max(14px, env(safe-area-inset-right));
+    width: min(310px, calc(100% - 28px));
     background: rgba(8, 15, 30, 0.88);
     border: 1px solid rgba(56, 189, 248, 0.36);
-    border-radius: 14px;
+    border-radius: 13px;
     backdrop-filter: blur(10px);
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
     z-index: 25;
@@ -535,9 +575,8 @@
   }
   #chat-dock.minimized {
     width: auto;
-    min-width: 152px;
-    border-radius: 11px;
-    transform: translateY(2px);
+    min-width: 146px;
+    border-radius: 10px;
   }
   #chat-dock.minimized #chat-messages,
   #chat-dock.minimized #chat-form {
@@ -548,10 +587,10 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 5px 10px;
-    font-size: 10px;
+    padding: 5px 9px;
+    font-size: 9.5px;
     font-weight: 800;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
     color: #7dd3fc;
     background: rgba(13, 24, 46, 0.95);
@@ -559,12 +598,12 @@
   }
   #chat-dock.minimized .chat-header {
     border-bottom: none;
-    padding: 6px 10px;
+    padding: 5px 9px;
   }
   .chat-header-right {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
   }
   #btn-toggle-chat {
     background: rgba(30, 41, 59, 0.9);
@@ -572,20 +611,16 @@
     border: 1px solid rgba(56, 189, 248, 0.32);
     border-radius: 6px;
     padding: 1px 7px;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
     cursor: pointer;
   }
-  #btn-toggle-chat:hover {
-    border-color: #38bdf8;
-    color: #ffffff;
-  }
   #chat-messages {
-    max-height: 92px;
+    max-height: 76px;
     overflow-y: auto;
-    padding: 7px 10px;
-    font-size: 11px;
-    line-height: 1.38;
+    padding: 6px 9px;
+    font-size: 10.5px;
+    line-height: 1.35;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -604,7 +639,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 6px 5px 10px;
+    padding: 4px 6px 4px 9px;
     border-top: 1px solid rgba(56, 189, 248, 0.18);
     background: rgba(12, 20, 38, 0.95);
   }
@@ -614,8 +649,8 @@
     border: none;
     outline: none;
     color: #f8fafc;
-    padding: 5px 4px;
-    font-size: 11.5px;
+    padding: 4px;
+    font-size: 11px;
     user-select: text;
     -webkit-user-select: text;
   }
@@ -624,123 +659,121 @@
     background: linear-gradient(135deg, #0284c7, #38bdf8);
     color: #061021;
     border: none;
-    border-radius: 8px;
-    padding: 6px 12px;
-    font-size: 11px;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 10.5px;
     font-weight: 800;
     cursor: pointer;
-    transition: filter 0.15s ease, transform 0.1s ease;
   }
-  #chat-send:hover { filter: brightness(1.06); }
-  #chat-send:active { transform: scale(0.95); }
 
-  /* Controles Touch / Ações (Layout Desktop mantido) */
+  /* Controles Touch: Setas na Esquerda e Ações (Dash + Pulo) na Direita */
   #touch-left {
     position: fixed;
-    bottom: 14px;
-    left: 14px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: max(16px, env(safe-area-inset-left));
     display: flex;
-    gap: 8px;
+    gap: 12px;
     z-index: 20;
     touch-action: none;
   }
   #touch-right {
     position: fixed;
-    bottom: 76px;
-    left: 14px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: max(16px, env(safe-area-inset-right));
     display: flex;
-    gap: 8px;
+    gap: 12px;
     z-index: 20;
     touch-action: none;
   }
   .touch-btn {
-    width: 52px;
-    height: 52px;
-    border-radius: 15px;
-    border: 1.5px solid rgba(56, 189, 248, 0.5);
-    background: linear-gradient(160deg, rgba(16, 29, 56, 0.92), rgba(8, 15, 30, 0.94));
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    background: linear-gradient(160deg, rgba(16, 29, 56, 0.88), rgba(8, 15, 30, 0.92));
     color: #f8fafc;
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.3px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1px;
+    gap: 2px;
     backdrop-filter: blur(8px);
     box-shadow:
       0 8px 20px rgba(0, 0, 0, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
   }
   .touch-btn span {
-    font-size: 7px;
+    font-size: 8px;
     color: #93c5fd;
     font-weight: 800;
     letter-spacing: 0.4px;
   }
-  .touch-btn:hover {
-    border-color: #7dd3fc;
-    box-shadow:
-      0 10px 24px rgba(2, 132, 199, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  }
   .touch-btn:active, .touch-btn.pressed {
-    transform: scale(0.92);
+    transform: scale(0.91);
     border-color: #bae6fd;
-    background: linear-gradient(160deg, rgba(2, 132, 199, 0.55), rgba(12, 25, 52, 0.96));
+    background: linear-gradient(160deg, rgba(2, 132, 199, 0.62), rgba(12, 25, 52, 0.96));
     box-shadow:
-      0 4px 12px rgba(56, 189, 248, 0.35),
+      0 4px 12px rgba(56, 189, 248, 0.4),
       inset 0 2px 6px rgba(0, 0, 0, 0.45);
   }
   #btn-jump {
-    background: linear-gradient(155deg, rgba(56, 189, 248, 0.35), rgba(3, 105, 161, 0.88));
-    border-color: rgba(186, 230, 253, 0.75);
+    background: linear-gradient(155deg, rgba(56, 189, 248, 0.38), rgba(3, 105, 161, 0.86));
+    border-color: rgba(186, 230, 253, 0.78);
     color: #ffffff;
-    box-shadow:
-      0 8px 22px rgba(2, 132, 199, 0.42),
-      inset 0 1px 0 rgba(255, 255, 255, 0.32);
   }
   #btn-jump span { color: #e0f2fe; }
   #btn-dash {
-    background: linear-gradient(155deg, rgba(168, 85, 247, 0.38), rgba(88, 28, 135, 0.88));
-    border-color: rgba(233, 213, 255, 0.72);
+    background: linear-gradient(155deg, rgba(168, 85, 247, 0.42), rgba(88, 28, 135, 0.86));
+    border-color: rgba(233, 213, 255, 0.75);
     color: #ffffff;
-    box-shadow:
-      0 8px 22px rgba(147, 51, 234, 0.38),
-      inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
   #btn-dash span { color: #f3e8ff; }
 
-  /* SOMENTE MOBILE: Setas na esquerda e botões de ação na direita */
-  @media (max-width: 720px) {
-    .duel-card { min-width: 168px; padding: 6px 9px; }
-    .rival-box { min-width: 156px; padding: 6px 9px; }
-    .avatar-canvas { width: 26px; height: 26px; }
-    #chat-dock { width: min(230px, calc(100% - 24px)); bottom: 72px; right: 12px; }
-    #chat-messages { max-height: 64px; font-size: 10.5px; }
-    #lobby-room-menu { top: 124px; }
-    .touch-btn { width: 48px; height: 48px; border-radius: 14px; font-size: 11px; }
-
+  /* Ajustes refinados para Mobile em modo paisagem */
+  @media (max-width: 920px) {
+    .duel-card { min-width: 175px; padding: 6px 9px; }
+    .rival-box { min-width: 158px; padding: 6px 9px; }
+    .avatar-canvas { width: 24px; height: 24px; }
+    .player-name, .rival-name { font-size: 11.5px; }
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      font-size: 12.5px;
+    }
     #touch-left {
-      top: auto;
-      right: auto;
-      bottom: 14px;
-      left: 14px;
-      gap: 8px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: max(16px, env(safe-area-inset-left));
+      gap: 12px;
     }
     #touch-right {
-      top: auto;
-      left: auto;
-      bottom: 14px;
-      right: 14px;
-      gap: 8px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      right: max(16px, env(safe-area-inset-right));
+      gap: 12px;
     }
+    #chat-dock {
+      bottom: 84px;
+      right: max(14px, env(safe-area-inset-right));
+      width: min(250px, calc(100% - 190px));
+    }
+    #chat-messages { max-height: 58px; font-size: 10px; }
+    #lobby-room-menu { top: 76px; max-height: calc(100vh - 155px); }
   }
 </style>
 </head>
 <body>
+
+<!-- Aviso caso o celular esteja em modo retrato (em pé) -->
+<div id="rotate-overlay">
+  <div class="rotate-icon">📱</div>
+  <h3>Gire o aparelho para jogar</h3>
+  <p>O AetherBounce funciona em modo paisagem (de lado) para melhor visão da arena e dos controles.</p>
+  <button type="button" class="ui-btn primary" id="btn-force-landscape">Ativar Tela Cheia / Paisagem</button>
+</div>
 
 <!-- Tela de Login -->
 <div id="login-screen">
@@ -839,25 +872,25 @@
   <p id="banner-sub">Crie uma sala ou entre em uma sala disponível.</p>
 </div>
 
-<!-- Controles de Movimento (Esquerda no Mobile) -->
+<!-- Setas na Esquerda -->
 <div id="touch-left">
   <button class="touch-btn" id="btn-left">◀<span>ESQ</span></button>
   <button class="touch-btn" id="btn-right">▶<span>DIR</span></button>
 </div>
 
-<!-- Controles de Ação (Direita no Mobile) -->
+<!-- Dash e Pulo na Direita -->
 <div id="touch-right">
   <button class="touch-btn" id="btn-dash">DASH<span>IMPULSO</span></button>
   <button class="touch-btn" id="btn-jump">PULO<span>WJ</span></button>
 </div>
 
-<!-- Chat Organizado na Direita com opção de fechar/recolher para baixo -->
+<!-- Chat Organizado na Direita (acima dos botões de ação) -->
 <div id="chat-dock">
   <div class="chat-header">
     <span>Chat da Sala</span>
     <div class="chat-header-right">
       <span id="ui-chat-status">Online</span>
-      <button type="button" id="btn-toggle-chat" title="Fechar / recolher chat para baixo">—</button>
+      <button type="button" id="btn-toggle-chat" title="Fechar / recolher chat">—</button>
     </div>
   </div>
   <div id="chat-messages"></div>
@@ -885,9 +918,42 @@ const ctx = canvas.getContext('2d');
 
 let W = canvas.width = Math.max(320, window.innerWidth || 800);
 let H = canvas.height = Math.max(240, window.innerHeight || 600);
-window.addEventListener('resize', () => {
+
+function handleResize() {
   W = canvas.width = Math.max(320, window.innerWidth || 800);
   H = canvas.height = Math.max(240, window.innerHeight || 600);
+  updateCamera(1, true);
+}
+window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+
+/* ================= ORIENTAÇÃO PAISAGEM & TELA CHEIA NO MOBILE ================= */
+function isMobileDevice() {
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+         (navigator.maxTouchPoints > 1 && Math.min(window.innerWidth, window.innerHeight) < 820);
+}
+
+async function lockLandscapeAndFullscreen() {
+  if (!isMobileDevice()) return;
+  try {
+    const docEl = document.documentElement;
+    if (!document.fullscreenElement && docEl.requestFullscreen) {
+      await docEl.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    } else if (!document.webkitFullscreenElement && docEl.webkitRequestFullscreen) {
+      docEl.webkitRequestFullscreen();
+    }
+  } catch (e) {}
+
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch (e) {}
+}
+
+document.getElementById('btn-force-landscape').addEventListener('click', () => {
+  markUserInteraction();
+  lockLandscapeAndFullscreen();
 });
 
 /* ================= ÁUDIO PROCEDURAL ================= */
@@ -969,10 +1035,12 @@ renderLoginSkins();
 loginFormEl.addEventListener('submit', e => {
   e.preventDefault();
   markUserInteraction();
+  lockLandscapeAndFullscreen();
   const cleanName = loginNameInputEl.value.trim().slice(0, 16) || 'Jogador';
   playerDisplayName = cleanName;
   isLoggedIn = true;
   loginScreenEl.style.display = 'none';
+  if (isMobileDevice()) setChatMinimized(true);
   renderHudAvatars();
   connectSocket();
   sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
@@ -980,7 +1048,7 @@ loginFormEl.addEventListener('submit', e => {
   pushChat('Sistema', `${playerDisplayName} entrou no Quarto.`, 'sys');
 });
 
-/* ================= CHAT RETRÁTIL PARA BAIXO ================= */
+/* ================= CHAT RETRÁTIL ================= */
 const chatDockEl = document.getElementById('chat-dock');
 const btnToggleChatEl = document.getElementById('btn-toggle-chat');
 let chatMinimized = false;
@@ -989,7 +1057,7 @@ function setChatMinimized(state) {
   chatMinimized = state;
   chatDockEl.classList.toggle('minimized', chatMinimized);
   btnToggleChatEl.textContent = chatMinimized ? 'Abrir' : '—';
-  btnToggleChatEl.title = chatMinimized ? 'Abrir chat' : 'Fechar / recolher chat para baixo';
+  btnToggleChatEl.title = chatMinimized ? 'Abrir chat' : 'Fechar / recolher chat';
 }
 
 btnToggleChatEl.addEventListener('click', () => {
@@ -1113,7 +1181,7 @@ function connectSocket() {
   ws.addEventListener('close', () => {
     remotePeers = [];
     setChatStatus('Offline', false);
-    pushChat('Sistema', `Desconectado de ${WS_URL} — verifique se o servidor está online e ativo na pasta server (npm start).`, 'sys');
+    pushChat('Sistema', `Desconectado de ${WS_URL} — verifique se o servidor está online.`, 'sys');
   });
 }
 
@@ -1179,7 +1247,7 @@ chatFormEl.addEventListener('submit', e => {
 
   const sent = sendSocket({ type: 'chat', text: raw });
   if (!sent) {
-    pushChat('Sistema', 'Verifique se o servidor está online e ativo na pasta server (npm start).', 'sys');
+    pushChat('Sistema', 'Verifique se o servidor está online e ativo.', 'sys');
   }
 });
 
@@ -1205,7 +1273,7 @@ const PHYSICS = {
   jumpBuffer: 0.12
 };
 
-/* ================= QUARTO + MAPAS COM CHÃO ABERTO COM BURACO NO MEIO E 2 PISOS ================= */
+/* ================= QUARTO + MAPAS ================= */
 const LOBBY_ROOM = {
   name: 'Quarto do Ninja',
   width: 1040,
@@ -1430,7 +1498,7 @@ const rival = {
   bounceCooldown: 0, bounces: 0, matchWins: 0
 };
 
-const camera = { x: 0, y: 0, shake: 0 };
+const camera = { x: 0, y: 0, zoom: 1, shake: 0 };
 const particles = [];
 const floatingTexts = [];
 
@@ -1700,7 +1768,7 @@ window.joinServerRoom = function(roomId) {
   isRoomHost = false;
   const sent = sendSocket({ type: 'joinRoom', roomId });
   if (!sent) {
-    pushChat('Sistema', 'Verifique se o servidor está online e ativo na pasta server (npm start).', 'sys');
+    pushChat('Sistema', 'Verifique se o servidor está online e ativo.', 'sys');
   }
 };
 
@@ -1715,7 +1783,7 @@ document.getElementById('btn-start-room-fight').onclick = () => {
     rounds: roomConfig.totalRounds
   });
   if (!sent) {
-    pushChat('Sistema', 'Verifique se o servidor está online e ativo na pasta server (npm start).', 'sys');
+    pushChat('Sistema', 'Verifique se o servidor está online e ativo.', 'sys');
   }
 };
 
@@ -1754,21 +1822,48 @@ window.setSkin = function(id) {
 };
 document.getElementById('btn-close-skins').onclick = () => { skinModal.style.display = 'none'; };
 
-/* ================= CÂMERA, QUARTO E BATALHA ================= */
+/* ================= CÂMERA COM ZOOM INTELIGENTE PARA MOBILE & PC ================= */
 function updateCamera(dt, snap = false) {
   const worldW = gameMode === 'lobby' ? LOBBY_ROOM.width : currentArena.width;
   const worldH = gameMode === 'lobby' ? LOBBY_ROOM.height : currentArena.height;
 
-  const peer = remotePeers.length > 0 ? remotePeers[0] : null;
-  const focusX = gameMode === 'lobby'
-    ? player.x
-    : (peer ? (player.x + peer.x) * 0.5 : player.x);
-  const focusY = gameMode === 'lobby'
-    ? LOBBY_ROOM.floorY - 90
-    : Math.min(currentArena.abyssY - 80, (player.y + (peer ? peer.y : player.y)) * 0.5);
+  // Enquadra toda a altura da arena confortavelmente no mobile paisagem sem cortar o chão ou o topo
+  const fitHeightZoom = H / (worldH + 35);
+  const fitWidthZoom = W / worldW;
+  let desiredZoom = gameMode === 'lobby'
+    ? Math.max(0.62, Math.min(1.05, Math.min(fitHeightZoom, fitWidthZoom * 1.15)))
+    : Math.max(0.56, Math.min(1.05, Math.max(fitWidthZoom * 0.96, fitHeightZoom)));
 
-  let desiredX = worldW <= W ? (worldW - W) * 0.5 : Math.max(0, Math.min(worldW - W, focusX - W * 0.5));
-  let desiredY = worldH <= H ? (worldH - H) * 0.5 : Math.max(0, Math.min(worldH - H, focusY - H * 0.55));
+  if (snap) {
+    camera.zoom = desiredZoom;
+  } else {
+    camera.zoom += (desiredZoom - camera.zoom) * Math.min(1, 8 * dt);
+  }
+
+  const viewW = W / camera.zoom;
+  const viewH = H / camera.zoom;
+
+  const peer = remotePeers.length > 0 ? remotePeers[0] : null;
+  let focusX = player.x;
+  let focusY = gameMode === 'lobby' ? LOBBY_ROOM.floorY - 120 : player.y;
+
+  if (gameMode === 'match' && peer) {
+    focusX = (player.x + peer.x) * 0.5;
+    focusY = (player.y + peer.y) * 0.5;
+  } else if (gameMode === 'match') {
+    focusY = Math.min(currentArena.startFloorY - 95, Math.max(240, player.y - 35));
+  }
+
+  // Margem inferior para os botões touch não encobrirem a plataforma principal
+  const verticalBias = isMobileDevice() ? 0.52 : 0.54;
+
+  let desiredX = worldW <= viewW
+    ? (worldW - viewW) * 0.5
+    : Math.max(0, Math.min(worldW - viewW, focusX - viewW * 0.5));
+
+  let desiredY = worldH <= viewH
+    ? (worldH - viewH) * 0.5
+    : Math.max(0, Math.min(worldH - viewH, focusY - viewH * verticalBias));
 
   if (snap) {
     camera.x = desiredX;
@@ -2148,8 +2243,18 @@ window.addEventListener('keyup', e => {
 
 function bindHold(id, prop) {
   const el = document.getElementById(id);
-  const start = e => { if (!isLoggedIn) return; markUserInteraction(); e.preventDefault(); touchInput[prop] = true; el.classList.add('pressed'); };
-  const end = e => { e.preventDefault(); touchInput[prop] = false; el.classList.remove('pressed'); };
+  const start = e => {
+    if (!isLoggedIn) return;
+    markUserInteraction();
+    e.preventDefault();
+    touchInput[prop] = true;
+    el.classList.add('pressed');
+  };
+  const end = e => {
+    e.preventDefault();
+    touchInput[prop] = false;
+    el.classList.remove('pressed');
+  };
   el.addEventListener('pointerdown', start);
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
@@ -2393,11 +2498,6 @@ function drawLoginAnimatedBackdrop(now) {
 }
 
 function drawLobbyRoom() {
-  drawFullScreenBackground('#070d1b', '#0d1b33', '#122442');
-
-  ctx.save();
-  ctx.translate(-camera.x, -camera.y);
-
   drawRoundedRect(ctx, 470, 110, 120, 130, 12);
   ctx.fillStyle = '#060a14';
   ctx.fill();
@@ -2412,6 +2512,7 @@ function drawLobbyRoom() {
 
   ctx.fillStyle = '#172846';
   ctx.fillRect(140, 210, 95, 14);
+  ctx.save();
   ctx.fillStyle = '#38bdf8';
   ctx.globalAlpha = 0.5;
   ctx.fillRect(156, 186, 22, 24);
@@ -2419,8 +2520,6 @@ function drawLobbyRoom() {
   ctx.fillRect(186, 190, 24, 20);
   ctx.restore();
 
-  ctx.save();
-  ctx.translate(-camera.x, -camera.y);
   const mx = LOBBY_ROOM.roomMenuX;
   const my = LOBBY_ROOM.floorY;
   ctx.fillStyle = '#162642';
@@ -2434,10 +2533,7 @@ function drawLobbyRoom() {
   ctx.font = 'bold 11px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('SALAS [E]', mx, my - 62);
-  ctx.restore();
 
-  ctx.save();
-  ctx.translate(-camera.x, -camera.y);
   const px = LOBBY_ROOM.portalX;
   const py = LOBBY_ROOM.floorY;
   const pulse = 0.75 + Math.sin(performance.now() * 0.006) * 0.25;
@@ -2453,7 +2549,6 @@ function drawLobbyRoom() {
   ctx.font = 'bold 11px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('PORTAL LUTA', px, py - 94);
-  ctx.restore();
 }
 
 function drawArenaBackdrop() {
@@ -2641,16 +2736,16 @@ function draw(now = performance.now()) {
   const sy = (Math.random() - 0.5) * camera.shake;
 
   if (gameMode === 'lobby') {
-    drawLobbyRoom();
+    drawFullScreenBackground('#070d1b', '#0d1b33', '#122442');
   } else {
     drawFullScreenBackground('#060a14', '#0b162a', '#10213b');
 
     ctx.save();
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
     ctx.lineWidth = 1;
-    const gridSize = 60;
-    const offsetX = -(camera.x % gridSize);
-    const offsetY = -(camera.y % gridSize);
+    const gridSize = 60 * camera.zoom;
+    const offsetX = -((camera.x * camera.zoom) % gridSize);
+    const offsetY = -((camera.y * camera.zoom) % gridSize);
     for (let x = offsetX; x < W; x += gridSize) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
     }
@@ -2661,26 +2756,32 @@ function draw(now = performance.now()) {
   }
 
   ctx.save();
+  ctx.scale(camera.zoom, camera.zoom);
   ctx.translate(-camera.x + sx, -camera.y + sy);
 
-  if (gameMode !== 'lobby') {
+  if (gameMode === 'lobby') {
+    drawLobbyRoom();
+  } else {
     drawArenaBackdrop();
 
-    const abyssScreenLeft = -camera.x + sx - 40;
-    const abyssWidth = Math.max(W + 80, currentArena.width + 80);
-    const abyssHeight = Math.max(120, H - (currentArena.abyssY - camera.y + sy) + 80);
+    const viewW = W / camera.zoom;
+    const viewH = H / camera.zoom;
+    const abyssLeft = Math.min(-40, camera.x - 40);
+    const abyssWidth = Math.max(viewW + 160, currentArena.width + 160);
+    const abyssHeight = Math.max(180, (camera.y + viewH) - currentArena.abyssY + 120);
+
     const abGrad = ctx.createLinearGradient(0, currentArena.abyssY - 12, 0, currentArena.abyssY + abyssHeight);
-    abGrad.addColorStop(0, 'rgba(239, 68, 68, 0.22)');
-    abGrad.addColorStop(1, 'rgba(127, 29, 29, 0.72)');
+    abGrad.addColorStop(0, 'rgba(239, 68, 68, 0.24)');
+    abGrad.addColorStop(1, 'rgba(127, 29, 29, 0.78)');
     ctx.fillStyle = abGrad;
-    ctx.fillRect(abyssScreenLeft, currentArena.abyssY, abyssWidth, abyssHeight);
+    ctx.fillRect(abyssLeft, currentArena.abyssY, abyssWidth, abyssHeight);
 
     ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.moveTo(abyssScreenLeft, currentArena.abyssY);
-    ctx.lineTo(abyssScreenLeft + abyssWidth, currentArena.abyssY);
+    ctx.moveTo(abyssLeft, currentArena.abyssY);
+    ctx.lineTo(abyssLeft + abyssWidth, currentArena.abyssY);
     ctx.stroke();
     ctx.setLineDash([]);
   }
