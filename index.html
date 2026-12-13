@@ -186,7 +186,7 @@
     border: 1px solid rgba(56, 189, 248, 0.34);
     border-radius: 14px;
     padding: 8px 11px;
-    min-width: 220px;
+    min-width: 224px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   }
   .duel-header {
@@ -259,6 +259,7 @@
     background: #1e293b;
     border-radius: 999px;
     overflow: hidden;
+    margin-bottom: 5px;
   }
   .bar-fill {
     height: 100%;
@@ -266,10 +267,11 @@
     will-change: width;
   }
   #dash-fill { background: linear-gradient(90deg, #0284c7, #38bdf8); width: 100%; }
+  #jump-special-fill { background: linear-gradient(90deg, #eab308, #fde047); width: 100%; }
   .sub-meta {
     display: flex;
     justify-content: space-between;
-    margin-top: 5px;
+    margin-top: 4px;
     font-size: 10px;
     color: #94a3b8;
     font-weight: 600;
@@ -710,6 +712,7 @@
     border-color: #bae6fd;
     background: linear-gradient(160deg, rgba(2, 132, 199, 0.72), rgba(12, 25, 52, 0.96));
   }
+
   #btn-jump {
     background: linear-gradient(155deg, rgba(56, 189, 248, 0.44), rgba(3, 105, 161, 0.92));
     border-color: rgba(186, 230, 253, 0.82);
@@ -724,19 +727,19 @@
   }
   #btn-dash span { color: #facc15; }
 
-  /* Visual DOURADO ESPECIAL quando Double Dash está pronto */
-  #btn-dash.special-ready {
-    background: linear-gradient(155deg, rgba(250, 204, 21, 0.52), rgba(180, 83, 9, 0.96));
-    border: 2px solid #fde047;
-    color: #fffbeb;
+  /* Visual DOURADO ESPECIAL quando Double Dash ou Double Jump está pronto */
+  .touch-btn.special-ready {
+    background: linear-gradient(155deg, rgba(250, 204, 21, 0.54), rgba(180, 83, 9, 0.96)) !important;
+    border: 2px solid #fde047 !important;
+    color: #fffbeb !important;
     box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), 0 6px 16px rgba(0, 0, 0, 0.55);
   }
-  #btn-dash.special-ready #dash-cooldown-label {
+  .touch-btn.special-ready .cooldown-label {
     color: #fef08a !important;
   }
 
-  /* Anel amarelo giratório dentro do botão DASH durante o cooldown */
-  #dash-spinner-ring {
+  /* Anel amarelo giratório dentro dos botões durante cooldown */
+  .spinner-ring {
     position: absolute;
     inset: 4px;
     border-radius: 14px;
@@ -746,16 +749,16 @@
     opacity: 0;
     pointer-events: none;
     z-index: 1;
-    animation: dashSpinRing 0.65s linear infinite;
+    animation: skillSpinRing 0.65s linear infinite;
   }
-  #btn-dash.cooling #dash-spinner-ring {
+  .touch-btn.cooling .spinner-ring {
     opacity: 1;
   }
-  #btn-dash.cooling {
+  .touch-btn.cooling {
     border-color: rgba(250, 204, 21, 0.85);
     background: linear-gradient(155deg, rgba(30, 27, 75, 0.94), rgba(15, 23, 42, 0.96));
   }
-  #dash-cooldown-label {
+  .cooldown-label {
     position: relative;
     z-index: 2;
     font-size: 8px;
@@ -764,7 +767,7 @@
     letter-spacing: 0.2px;
   }
 
-  @keyframes dashSpinRing {
+  @keyframes skillSpinRing {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
   }
@@ -845,6 +848,11 @@
       <span id="ui-dash-txt">Pronto</span>
     </div>
     <div class="bar-bg"><div class="bar-fill" id="dash-fill"></div></div>
+    <div class="bar-label">
+      <span>Double Jump (15s)</span>
+      <span id="ui-jump-txt">Pronto</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="jump-special-fill"></div></div>
     <div class="sub-meta">
       <span>Sala: <b id="ui-room-cfg">Floresta • 4R</b></span>
       <span>Quiques: <b id="ui-bounces">0</b></span>
@@ -917,11 +925,15 @@
 <!-- Dash e Pulo na Direita -->
 <div id="touch-right">
   <button class="touch-btn special-ready" id="btn-dash">
-    <div id="dash-spinner-ring"></div>
+    <div class="spinner-ring"></div>
     DASH
-    <span id="dash-cooldown-label">2X DASH</span>
+    <span class="cooldown-label" id="dash-cooldown-label">2X DASH</span>
   </button>
-  <button class="touch-btn" id="btn-jump">PULO<span>WJ</span></button>
+  <button class="touch-btn special-ready" id="btn-jump">
+    <div class="spinner-ring"></div>
+    PULO
+    <span class="cooldown-label" id="jump-cooldown-label">2X PULO</span>
+  </button>
 </div>
 
 <!-- Chat Organizado na Direita (acima dos botões de ação) -->
@@ -1350,6 +1362,8 @@ const PHYSICS = {
   friction: 2200,
   maxRunSpeed: 350,
   jumpForce: 645,
+  doubleJumpForce: 820,
+  doubleJumpCooldown: 15.0,
   headBounceVy: 700,
   headBumpDownVy: 220,
   wallSlideMaxSpeed: 150,
@@ -1582,6 +1596,7 @@ const player = {
   vx: 0, vy: 0, facing: 1,
   onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
   coyoteTimer: 0, jumpBufferTimer: 0,
+  doubleJumpCooldown: 0, doubleJumpAnimTimer: 0,
   dashTimer: 0, dashCooldown: 0, dashSpeedActive: 710, isDoubleDashActive: false,
   doubleDashCooldown: 0, dashDirX: 1, dashDirY: 0,
   staggerTimer: 0,
@@ -1667,13 +1682,13 @@ function showBanner(title, sub, durationMs = 1500) {
 }
 
 /* ================= DESENHO DO PERSONAGEM (APENAS RATO) ================= */
-function drawAnimalEars(context, ear) {
+function drawAnimalEars(context, ear, airLift = 0) {
   context.fillStyle = ear;
   context.strokeStyle = '#0f172a';
   context.lineWidth = 1.5;
   context.beginPath();
-  context.arc(-8, -16, 5.5, 0, 6.283185);
-  context.arc(8, -16, 5.5, 0, 6.283185);
+  context.arc(-8, -16 - airLift, 5.5, 0, 6.283185);
+  context.arc(8, -16 - airLift, 5.5, 0, 6.283185);
   context.fill();
   context.stroke();
 }
@@ -1695,7 +1710,7 @@ function drawAvatarPortrait(targetCanvas, skinObj) {
   actx.translate(cw * 0.5, ch * 0.64);
   actx.scale(0.98, 0.98);
 
-  drawAnimalEars(actx, skinObj.ear);
+  drawAnimalEars(actx, skinObj.ear, 0);
 
   actx.fillStyle = skinObj.body;
   drawRoundedRect(actx, -13, -13, 26, 26, 7);
@@ -1986,6 +2001,7 @@ function enterLobbyRoom(showWelcomeBanner = true) {
     x: 420 + lobbyOffset, y: LOBBY_ROOM.floorY - 15, vx: 0, vy: 0, facing: 1,
     onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
     coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
+    doubleJumpCooldown: 0, doubleJumpAnimTimer: 0,
     dashTimer: 0, dashCooldown: 0, isDoubleDashActive: false, doubleDashCooldown: 0,
     staggerTimer: 0, bounceCooldown: 0
   });
@@ -2011,6 +2027,7 @@ function resetPositionsForRound() {
     x: spawnX, y: currentArena.startFloorY - 15, vx: 0, vy: 0, facing: spawnFacing,
     onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
     coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
+    doubleJumpCooldown: 0, doubleJumpAnimTimer: 0,
     dashTimer: 0, dashCooldown: 0, isDoubleDashActive: false, doubleDashCooldown: 0,
     staggerTimer: 0, bounceCooldown: 0
   });
@@ -2090,6 +2107,21 @@ function executeJump(fighter, isPlayer = true) {
     }
     return true;
   }
+
+  /* Double Jump dourado a cada 15s quando no ar */
+  if (isPlayer && (fighter.doubleJumpCooldown || 0) <= 0) {
+    fighter.doubleJumpCooldown = PHYSICS.doubleJumpCooldown;
+    fighter.doubleJumpAnimTimer = 0.35;
+    fighter.vy = -PHYSICS.doubleJumpForce;
+    fighter.onGround = false;
+    fighter.jumpBufferTimer = 0;
+    playTone(580, 'triangle', 0.18, 0.085, 280);
+    spawnParticles(fighter.x, fighter.y + fighter.h / 2, '#fde047', 14, 180);
+    addFloatingText(fighter.x, fighter.y - 24, 'DOUBLE JUMP!', '#fde047');
+    updateHUD(true);
+    return true;
+  }
+
   return false;
 }
 
@@ -2267,6 +2299,8 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
   fighter.jumpBufferTimer = Math.max(0, fighter.jumpBufferTimer - dt);
   fighter.dashCooldown = Math.max(0, fighter.dashCooldown - dt);
   fighter.doubleDashCooldown = Math.max(0, (fighter.doubleDashCooldown || 0) - dt);
+  fighter.doubleJumpCooldown = Math.max(0, (fighter.doubleJumpCooldown || 0) - dt);
+  fighter.doubleJumpAnimTimer = Math.max(0, (fighter.doubleJumpAnimTimer || 0) - dt);
   fighter.wjTimer = Math.max(0, fighter.wjTimer - dt);
   fighter.bounceCooldown = Math.max(0, fighter.bounceCooldown - dt);
   fighter.staggerTimer = Math.max(0, (fighter.staggerTimer || 0) - dt);
@@ -2487,10 +2521,12 @@ bindPulse('btn-dash', () => {
   triggerDash(player, dx, -0.45, true);
 });
 
-/* ================= HUD & BOTÃO DOUBLE DASH DOURADO ================= */
+/* ================= HUD & BOTÕES DOURADOS ================= */
 const hudEls = {
   dashFill: document.getElementById('dash-fill'),
   dashTxt: document.getElementById('ui-dash-txt'),
+  jumpSpecialFill: document.getElementById('jump-special-fill'),
+  jumpTxt: document.getElementById('ui-jump-txt'),
   playerName: document.getElementById('ui-player-name'),
   modeBadge: document.getElementById('ui-mode-badge'),
   roomCfg: document.getElementById('ui-room-cfg'),
@@ -2499,17 +2535,27 @@ const hudEls = {
   score: document.getElementById('ui-score'),
   matchWins: document.getElementById('ui-match-wins'),
   btnDash: document.getElementById('btn-dash'),
-  dashCooldownLabel: document.getElementById('dash-cooldown-label')
+  dashCooldownLabel: document.getElementById('dash-cooldown-label'),
+  btnJump: document.getElementById('btn-jump'),
+  jumpCooldownLabel: document.getElementById('jump-cooldown-label')
 };
 const hudCache = {};
 
 function updateHUD(force = false) {
   const ddCd = Math.max(0, player.doubleDashCooldown || 0);
-  const isSpecialReady = ddCd <= 0;
-  const isCooling = !isSpecialReady;
-  const cdSec = isSpecialReady ? '2X DASH' : `${ddCd.toFixed(1)}s`;
+  const isDashReady = ddCd <= 0;
+  const isDashCooling = !isDashReady;
+  const dashCdSec = isDashReady ? '2X DASH' : `${ddCd.toFixed(1)}s`;
   const dashPct = Math.round(Math.max(0, Math.min(100, (1 - ddCd / PHYSICS.doubleDashCooldown) * 100)));
-  const dashTxt = isSpecialReady ? '2X Pronto!' : `${ddCd.toFixed(1)}s`;
+  const dashTxt = isDashReady ? '2X Pronto!' : `${ddCd.toFixed(1)}s`;
+
+  const djCd = Math.max(0, player.doubleJumpCooldown || 0);
+  const isJumpReady = djCd <= 0;
+  const isJumpCooling = !isJumpReady;
+  const jumpCdSec = isJumpReady ? '2X PULO' : `${djCd.toFixed(1)}s`;
+  const jumpPct = Math.round(Math.max(0, Math.min(100, (1 - djCd / PHYSICS.doubleJumpCooldown) * 100)));
+  const jumpTxt = isJumpReady ? '2X Pronto!' : `${djCd.toFixed(1)}s`;
+
   const badgeTxt = gameMode === 'lobby'
     ? 'Quarto / Lobby'
     : (roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`);
@@ -2518,20 +2564,20 @@ function updateHUD(force = false) {
     : `${currentArena.name} • ${roomConfig.totalRounds}R`;
   const scoreTxt = `${playerRoundWins} - ${rivalRoundWins}`;
 
-  if (force || hudCache.isSpecialReady !== isSpecialReady) {
-    hudCache.isSpecialReady = isSpecialReady;
-    hudEls.btnDash.classList.toggle('special-ready', isSpecialReady);
-    hudEls.dashFill.style.background = isSpecialReady
+  if (force || hudCache.isDashReady !== isDashReady) {
+    hudCache.isDashReady = isDashReady;
+    hudEls.btnDash.classList.toggle('special-ready', isDashReady);
+    hudEls.dashFill.style.background = isDashReady
       ? 'linear-gradient(90deg, #eab308, #fde047)'
       : 'linear-gradient(90deg, #0284c7, #38bdf8)';
   }
-  if (force || hudCache.isCooling !== isCooling) {
-    hudCache.isCooling = isCooling;
-    hudEls.btnDash.classList.toggle('cooling', isCooling);
+  if (force || hudCache.isDashCooling !== isDashCooling) {
+    hudCache.isDashCooling = isDashCooling;
+    hudEls.btnDash.classList.toggle('cooling', isDashCooling);
   }
-  if (force || hudCache.cdSec !== cdSec) {
-    hudCache.cdSec = cdSec;
-    hudEls.dashCooldownLabel.textContent = cdSec;
+  if (force || hudCache.dashCdSec !== dashCdSec) {
+    hudCache.dashCdSec = dashCdSec;
+    hudEls.dashCooldownLabel.textContent = dashCdSec;
   }
   if (force || hudCache.dashPct !== dashPct) {
     hudCache.dashPct = dashPct;
@@ -2540,8 +2586,34 @@ function updateHUD(force = false) {
   if (force || hudCache.dashTxt !== dashTxt) {
     hudCache.dashTxt = dashTxt;
     hudEls.dashTxt.textContent = dashTxt;
-    hudEls.dashTxt.style.color = isSpecialReady ? '#fde047' : '#facc15';
+    hudEls.dashTxt.style.color = isDashReady ? '#fde047' : '#facc15';
   }
+
+  if (force || hudCache.isJumpReady !== isJumpReady) {
+    hudCache.isJumpReady = isJumpReady;
+    hudEls.btnJump.classList.toggle('special-ready', isJumpReady);
+    hudEls.jumpSpecialFill.style.background = isJumpReady
+      ? 'linear-gradient(90deg, #eab308, #fde047)'
+      : 'linear-gradient(90deg, #0284c7, #38bdf8)';
+  }
+  if (force || hudCache.isJumpCooling !== isJumpCooling) {
+    hudCache.isJumpCooling = isJumpCooling;
+    hudEls.btnJump.classList.toggle('cooling', isJumpCooling);
+  }
+  if (force || hudCache.jumpCdSec !== jumpCdSec) {
+    hudCache.jumpCdSec = jumpCdSec;
+    hudEls.jumpCooldownLabel.textContent = jumpCdSec;
+  }
+  if (force || hudCache.jumpPct !== jumpPct) {
+    hudCache.jumpPct = jumpPct;
+    hudEls.jumpSpecialFill.style.width = `${jumpPct}%`;
+  }
+  if (force || hudCache.jumpTxt !== jumpTxt) {
+    hudCache.jumpTxt = jumpTxt;
+    hudEls.jumpTxt.textContent = jumpTxt;
+    hudEls.jumpTxt.style.color = isJumpReady ? '#fde047' : '#facc15';
+  }
+
   if (force || hudCache.playerName !== playerDisplayName) {
     hudCache.playerName = playerDisplayName;
     hudEls.playerName.textContent = playerDisplayName;
@@ -2726,6 +2798,8 @@ function drawLoginAnimatedBackdrop(now) {
     {
       x: platX + platW * 0.28 + Math.sin(now * 0.0018) * 32,
       y: floorY - 15 - Math.abs(bobA),
+      vy: bobA * -4,
+      onGround: false,
       w: 28,
       h: 30,
       facing: 1,
@@ -2742,6 +2816,8 @@ function drawLoginAnimatedBackdrop(now) {
     {
       x: platX + platW * 0.72 + Math.cos(now * 0.0018) * 32,
       y: floorY - 15 - Math.abs(bobB),
+      vy: bobB * -4,
+      onGround: false,
       w: 28,
       h: 30,
       facing: -1,
@@ -2938,11 +3014,48 @@ function drawArenaBackdrop() {
   }
 }
 
+/* Animação no ar (pulo / double jump / dash) + corpo */
 function drawFighter(f, body, ear, label, isMe) {
   ctx.save();
   ctx.translate(f.x, f.y);
-  if (f.tilt) {
-    ctx.rotate(f.tilt);
+
+  let scaleX = 1;
+  let scaleY = 1;
+  let rotAngle = f.tilt || 0;
+  let earLift = 0;
+
+  if (f.dashTimer > 0) {
+    scaleX = f.isDoubleDashActive ? 1.24 : 1.15;
+    scaleY = f.isDoubleDashActive ? 0.82 : 0.88;
+    rotAngle = (f.facing || 1) * (f.isDoubleDashActive ? 0.22 : 0.14);
+    earLift = -2;
+  } else if (!f.onGround) {
+    const vy = f.vy || 0;
+    if (vy < -80) {
+      scaleX = 0.91;
+      scaleY = 1.1;
+      earLift = 2.5;
+    } else if (vy > 120) {
+      scaleX = 1.07;
+      scaleY = 0.93;
+      earLift = -1.5;
+    }
+  }
+
+  ctx.rotate(rotAngle);
+  ctx.scale(scaleX, scaleY);
+
+  /* Onda dourada de Double Jump no ar */
+  if (isMe && (f.doubleJumpAnimTimer || 0) > 0) {
+    const p = 1 - (f.doubleJumpAnimTimer / 0.35);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, f.h * 0.5 + 4, 14 + p * 16, 5 + p * 5, 0, 0, 6.283185);
+    ctx.stroke();
+    ctx.restore();
   }
 
   if (isMe && f.wjReady) {
@@ -2963,7 +3076,7 @@ function drawFighter(f, body, ear, label, isMe) {
     ctx.stroke();
   }
 
-  drawAnimalEars(ctx, ear);
+  drawAnimalEars(ctx, ear, earLift);
 
   ctx.fillStyle = body;
   drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
@@ -3067,10 +3180,14 @@ function draw(now = performance.now()) {
 
   for (const peer of remotePeers) {
     const sk = getSkinById(peer.skinId);
+    const peerOnGround = Math.abs((peer.y + 15) - (gameMode === 'lobby' ? LOBBY_ROOM.floorY : currentArena.startFloorY)) < 4;
     drawFighter(
       {
         x: peer.x,
         y: peer.y,
+        vy: peer.targetVy || 0,
+        onGround: peerOnGround,
+        dashTimer: 0,
         w: 28,
         h: 30,
         facing: peer.facing || 1,
