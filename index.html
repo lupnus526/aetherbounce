@@ -841,11 +841,12 @@ loginFormEl.addEventListener('submit', e => {
   pushChat('Sistema', `${playerDisplayName} entrou no Quarto.`, 'sys');
 });
 
-/* ================= WEBSOCKET DINÂMICO (LAN / LOCAL) ================= */
+/* ================= WEBSOCKET DINÂMICO (LOCAL E RENDER) ================= */
 function getServerWsUrl() {
   const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const host = window.location.hostname || 'localhost';
-  return `${wsProto}//${host}:3000`;
+  const port = window.location.protocol === 'https:' ? '' : ':3000';
+  return `${wsProto}//${host}${port}`;
 }
 
 const WS_URL = getServerWsUrl();
