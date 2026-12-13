@@ -20,7 +20,7 @@
     background: #060a14;
     color: #f1f5f9;
   }
-  canvas {
+  canvas#gameCanvas {
     display: block;
     width: 100vw;
     height: 100vh;
@@ -45,11 +45,11 @@
   }
   .login-card {
     width: 100%;
-    max-width: 390px;
-    background: rgba(9, 16, 32, 0.88);
+    max-width: 400px;
+    background: rgba(9, 16, 32, 0.89);
     border: 1px solid rgba(56, 189, 248, 0.48);
     border-radius: 18px;
-    padding: 22px 20px;
+    padding: 20px 18px;
     box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
     backdrop-filter: blur(12px);
   }
@@ -67,10 +67,10 @@
     margin-bottom: 8px;
   }
   .login-title { font-size: 20px; font-weight: 800; color: #f8fafc; margin-bottom: 4px; }
-  .login-sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
+  .login-sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
   .login-label {
     display: block;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #cbd5e1;
     text-transform: uppercase;
@@ -89,34 +89,38 @@
     outline: none;
     user-select: text;
     -webkit-user-select: text;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
   #login-name-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
   .login-skins {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 7px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
+    max-height: 170px;
+    overflow-y: auto;
+    padding-right: 2px;
   }
   .login-skin-btn {
     background: #111b31;
     border: 1px solid rgba(148, 163, 184, 0.25);
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 7px 9px;
     color: #e2e8f0;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     cursor: pointer;
     display: flex;
     align-items: center;
     gap: 7px;
+    text-align: left;
   }
   .login-skin-btn.selected {
     border-color: #38bdf8;
     background: rgba(2, 132, 199, 0.24);
     color: #fff;
   }
-  .color-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+  .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
   #btn-enter-game {
     width: 100%;
     background: linear-gradient(135deg, #0284c7, #38bdf8);
@@ -146,21 +150,38 @@
     border-radius: 14px;
     padding: 9px 12px;
     backdrop-filter: blur(10px);
-    min-width: 220px;
+    min-width: 232px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
   .duel-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 5px;
-    gap: 6px;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .identity-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .avatar-canvas {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    flex-shrink: 0;
+  }
+  .rival-box .avatar-canvas {
+    border-color: rgba(244, 114, 182, 0.42);
   }
   .player-name {
     font-weight: 800;
     font-size: 13px;
     color: #38bdf8;
-    max-width: 115px;
+    max-width: 105px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -169,7 +190,7 @@
     font-weight: 800;
     font-size: 13px;
     color: #f472b6;
-    max-width: 120px;
+    max-width: 112px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -233,7 +254,7 @@
     border-radius: 14px;
     padding: 8px 12px;
     backdrop-filter: blur(10px);
-    min-width: 190px;
+    min-width: 204px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
   .hud-btn-group {
@@ -274,7 +295,7 @@
     top: 120px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(430px, calc(100% - 24px));
+    width: min(440px, calc(100% - 24px));
     background: rgba(9, 16, 33, 0.92);
     border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 16px;
@@ -321,7 +342,14 @@
     text-transform: uppercase;
     letter-spacing: 0.4px;
   }
-  .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .map-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    max-height: 150px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
   .map-option {
     background: #111b31;
     border: 1px solid rgba(148, 163, 184, 0.24);
@@ -438,7 +466,7 @@
     border-radius: 16px;
     padding: 16px;
     width: 100%;
-    max-width: 370px;
+    max-width: 390px;
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
   }
   .modal-title {
@@ -451,14 +479,31 @@
     color: #38bdf8;
   }
   .modal-sub { font-size: 11.5px; color: #94a3b8; margin-bottom: 12px; }
+  #skin-list {
+    max-height: 290px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
   .skin-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     background: #131d33;
-    padding: 9px 12px;
+    padding: 8px 11px;
     border-radius: 10px;
-    margin-bottom: 8px;
+    margin-bottom: 7px;
+  }
+  .skin-preview-meta {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .skin-animal-tag {
+    display: block;
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 600;
   }
   .equip-btn {
     background: linear-gradient(135deg, #0284c7, #38bdf8);
@@ -469,15 +514,16 @@
     font-weight: 800;
     font-size: 11.5px;
     cursor: pointer;
+    white-space: nowrap;
   }
   .equip-btn.active { background: #1e293b; color: #4ade80; border: 1px solid #4ade80; }
 
-  /* Chat Organizado na Direita */
+  /* Chat Organizado na Direita com opção de fechar/recolher para baixo */
   #chat-dock {
     position: fixed;
-    bottom: 14px;
-    right: 14px;
-    width: min(350px, calc(100% - 28px));
+    bottom: 8px;
+    right: 12px;
+    width: min(350px, calc(100% - 24px));
     background: rgba(8, 15, 30, 0.88);
     border: 1px solid rgba(56, 189, 248, 0.36);
     border-radius: 14px;
@@ -485,11 +531,23 @@
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
     z-index: 25;
     overflow: hidden;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  #chat-dock.minimized {
+    width: auto;
+    min-width: 152px;
+    border-radius: 11px;
+    transform: translateY(2px);
+  }
+  #chat-dock.minimized #chat-messages,
+  #chat-dock.minimized #chat-form {
+    display: none;
   }
   .chat-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 5px 10px;
     font-size: 10px;
     font-weight: 800;
@@ -498,6 +556,29 @@
     color: #7dd3fc;
     background: rgba(13, 24, 46, 0.95);
     border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  }
+  #chat-dock.minimized .chat-header {
+    border-bottom: none;
+    padding: 6px 10px;
+  }
+  .chat-header-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  #btn-toggle-chat {
+    background: rgba(30, 41, 59, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  #btn-toggle-chat:hover {
+    border-color: #38bdf8;
+    color: #ffffff;
   }
   #chat-messages {
     max-height: 92px;
@@ -633,9 +714,10 @@
   #btn-dash span { color: #f3e8ff; }
 
   @media (max-width: 720px) {
-    .duel-card { min-width: 158px; padding: 6px 9px; }
-    .rival-box { min-width: 146px; padding: 6px 9px; }
-    #chat-dock { width: min(260px, calc(100% - 140px)); bottom: 10px; right: 10px; }
+    .duel-card { min-width: 168px; padding: 6px 9px; }
+    .rival-box { min-width: 156px; padding: 6px 9px; }
+    .avatar-canvas { width: 26px; height: 26px; }
+    #chat-dock { width: min(260px, calc(100% - 140px)); bottom: 8px; right: 10px; }
     #chat-messages { max-height: 68px; font-size: 10.5px; }
     #lobby-room-menu { top: 124px; }
     .touch-btn { width: 46px; height: 46px; border-radius: 13px; font-size: 11px; }
@@ -656,7 +738,7 @@
     <label class="login-label" for="login-name-input">Nome do Personagem</label>
     <input id="login-name-input" type="text" maxlength="16" placeholder="Ex: zSX, Vencedor, Kael..." required />
 
-    <label class="login-label">Estilo Inicial</label>
+    <label class="login-label">Estilo Básico (Rato)</label>
     <div class="login-skins" id="login-skin-grid"></div>
 
     <button id="btn-enter-game" type="submit">Entrar no Quarto</button>
@@ -669,7 +751,10 @@
 <div id="hud-top-left">
   <div class="duel-card">
     <div class="duel-header">
-      <span class="player-name" id="ui-player-name">Jogador</span>
+      <div class="identity-row">
+        <canvas id="ui-player-avatar" class="avatar-canvas" width="48" height="48"></canvas>
+        <span class="player-name" id="ui-player-name">Jogador</span>
+      </div>
       <span class="mode-badge lobby" id="ui-mode-badge">Quarto / Lobby</span>
     </div>
     <div class="bar-label">
@@ -688,7 +773,10 @@
 <div id="hud-top-right">
   <div class="rival-box">
     <div class="duel-header">
-      <span class="rival-name" id="ui-rival-name">Aguardando</span>
+      <div class="identity-row">
+        <canvas id="ui-rival-avatar" class="avatar-canvas" width="48" height="48"></canvas>
+        <span class="rival-name" id="ui-rival-name">Aguardando</span>
+      </div>
       <span style="font-size:10px;color:#94a3b8;font-weight:700;">RIVAL</span>
     </div>
     <div class="sub-meta" style="margin-top:3px;">
@@ -711,7 +799,7 @@
 
   <div id="panel-create-room">
     <div class="field-group">
-      <label class="field-label">Mapa da Arena (6 Layouts com Pisos)</label>
+      <label class="field-label">Mapa da Arena (Chão Aberto com Buraco & 2 Pisos)</label>
       <div class="map-grid" id="room-map-list"></div>
     </div>
     <div class="field-group">
@@ -747,11 +835,14 @@
   <button class="touch-btn" id="btn-jump">PULO<span>WJ</span></button>
 </div>
 
-<!-- Chat Organizado na Direita -->
+<!-- Chat Organizado na Direita com opção de fechar/recolher para baixo -->
 <div id="chat-dock">
   <div class="chat-header">
     <span>Chat da Sala</span>
-    <span id="ui-chat-status">Online</span>
+    <div class="chat-header-right">
+      <span id="ui-chat-status">Online</span>
+      <button type="button" id="btn-toggle-chat" title="Fechar / recolher chat para baixo">—</button>
+    </div>
   </div>
   <div id="chat-messages"></div>
   <form id="chat-form">
@@ -764,10 +855,10 @@
 <div id="cosmetic-modal">
   <div class="modal-panel">
     <div class="modal-title">
-      <span>Estilo Visual (Sem Vantagem)</span>
+      <span>Estilo Básico (Rato)</span>
       <button class="ui-btn" id="btn-close-skins">X</button>
     </div>
-    <p class="modal-sub">100% habilidade no ar. Mesma física e mesmo impulso.</p>
+    <p class="modal-sub">Mesma física e mesmo impulso. Estilo básico de rato com orelhas.</p>
     <div id="skin-list"></div>
   </div>
 </div>
@@ -819,13 +910,16 @@ function playTone(freq, type, duration, vol = 0.07, slide = 0) {
   } catch (e) {}
 }
 
-/* ================= PERFIL DE LOGIN ================= */
+/* ================= ESTILOS BÁSICOS (APENAS RATO) ================= */
 const SKINS = [
-  { id: 'cyan', name: 'Aether Ciano', body: '#38bdf8', ear: '#bae6fd' },
-  { id: 'sakura', name: 'Ninja Sakura', body: '#f472b6', ear: '#fbcfe8' },
-  { id: 'emerald', name: 'Sombra Esmeralda', body: '#34d399', ear: '#a7f3d0' },
-  { id: 'gold', name: 'Relâmpago Solar', body: '#fbbf24', ear: '#fef08a' }
+  { id: 'cyan_rat', name: 'Aether Ciano', animal: 'rat', animalLabel: 'Rato Básico', body: '#38bdf8', ear: '#bae6fd' },
+  { id: 'sakura_rat', name: 'Rato Sakura', animal: 'rat', animalLabel: 'Rato Básico', body: '#f472b6', ear: '#fbcfe8' },
+  { id: 'emerald_rat', name: 'Rato Esmeralda', animal: 'rat', animalLabel: 'Rato Básico', body: '#34d399', ear: '#a7f3d0' },
+  { id: 'gold_rat', name: 'Rato Solar', animal: 'rat', animalLabel: 'Rato Básico', body: '#fbbf24', ear: '#fef08a' },
+  { id: 'indigo_rat', name: 'Rato Noturno', animal: 'rat', animalLabel: 'Rato Básico', body: '#818cf8', ear: '#c7d2fe' },
+  { id: 'coral_rat', name: 'Rato Coral', animal: 'rat', animalLabel: 'Rato Básico', body: '#fb923c', ear: '#fed7aa' }
 ];
+
 let currentSkin = SKINS[0];
 let playerDisplayName = 'Jogador';
 let isLoggedIn = false;
@@ -851,6 +945,7 @@ function renderLoginSkins() {
 window.pickLoginSkin = function(id) {
   currentSkin = getSkinById(id);
   renderLoginSkins();
+  renderHudAvatars();
 };
 
 renderLoginSkins();
@@ -862,10 +957,27 @@ loginFormEl.addEventListener('submit', e => {
   playerDisplayName = cleanName;
   isLoggedIn = true;
   loginScreenEl.style.display = 'none';
+  renderHudAvatars();
   connectSocket();
   sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
   enterLobbyRoom(true);
   pushChat('Sistema', `${playerDisplayName} entrou no Quarto.`, 'sys');
+});
+
+/* ================= CHAT RETRÁTIL PARA BAIXO ================= */
+const chatDockEl = document.getElementById('chat-dock');
+const btnToggleChatEl = document.getElementById('btn-toggle-chat');
+let chatMinimized = false;
+
+function setChatMinimized(state) {
+  chatMinimized = state;
+  chatDockEl.classList.toggle('minimized', chatMinimized);
+  btnToggleChatEl.textContent = chatMinimized ? 'Abrir' : '—';
+  btnToggleChatEl.title = chatMinimized ? 'Abrir chat' : 'Fechar / recolher chat para baixo';
+}
+
+btnToggleChatEl.addEventListener('click', () => {
+  setChatMinimized(!chatMinimized);
 });
 
 /* ================= WEBSOCKET DINÂMICO (LOCAL E RENDER) ================= */
@@ -1002,11 +1114,14 @@ function syncRivalFromPeers() {
     const peer = remotePeers[0];
     const sk = getSkinById(peer.skinId);
     rival.name = peer.name || 'Oponente';
+    rival.skinId = sk.id;
+    rival.animal = 'rat';
     rival.body = sk.body;
     rival.ear = sk.ear;
   } else if (gameMode === 'match') {
     rival.name = 'Aguardando...';
   }
+  renderHudAvatars();
   updateHUD();
 }
 
@@ -1074,7 +1189,7 @@ const PHYSICS = {
   jumpBuffer: 0.12
 };
 
-/* ================= QUARTO + 6 MAPAS COM PISOS SEPARADOS ================= */
+/* ================= QUARTO + MAPAS COM CHÃO ABERTO COM BURACO NO MEIO E 2 PISOS ================= */
 const LOBBY_ROOM = {
   name: 'Quarto do Ninja',
   width: 1040,
@@ -1092,40 +1207,44 @@ const LOBBY_ROOM = {
 
 const ARENAS = [
   {
-    name: 'Floresta 1v1',
+    name: 'Fenda da Floresta (2 Pisos)',
     theme: 'forest',
-    width: 1120,
+    width: 1140,
     height: 620,
     startFloorY: 505,
     abyssY: 585,
-    pSpawnX: 310,
-    rSpawnX: 810,
-    startFloor: { x: 240, y: 505, w: 640, h: 18 },
+    pSpawnX: 250,
+    rSpawnX: 890,
+    startFloorSegments: [
+      { x: 95, y: 505, w: 380, h: 18 },
+      { x: 665, y: 505, w: 380, h: 18 }
+    ],
     upperFloors: [
-      { x: 155, y: 365, w: 190, h: 14, color: '#38bdf8' },
-      { x: 465, y: 265, w: 190, h: 14, color: '#2dd4bf' },
-      { x: 775, y: 365, w: 190, h: 14, color: '#38bdf8' }
+      { x: 170, y: 345, w: 230, h: 14, color: '#38bdf8' },
+      { x: 740, y: 345, w: 230, h: 14, color: '#2dd4bf' }
     ],
     trees: [
-      { x: 140, baseY: 595, h: 255, trunkW: 22, canopyR: 68, hue: '#0f2942', glow: '#38bdf8' },
-      { x: 560, baseY: 595, h: 295, trunkW: 26, canopyR: 78, hue: '#0b1f34', glow: '#38bdf8' },
-      { x: 980, baseY: 595, h: 265, trunkW: 22, canopyR: 68, hue: '#0f2942', glow: '#38bdf8' }
+      { x: 145, baseY: 595, h: 255, trunkW: 22, canopyR: 68, hue: '#0f2942', glow: '#38bdf8' },
+      { x: 570, baseY: 595, h: 295, trunkW: 26, canopyR: 78, hue: '#0b1f34', glow: '#38bdf8' },
+      { x: 995, baseY: 595, h: 265, trunkW: 22, canopyR: 68, hue: '#0f2942', glow: '#38bdf8' }
     ]
   },
   {
-    name: 'Santuário Sakura',
+    name: 'Abismo das Pétalas (2 Pisos)',
     theme: 'sakura',
     width: 1160,
     height: 630,
     startFloorY: 510,
     abyssY: 590,
-    pSpawnX: 320,
-    rSpawnX: 840,
-    startFloor: { x: 250, y: 510, w: 660, h: 18 },
+    pSpawnX: 255,
+    rSpawnX: 905,
+    startFloorSegments: [
+      { x: 100, y: 510, w: 390, h: 18 },
+      { x: 670, y: 510, w: 390, h: 18 }
+    ],
     upperFloors: [
-      { x: 140, y: 345, w: 185, h: 14, color: '#f472b6' },
-      { x: 485, y: 245, w: 190, h: 14, color: '#f9a8d4' },
-      { x: 835, y: 345, w: 185, h: 14, color: '#f472b6' }
+      { x: 210, y: 330, w: 220, h: 14, color: '#f472b6' },
+      { x: 730, y: 330, w: 220, h: 14, color: '#f9a8d4' }
     ],
     toriis: [
       { x: 580, y: 290, w: 190, h: 220, color: '#f472b6' },
@@ -1141,41 +1260,44 @@ const ARENAS = [
     }))
   },
   {
-    name: 'Cogumelos Noturnos',
+    name: 'Clavícula dos Cogumelos (2 Pisos)',
     theme: 'mushrooms',
-    width: 1140,
+    width: 1150,
     height: 620,
     startFloorY: 505,
     abyssY: 585,
-    pSpawnX: 315,
-    rSpawnX: 825,
-    startFloor: { x: 245, y: 505, w: 650, h: 18 },
+    pSpawnX: 250,
+    rSpawnX: 900,
+    startFloorSegments: [
+      { x: 95, y: 505, w: 385, h: 18 },
+      { x: 670, y: 505, w: 385, h: 18 }
+    ],
     upperFloors: [
-      { x: 150, y: 380, w: 165, h: 14, color: '#22d3ee' },
-      { x: 375, y: 285, w: 165, h: 14, color: '#818cf8' },
-      { x: 600, y: 285, w: 165, h: 14, color: '#2dd4bf' },
-      { x: 825, y: 380, w: 165, h: 14, color: '#38bdf8' }
+      { x: 155, y: 365, w: 215, h: 14, color: '#22d3ee' },
+      { x: 780, y: 285, w: 215, h: 14, color: '#818cf8' }
     ],
     mushrooms: [
       { x: 165, baseY: 595, stemH: 130, capRx: 56, capRy: 28, color: '#22d3ee' },
-      { x: 570, baseY: 595, stemH: 165, capRx: 72, capRy: 34, color: '#818cf8' },
-      { x: 975, baseY: 595, stemH: 140, capRx: 60, capRy: 28, color: '#38bdf8' }
+      { x: 575, baseY: 595, stemH: 165, capRx: 72, capRy: 34, color: '#818cf8' },
+      { x: 985, baseY: 595, stemH: 140, capRx: 60, capRy: 28, color: '#38bdf8' }
     ]
   },
   {
-    name: 'Dojo do Abismo',
+    name: 'Fosso do Dojo (2 Pisos)',
     theme: 'dojo',
     width: 1180,
     height: 640,
     startFloorY: 515,
     abyssY: 595,
-    pSpawnX: 325,
-    rSpawnX: 855,
-    startFloor: { x: 255, y: 515, w: 670, h: 18 },
+    pSpawnX: 260,
+    rSpawnX: 920,
+    startFloorSegments: [
+      { x: 105, y: 515, w: 395, h: 18 },
+      { x: 680, y: 515, w: 395, h: 18 }
+    ],
     upperFloors: [
-      { x: 165, y: 390, w: 180, h: 14, color: '#fbbf24' },
-      { x: 500, y: 310, w: 180, h: 14, color: '#38bdf8' },
-      { x: 835, y: 230, w: 180, h: 14, color: '#f472b6' }
+      { x: 185, y: 360, w: 225, h: 14, color: '#fbbf24' },
+      { x: 770, y: 300, w: 225, h: 14, color: '#38bdf8' }
     ],
     lanterns: [
       { x: 220, y: 160, color: '#38bdf8' },
@@ -1186,19 +1308,21 @@ const ARENAS = [
     ]
   },
   {
-    name: 'Penhasco Estrelado',
+    name: 'Vazio Estrelado (2 Pisos)',
     theme: 'starcliff',
     width: 1160,
     height: 630,
     startFloorY: 508,
     abyssY: 588,
-    pSpawnX: 320,
-    rSpawnX: 840,
-    startFloor: { x: 250, y: 508, w: 660, h: 18 },
+    pSpawnX: 255,
+    rSpawnX: 905,
+    startFloorSegments: [
+      { x: 100, y: 508, w: 385, h: 18 },
+      { x: 675, y: 508, w: 385, h: 18 }
+    ],
     upperFloors: [
-      { x: 180, y: 330, w: 175, h: 14, color: '#7dd3fc' },
-      { x: 490, y: 220, w: 180, h: 14, color: '#fde047' },
-      { x: 805, y: 330, w: 175, h: 14, color: '#7dd3fc' }
+      { x: 220, y: 315, w: 215, h: 14, color: '#7dd3fc' },
+      { x: 725, y: 315, w: 215, h: 14, color: '#fde047' }
     ],
     stars: Array.from({ length: 42 }, (_, i) => ({
       x: (i * 71 + 40) % 1100,
@@ -1212,20 +1336,21 @@ const ARENAS = [
     ]
   },
   {
-    name: 'Cânion de Cristais',
+    name: 'Quebra de Cristais (2 Pisos)',
     theme: 'crystals',
     width: 1160,
     height: 630,
     startFloorY: 510,
     abyssY: 590,
-    pSpawnX: 320,
-    rSpawnX: 840,
-    startFloor: { x: 250, y: 510, w: 660, h: 18 },
+    pSpawnX: 255,
+    rSpawnX: 905,
+    startFloorSegments: [
+      { x: 100, y: 510, w: 380, h: 18 },
+      { x: 680, y: 510, w: 380, h: 18 }
+    ],
     upperFloors: [
-      { x: 155, y: 375, w: 175, h: 14, color: '#38bdf8' },
-      { x: 830, y: 375, w: 175, h: 14, color: '#c084fc' },
-      { x: 320, y: 255, w: 180, h: 14, color: '#60a5fa' },
-      { x: 660, y: 255, w: 180, h: 14, color: '#a855f7' }
+      { x: 175, y: 355, w: 220, h: 14, color: '#38bdf8' },
+      { x: 765, y: 275, w: 220, h: 14, color: '#c084fc' }
     ],
     crystals: [
       { x: 165, baseY: 595, h: 135, w: 34, color: '#38bdf8' },
@@ -1239,9 +1364,11 @@ function buildArenaPlatforms(a) {
   const list = [
     { x: 0, y: 0, w: 32, h: a.height, type: 'wall' },
     { x: a.width - 32, y: 0, w: 32, h: a.height, type: 'wall' },
-    { x: 0, y: 0, w: a.width, h: 32, type: 'wall' },
-    { ...a.startFloor, type: 'startFloor' }
+    { x: 0, y: 0, w: a.width, h: 32, type: 'wall' }
   ];
+  for (const seg of a.startFloorSegments) {
+    list.push({ ...seg, type: 'startFloor' });
+  }
   for (const uf of a.upperFloors) {
     list.push({ ...uf, type: 'upperFloor' });
   }
@@ -1278,8 +1405,10 @@ const player = {
 
 const rival = {
   name: 'Aguardando',
-  body: '#a78bfa',
-  ear: '#ddd6fe',
+  skinId: 'sakura_rat',
+  animal: 'rat',
+  body: '#f472b6',
+  ear: '#fbcfe8',
   x: 780, y: 490, w: 28, h: 30,
   vx: 0, vy: 0, facing: -1,
   bounceCooldown: 0, bounces: 0, matchWins: 0
@@ -1352,6 +1481,62 @@ function showBanner(title, sub, durationMs = 1500) {
     clearTimeout(showBanner._t);
     showBanner._t = setTimeout(() => b.classList.remove('show'), durationMs);
   }
+}
+
+/* ================= DESENHO DO PERSONAGEM (APENAS RATO) ================= */
+function drawAnimalEars(context, ear) {
+  context.fillStyle = ear;
+  context.strokeStyle = '#0f172a';
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.arc(-8, -16, 5.5, 0, Math.PI * 2);
+  context.arc(8, -16, 5.5, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+}
+
+function drawAvatarPortrait(targetCanvas, skinObj) {
+  if (!targetCanvas) return;
+  const actx = targetCanvas.getContext('2d');
+  const cw = targetCanvas.width;
+  const ch = targetCanvas.height;
+  actx.clearRect(0, 0, cw, ch);
+
+  const bgGrad = actx.createLinearGradient(0, 0, 0, ch);
+  bgGrad.addColorStop(0, '#0f1d36');
+  bgGrad.addColorStop(1, '#081020');
+  actx.fillStyle = bgGrad;
+  actx.fillRect(0, 0, cw, ch);
+
+  actx.save();
+  actx.translate(cw * 0.5, ch * 0.64);
+  actx.scale(0.98, 0.98);
+
+  drawAnimalEars(actx, skinObj.ear);
+
+  actx.fillStyle = skinObj.body;
+  drawRoundedRect(actx, -13, -13, 26, 26, 7);
+  actx.fill();
+  actx.lineWidth = 2;
+  actx.strokeStyle = '#ffffff';
+  actx.stroke();
+
+  actx.fillStyle = '#090d16';
+  actx.beginPath();
+  actx.arc(-4.5, -2, 2.5, 0, Math.PI * 2);
+  actx.arc(4.5, -2, 2.5, 0, Math.PI * 2);
+  actx.fill();
+
+  actx.restore();
+}
+
+function renderHudAvatars() {
+  drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin);
+  drawAvatarPortrait(document.getElementById('ui-rival-avatar'), {
+    animal: 'rat',
+    body: rival.body || '#f472b6',
+    ear: rival.ear || '#fbcfe8'
+  });
 }
 
 /* ================= INTERFACE POR MODO (QUARTO VS BATALHA) ================= */
@@ -1527,15 +1712,28 @@ function renderSkins() {
     const active = s.id === currentSkin.id;
     return `
       <div class="skin-item">
-        <div><b style="color:${s.body}">${s.name}</b></div>
+        <div class="skin-preview-meta">
+          <canvas id="skin-thumb-${s.id}" class="avatar-canvas" width="40" height="40"></canvas>
+          <div>
+            <b style="color:${s.body}">${s.name}</b>
+            <span class="skin-animal-tag">${s.animalLabel}</span>
+          </div>
+        </div>
         <button class="equip-btn ${active ? 'active' : ''}" onclick="setSkin('${s.id}')">${active ? 'Equipado' : 'Usar'}</button>
       </div>
     `;
   }).join('');
+
+  for (const s of SKINS) {
+    drawAvatarPortrait(document.getElementById(`skin-thumb-${s.id}`), s);
+  }
 }
+
 window.setSkin = function(id) {
   currentSkin = getSkinById(id);
   renderSkins();
+  renderLoginSkins();
+  renderHudAvatars();
   sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
 };
 document.getElementById('btn-close-skins').onclick = () => { skinModal.style.display = 'none'; };
@@ -1584,6 +1782,7 @@ function enterLobbyRoom(showWelcomeBanner = true) {
 
   renderCreateRoomOptions();
   renderPublicRooms();
+  renderHudAvatars();
   syncInterfaceForMode();
   updateCamera(1, true);
   updateHUD();
@@ -2162,7 +2361,7 @@ function drawLoginAnimatedBackdrop(now) {
     },
     '#f472b6',
     '#fbcfe8',
-    'Sakura',
+    'Rato',
     false
   );
 
@@ -2390,14 +2589,7 @@ function drawFighter(f, body, ear, label, isMe) {
     ctx.setLineDash([]);
   }
 
-  ctx.fillStyle = ear;
-  ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(-8, -16, 5.5, 0, Math.PI * 2);
-  ctx.arc(8, -16, 5.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  drawAnimalEars(ctx, ear);
 
   ctx.fillStyle = body;
   drawRoundedRect(ctx, -f.w / 2, -f.h / 2, f.w, f.h, 8);
@@ -2416,7 +2608,7 @@ function drawFighter(f, body, ear, label, isMe) {
   ctx.fillStyle = isMe ? '#f8fafc' : '#cbd5e1';
   ctx.font = isMe ? 'bold 11px sans-serif' : '11px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(label, 0, -f.h / 2 - 14);
+  ctx.fillText(label, 0, -f.h / 2 - 15);
 
   ctx.restore();
 }
@@ -2538,6 +2730,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+renderHudAvatars();
 enterLobbyRoom(false);
 updateHUD();
 requestAnimationFrame(loop);
