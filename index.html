@@ -7,7 +7,7 @@
 <meta name="x5-orientation" content="landscape" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>ELDASH - Loading, Lobby & Batalha</title>
+<title>ELDASH - Login, Loading, Lobby & Batalha</title>
 <style>
   * {
     box-sizing: border-box;
@@ -33,7 +33,7 @@
     transform: translateZ(0);
   }
 
-  /* Aviso caso o aparelho esteja em pé (Retrato) */
+  /* Aviso caso o aparelho esteja em modo retrato */
   #rotate-overlay {
     position: fixed;
     inset: 0;
@@ -66,17 +66,93 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.38); border-radius: 999px; }
 
-  /* ================= TELA DE LOADING INICIAL ================= */
-  #loading-screen {
+  /* ================= 1. FUNDO DA TELA DE LOGIN ================= */
+  #login-backdrop-screen {
     position: fixed;
     inset: 0;
-    background: radial-gradient(circle at 50% 35%, #11264d 0%, #070d1b 70%, #040711 100%);
+    background:
+      radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.24), transparent 52%),
+      radial-gradient(circle at 80% 75%, rgba(244, 114, 182, 0.14), transparent 48%),
+      linear-gradient(155deg, #050c1a 0%, #0a1b38 52%, #061024 100%);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
-    z-index: 120;
-    transition: opacity 0.4s ease, visibility 0.4s ease;
+    z-index: 110;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #login-backdrop-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(125, 211, 252, 0.06) 1px, transparent 1px);
+    background-size: 42px 42px;
+    pointer-events: none;
+  }
+  #login-backdrop-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .login-scene-card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 440px;
+    background: rgba(8, 17, 34, 0.76);
+    border: 1px solid rgba(125, 211, 252, 0.3);
+    border-radius: 22px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+  .login-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .login-title {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #ffffff;
+    text-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+    margin-bottom: 6px;
+  }
+  .login-subtitle {
+    font-size: 12px;
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+
+  /* ================= 2. TELA DE LOADING POR CIMA ================= */
+  #loading-screen {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 9, 20, 0.56);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 125;
+    opacity: 0;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  #loading-screen.visible {
+    display: flex;
+    opacity: 1;
   }
   #loading-screen.hidden {
     opacity: 0;
@@ -85,13 +161,13 @@
   }
   .loading-box {
     width: 100%;
-    max-width: 420px;
-    background: rgba(9, 17, 34, 0.92);
-    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    max-width: 410px;
+    background: rgba(9, 17, 34, 0.95);
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
     border-radius: 20px;
-    padding: 22px 20px;
+    padding: 20px;
     text-align: center;
-    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.8), 0 0 35px rgba(56, 189, 248, 0.14);
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.85), 0 0 35px rgba(56, 189, 248, 0.18);
   }
   .loading-logo-row {
     display: flex;
@@ -101,25 +177,22 @@
     margin-bottom: 10px;
   }
   .loading-orb {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
     background: linear-gradient(135deg, #34d399, #38bdf8, #e879f9);
-    box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
-    animation: orbPulse 1.5s ease-in-out infinite;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+    animation: orbPulse 1.4s ease-in-out infinite;
   }
   @keyframes orbPulse {
     0%, 100% { transform: scale(1) rotate(0deg); }
     50% { transform: scale(1.08) rotate(8deg); }
   }
   .loading-brand {
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 900;
     letter-spacing: 1.5px;
-    background: linear-gradient(90deg, #6ee7b7, #38bdf8, #f472b6);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: #ffffff;
   }
   .loading-status {
     font-size: 12px;
@@ -132,7 +205,7 @@
     width: 100%;
     height: 11px;
     background: #0f1b33;
-    border: 1px solid rgba(56, 189, 248, 0.32);
+    border: 1px solid rgba(56, 189, 248, 0.35);
     border-radius: 999px;
     overflow: hidden;
     padding: 1px;
@@ -141,9 +214,9 @@
     height: 100%;
     width: 0%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #34d399, #38bdf8, #c084fc);
+    background: linear-gradient(90deg, #34d399, #38bdf8, #fde047);
     box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
-    transition: width 0.14s ease-out;
+    transition: width 0.16s ease-out;
   }
   .loading-meta {
     display: flex;
@@ -154,7 +227,7 @@
     color: #7dd3fc;
   }
 
-  /* ================= LOBBY LIMPO FOCADO NO PERSONAGEM ================= */
+  /* ================= 3. LOBBY LIMPO FOCADO NO PERSONAGEM ================= */
   #lobby-showcase-ui {
     position: fixed;
     inset: 0;
@@ -183,7 +256,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    background: rgba(9, 18, 36, 0.84);
+    background: rgba(9, 18, 36, 0.86);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1.5px solid rgba(125, 211, 252, 0.38);
@@ -232,7 +305,7 @@
     gap: 8px;
   }
   .stat-chip {
-    background: rgba(9, 18, 36, 0.84);
+    background: rgba(9, 18, 36, 0.86);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(250, 204, 21, 0.42);
@@ -243,7 +316,6 @@
     color: #fef08a;
   }
 
-  /* Área Central do Lobby: Card do Personagem em Destaque */
   .lobby-center-wrap {
     flex: 1;
     display: flex;
@@ -260,7 +332,7 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 10px;
-    background: linear-gradient(160deg, rgba(11, 23, 46, 0.62), rgba(7, 14, 28, 0.38));
+    background: linear-gradient(160deg, rgba(11, 23, 46, 0.66), rgba(7, 14, 28, 0.42));
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1.5px solid rgba(125, 211, 252, 0.36);
@@ -697,7 +769,6 @@
     font-weight: 900;
   }
 
-  /* Banner */
   #duel-banner {
     position: fixed;
     top: 22%;
@@ -718,7 +789,6 @@
   #duel-banner h2 { font-size: 16px; color: #fde047; margin-bottom: 2px; }
   #duel-banner p { font-size: 11.5px; color: #cbd5e1; }
 
-  /* Chat posicionado acima dos botões da direita */
   #chat-dock {
     position: fixed;
     bottom: 92px;
@@ -827,14 +897,13 @@
     cursor: pointer;
   }
 
-  /* Controles de Batalha */
   #touch-left {
     position: fixed;
     bottom: max(16px, env(safe-area-inset-bottom));
     left: max(16px, env(safe-area-inset-left));
     display: none;
     gap: 10px;
-    z-index: 20;
+    z-index: 30;
     touch-action: none;
   }
   #touch-right {
@@ -843,7 +912,7 @@
     right: max(16px, env(safe-area-inset-right));
     display: none;
     gap: 12px;
-    z-index: 20;
+    z-index: 30;
     touch-action: none;
   }
   body.in-match #touch-left,
@@ -955,12 +1024,21 @@
   <button type="button" class="ui-btn primary" id="btn-force-landscape">Ativar Tela Cheia / Paisagem</button>
 </div>
 
-<!-- Tela de Carregamento (Loading) ao Abrir o Jogo -->
+<!-- 1. Fundo da Tela de Login (aparece primeiro ao abrir) -->
+<div id="login-backdrop-screen">
+  <div class="login-scene-card">
+    <span class="login-badge">Acesso Rápido • ELDASH</span>
+    <div class="login-title">ELDASH</div>
+    <p class="login-subtitle">Preparando sessão e recursos do jogo...</p>
+  </div>
+</div>
+
+<!-- 2. Tela de Carregamento por Cima do Fundo de Login -->
 <div id="loading-screen">
   <div class="loading-box">
     <div class="loading-logo-row">
       <div class="loading-orb"></div>
-      <div class="loading-brand">ELDASH</div>
+      <div class="loading-brand">CARREGANDO</div>
     </div>
     <p class="loading-status" id="loading-status-text">Inicializando recursos do jogo...</p>
     <div class="loading-track">
@@ -973,7 +1051,7 @@
   </div>
 </div>
 
-<!-- LOBBY LIMPO FOCADO NO PERSONAGEM -->
+<!-- 3. LOBBY LIMPO FOCADO NO PERSONAGEM -->
 <section id="lobby-showcase-ui" aria-label="Lobby do Jogo">
   <div class="lobby-topbar">
     <div class="lobby-player-pill">
@@ -1262,6 +1340,7 @@ let currentSkin = SKINS[0];
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 
+const loginBackdropEl = document.getElementById('login-backdrop-screen');
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
@@ -1568,7 +1647,7 @@ function connectSocket() {
       player.vx = kbX;
       player.vy = kbY;
       player.onGround = false;
-      player.staggerTimer = (data.isDouble || isDoubleJump) ? 0.68 : 0.45;
+      player.staggerTimer = Math.min(0.45, (data.isDouble || isDoubleJump) ? 0.45 : 0.32);
       camera.shake = (data.isDouble || isDoubleJump) ? 11 : 7;
       spawnParticles(player.x, player.y, '#fde047', (data.isDouble || isDoubleJump) ? 18 : 10, 195);
       addFloatingText(
@@ -1902,9 +1981,9 @@ let dashHitCooldown = 0;
 let doubleJumpHitCooldown = 0;
 
 const player = {
-  x: 250, y: 470, w: 28, h: 30,
+  x: 250, y: 485, w: 28, h: 30,
   vx: 0, vy: 0, facing: 1,
-  onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
+  onGround: false, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
   coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
   doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
   dashTimer: 0, dashCooldown: 0, dashSpeedActive: 710, isDoubleDashActive: false,
@@ -1961,7 +2040,7 @@ function showBanner(title, sub, durationMs = 1500) {
   }
 }
 
-/* ================= TELA DE LOADING INICIAL ================= */
+/* ================= SEQUÊNCIA: LOGIN BG -> LOADING POR CIMA -> LOBBY ================= */
 const loadingScreenEl = document.getElementById('loading-screen');
 const loadingBarFillEl = document.getElementById('loading-bar-fill');
 const loadingStatusTextEl = document.getElementById('loading-status-text');
@@ -1976,10 +2055,13 @@ function setLoadingProgress(pct, statusText, stepLabel) {
   if (stepLabel && loadingStepLabelEl) loadingStepLabelEl.textContent = stepLabel;
 }
 
-function enterLobbyShowcaseAfterLoading() {
+function finishBootIntoLobby() {
   if (loadingScreenEl) {
+    loadingScreenEl.classList.remove('visible');
     loadingScreenEl.classList.add('hidden');
-    loadingScreenEl.style.display = 'none';
+  }
+  if (loginBackdropEl) {
+    loginBackdropEl.classList.add('hidden');
   }
   lobbyReady = true;
   document.body.classList.add('ready-after-loading');
@@ -1987,26 +2069,41 @@ function enterLobbyShowcaseAfterLoading() {
   connectSocket();
 }
 
-async function runStartupLoading() {
-  const hardFallback = setTimeout(enterLobbyShowcaseAfterLoading, 2800);
+function waitMs(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function runStartupSequence() {
+  renderLobbySkins();
+  renderCreateRoomOptions();
+  renderPublicRooms();
+
+  const hardFallback = setTimeout(finishBootIntoLobby, 3600);
+
   try {
-    setLoadingProgress(20, 'Preparando personagem e estilos do quarto...', 'Personagem');
-    renderLobbySkins();
-    await new Promise(r => setTimeout(r, 180));
+    // Etapa 1: Mostra apenas o fundo da tela de login
+    setLoadingProgress(0, 'Iniciando sessão...', 'Login');
+    await waitMs(650);
 
-    setLoadingProgress(55, 'Carregando mapas, rounds e física...', 'Arenas');
-    renderCreateRoomOptions();
-    renderPublicRooms();
-    await new Promise(r => setTimeout(r, 180));
+    // Etapa 2: Exibe o loading por cima do fundo de login e avança até 100%
+    if (loadingScreenEl) {
+      loadingScreenEl.classList.remove('hidden');
+      loadingScreenEl.classList.add('visible');
+    }
+    setLoadingProgress(24, 'Carregando estilos do personagem...', 'Personagem');
+    await waitMs(450);
 
-    setLoadingProgress(85, 'Conectando sistema de salas e chat...', 'Multiplayer');
-    await new Promise(r => setTimeout(r, 180));
+    setLoadingProgress(62, 'Preparando arenas e regras de rounds...', 'Arenas');
+    await waitMs(480);
 
-    setLoadingProgress(100, 'Pronto! Entrando no quarto...', 'Concluído');
-    await new Promise(r => setTimeout(r, 150));
+    setLoadingProgress(90, 'Conectando chat e salas...', 'Multiplayer');
+    await waitMs(420);
+
+    setLoadingProgress(100, 'Pronto! Abrindo o lobby...', 'Concluído');
+    await waitMs(250);
   } finally {
     clearTimeout(hardFallback);
-    enterLobbyShowcaseAfterLoading();
+    finishBootIntoLobby();
   }
 }
 
@@ -2043,16 +2140,32 @@ function enterLobbyMode(showWelcome = true) {
 function resetPositionsForRound() {
   const spawnX = isRoomHost ? currentArena.pSpawnX : currentArena.rSpawnX;
   const spawnFacing = isRoomHost ? 1 : -1;
+  const spawnY = currentArena.startFloorY - player.h * 0.5 - 4;
   dashHitCooldown = 0;
   doubleJumpHitCooldown = 0;
 
   Object.assign(player, {
-    x: spawnX, y: currentArena.startFloorY - 15, vx: 0, vy: 0, facing: spawnFacing,
-    onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
-    coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
-    doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
-    dashTimer: 0, dashCooldown: 0, isDoubleDashActive: false, doubleDashCooldown: 0,
-    staggerTimer: 0, bounceCooldown: 0
+    x: spawnX,
+    y: spawnY,
+    vx: 0,
+    vy: 0,
+    facing: spawnFacing,
+    onGround: false,
+    onWall: 0,
+    wjWallSide: 0,
+    wjTimer: 0,
+    wjReady: false,
+    coyoteTimer: PHYSICS.coyoteTime,
+    jumpBufferTimer: 0,
+    doubleJumpCooldown: 0,
+    doubleJumpAnimTimer: 0,
+    doubleJumpAttackTimer: 0,
+    dashTimer: 0,
+    dashCooldown: 0,
+    isDoubleDashActive: false,
+    doubleDashCooldown: 0,
+    staggerTimer: 0,
+    bounceCooldown: 0
   });
 }
 
@@ -2531,11 +2644,11 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
   fighter.doubleJumpAttackTimer = Math.max(0, (fighter.doubleJumpAttackTimer || 0) - dt);
   fighter.wjTimer = Math.max(0, fighter.wjTimer - dt);
   fighter.bounceCooldown = Math.max(0, fighter.bounceCooldown - dt);
-  fighter.staggerTimer = Math.max(0, (fighter.staggerTimer || 0) - dt);
+  fighter.staggerTimer = Math.max(0, Math.min(0.45, (fighter.staggerTimer || 0) - dt));
   if (fighter.wjTimer <= 0) fighter.wjReady = false;
 
   const spdCap = PHYSICS.maxRunSpeed;
-  const effectiveMove = fighter.staggerTimer > 0 ? 0 : moveInput;
+  const effectiveMove = fighter.staggerTimer > 0.25 ? 0 : moveInput;
 
   if (Math.abs(effectiveMove) > 0.05 && fighter.dashTimer <= 0) {
     fighter.facing = effectiveMove > 0 ? 1 : -1;
@@ -2564,7 +2677,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
         fighter.vx = Math.sign(fighter.vx) * spdCap;
       }
     } else {
-      const decel = (fighter.staggerTimer > 0 ? PHYSICS.friction * 0.42 : PHYSICS.friction) * dt;
+      const decel = (fighter.staggerTimer > 0 ? PHYSICS.friction * 0.5 : PHYSICS.friction) * dt;
       if (Math.abs(fighter.vx) <= decel) fighter.vx = 0;
       else fighter.vx -= Math.sign(fighter.vx) * decel;
     }
@@ -2575,7 +2688,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     }
   }
 
-  if (fighter.jumpBufferTimer > 0 && fighter.staggerTimer <= 0) {
+  if (fighter.jumpBufferTimer > 0) {
     executeJump(fighter, isPlayer);
   }
 
@@ -2618,7 +2731,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
   for (const p of activePlatforms) {
     if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
       if (p.type === 'startFloor' || p.type === 'upperFloor') {
-        if (fighter.vy >= 0 && prevBottom <= p.y + 14) {
+        if (fighter.vy >= 0 && prevBottom <= p.y + 18) {
           fighter.y = p.y - fighter.h / 2;
           fighter.vy = 0;
           fighter.onGround = true;
@@ -2689,9 +2802,9 @@ function getButtonDirAtPoint(clientX, clientY) {
   }
   const lRect = btnLeftEl.getBoundingClientRect();
   const rRect = btnRightEl.getBoundingClientRect();
-  if (clientY >= lRect.top - 24 && clientY <= lRect.bottom + 24) {
-    if (clientX >= lRect.left - 18 && clientX <= lRect.right + 6) return -1;
-    if (clientX > lRect.right + 6 && clientX <= rRect.right + 18) return 1;
+  if (clientY >= lRect.top - 28 && clientY <= lRect.bottom + 28) {
+    if (clientX >= lRect.left - 22 && clientX <= lRect.right + 6) return -1;
+    if (clientX > lRect.right + 6 && clientX <= rRect.right + 22) return 1;
   }
   return 0;
 }
@@ -3255,7 +3368,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-runStartupLoading();
+runStartupSequence();
 requestAnimationFrame(loop);
 </script>
 </body>
