@@ -675,16 +675,54 @@
     cursor: pointer;
   }
 
-  /* Controles Touch: Setas na Esquerda e Ações (Dash + Pulo) na Direita */
+  /* Área de Deslize Contínuo na Esquerda (Sem precisar ficar clicando) */
   #touch-left {
     position: fixed;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    left: max(16px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: max(14px, env(safe-area-inset-left));
+    width: 176px;
+    height: 76px;
+    border-radius: 22px;
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    background: linear-gradient(160deg, rgba(16, 29, 56, 0.78), rgba(8, 15, 30, 0.88));
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
     display: flex;
-    gap: 12px;
+    align-items: center;
+    justify-content: center;
     z-index: 20;
     touch-action: none;
+    overflow: hidden;
   }
+  #touch-left.sliding {
+    border-color: #7dd3fc;
+    background: linear-gradient(160deg, rgba(2, 132, 199, 0.36), rgba(10, 22, 46, 0.92));
+  }
+  .slide-pad-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 14px;
+    color: #93c5fd;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    pointer-events: none;
+  }
+  #slide-thumb {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7);
+    border: 1.5px solid #e0f2fe;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+    transform: translateX(0px);
+    transition: transform 0.05s linear;
+    pointer-events: none;
+  }
+
+  /* Dash e Pulo na Direita */
   #touch-right {
     position: fixed;
     bottom: max(16px, env(safe-area-inset-bottom));
@@ -798,8 +836,9 @@
     }
     #touch-left {
       bottom: max(14px, env(safe-area-inset-bottom));
-      left: max(16px, env(safe-area-inset-left));
-      gap: 12px;
+      left: max(14px, env(safe-area-inset-left));
+      width: 168px;
+      height: 68px;
     }
     #touch-right {
       bottom: max(14px, env(safe-area-inset-bottom));
@@ -928,10 +967,13 @@
   <p id="banner-sub">Crie uma sala ou entre em uma sala disponível.</p>
 </div>
 
-<!-- Setas na Esquerda -->
-<div id="touch-left">
-  <button class="touch-btn" id="btn-left">◀<span>ESQ</span></button>
-  <button class="touch-btn" id="btn-right">▶<span>DIR</span></button>
+<!-- Área de Deslize Contínuo na Esquerda -->
+<div id="touch-left" aria-label="Deslize para mover esquerda ou direita">
+  <div class="slide-pad-hint">
+    <span>◀ DESLIZE</span>
+    <span>DESLIZE ▶</span>
+  </div>
+  <div id="slide-thumb"></div>
 </div>
 
 <!-- Dash e Pulo na Direita -->
@@ -2387,7 +2429,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
   const spdCap = PHYSICS.maxRunSpeed;
   const effectiveMove = fighter.staggerTimer > 0 ? 0 : moveInput;
 
-  if (effectiveMove !== 0 && fighter.dashTimer <= 0) {
+  if (Math.abs(effectiveMove) > 0.05 && fighter.dashTimer <= 0) {
     fighter.facing = effectiveMove > 0 ? 1 : -1;
   }
 
@@ -2410,10 +2452,11 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     }
   } else {
     const accel = fighter.onGround ? PHYSICS.moveAccel : PHYSICS.airAccel;
-    if (effectiveMove !== 0) {
+    if (Math.abs(effectiveMove) > 0.04) {
       fighter.vx += effectiveMove * accel * dt;
-      if (Math.abs(fighter.vx) > spdCap && fighter.staggerTimer <= 0) {
-        fighter.vx = Math.sign(fighter.vx) * spdCap;
+      const maxAllowedSpeed = spdCap * Math.min(1, Math.max(0.35, Math.abs(effectiveMove)));
+      if (Math.abs(fighter.vx) > maxAllowedSpeed && fighter.staggerTimer <= 0) {
+        fighter.vx = Math.sign(fighter.vx) * maxAllowedSpeed;
       }
     } else {
       const decel = (fighter.staggerTimer > 0 ? PHYSICS.friction * 0.42 : PHYSICS.friction) * dt;
@@ -2521,9 +2564,75 @@ function checkAirHeadBounce() {
   }
 }
 
-/* ================= CONTROLES ================= */
+/* ================= CONTROLES (DESLIZE CONTÍNUO NO MOBILE + TECLADO) ================= */
 const keys = {};
-const touchInput = { left: false, right: false };
+const slideState = {
+  active: false,
+  pointerId: null,
+  startX: 0,
+  axis: 0
+};
+
+const touchLeftPadEl = document.getElementById('touch-left');
+const slideThumbEl = document.getElementById('slide-thumb');
+
+function updateSlideAxisFromClientX(clientX) {
+  const maxTravel = Math.max(36, (touchLeftPadEl.clientWidth || 176) * 0.34);
+  const deltaX = clientX - slideState.startX;
+  const deadZone = 8;
+
+  if (Math.abs(deltaX) <= deadZone) {
+    slideState.axis = 0;
+    slideThumbEl.style.transform = 'translateX(0px)';
+    return;
+  }
+
+  const clampedPx = Math.max(-maxTravel, Math.min(maxTravel, deltaX));
+  const rawNorm = (Math.abs(deltaX) - deadZone) / Math.max(1, maxTravel - deadZone);
+  const strength = Math.max(0.55, Math.min(1, rawNorm));
+  slideState.axis = Math.sign(deltaX) * strength;
+  slideThumbEl.style.transform = `translateX(${clampedPx.toFixed(1)}px)`;
+}
+
+function resetSlidePad() {
+  slideState.active = false;
+  slideState.pointerId = null;
+  slideState.axis = 0;
+  touchLeftPadEl.classList.remove('sliding');
+  slideThumbEl.style.transform = 'translateX(0px)';
+}
+
+touchLeftPadEl.addEventListener('pointerdown', e => {
+  if (!isLoggedIn) return;
+  markUserInteraction();
+  e.preventDefault();
+  try {
+    touchLeftPadEl.setPointerCapture(e.pointerId);
+  } catch {}
+  slideState.active = true;
+  slideState.pointerId = e.pointerId;
+  slideState.startX = e.clientX;
+  touchLeftPadEl.classList.add('sliding');
+  updateSlideAxisFromClientX(e.clientX);
+});
+
+touchLeftPadEl.addEventListener('pointermove', e => {
+  if (!slideState.active || e.pointerId !== slideState.pointerId) return;
+  e.preventDefault();
+  updateSlideAxisFromClientX(e.clientX);
+});
+
+const endSlideHandler = e => {
+  if (!slideState.active) return;
+  if (e && e.pointerId !== undefined && e.pointerId !== slideState.pointerId) return;
+  e && e.preventDefault && e.preventDefault();
+  resetSlidePad();
+};
+
+touchLeftPadEl.addEventListener('pointerup', endSlideHandler);
+touchLeftPadEl.addEventListener('pointercancel', endSlideHandler);
+window.addEventListener('pointerup', endSlideHandler);
+window.addEventListener('pointercancel', endSlideHandler);
 
 window.addEventListener('keydown', e => {
   if (!isLoggedIn || document.activeElement === chatInputEl || document.activeElement === roomSearchInputEl) return;
@@ -2559,28 +2668,6 @@ window.addEventListener('keyup', e => {
   keys[e.key.toLowerCase()] = false;
 });
 
-function bindHold(id, prop) {
-  const el = document.getElementById(id);
-  const start = e => {
-    if (!isLoggedIn) return;
-    markUserInteraction();
-    e.preventDefault();
-    touchInput[prop] = true;
-    el.classList.add('pressed');
-  };
-  const end = e => {
-    e.preventDefault();
-    touchInput[prop] = false;
-    el.classList.remove('pressed');
-  };
-  el.addEventListener('pointerdown', start);
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', end);
-  el.addEventListener('pointerleave', end);
-}
-bindHold('btn-left', 'left');
-bindHold('btn-right', 'right');
-
 function bindPulse(id, fn) {
   const el = document.getElementById(id);
   el.addEventListener('pointerdown', e => {
@@ -2598,7 +2685,8 @@ function bindPulse(id, fn) {
 
 bindPulse('btn-jump', requestJump);
 bindPulse('btn-dash', () => {
-  const dx = touchInput.left ? -1 : (touchInput.right ? 1 : player.facing);
+  const slideDir = Math.abs(slideState.axis) > 0.08 ? Math.sign(slideState.axis) : 0;
+  const dx = slideDir || player.facing;
   triggerDash(player, dx, -0.45, true);
 });
 
@@ -2751,8 +2839,11 @@ function update(dt, now) {
 
   let moveInput = 0;
   if (document.activeElement !== chatInputEl && document.activeElement !== roomSearchInputEl) {
-    if (keys['a'] || keys['arrowleft'] || touchInput.left) moveInput -= 1;
-    if (keys['d'] || keys['arrowright'] || touchInput.right) moveInput += 1;
+    if (keys['a'] || keys['arrowleft']) moveInput -= 1;
+    if (keys['d'] || keys['arrowright']) moveInput += 1;
+    if (moveInput === 0 && slideState.active && Math.abs(slideState.axis) > 0.04) {
+      moveInput = slideState.axis;
+    }
   }
 
   if (gameMode === 'lobby') {
