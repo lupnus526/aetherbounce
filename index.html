@@ -1266,19 +1266,20 @@ function connectSocket() {
       syncRivalFromPeers();
     }
 
-    if (data.type === 'dashHit' && (!data.targetId || data.targetId === mySocketId)) {
+    if ((data.type === 'dashHit' || data.type === 'doubleJumpHit') && (!data.targetId || data.targetId === mySocketId)) {
       const kbX = Number(data.kbX) || 0;
-      const kbY = Number(data.kbY) || -240;
+      const kbY = Number(data.kbY) || -280;
+      const isDoubleJump = data.type === 'doubleJumpHit';
       player.vx = kbX;
       player.vy = kbY;
       player.onGround = false;
-      player.staggerTimer = data.isDouble ? 0.65 : 0.45;
-      camera.shake = data.isDouble ? 11 : 7;
-      spawnParticles(player.x, player.y, '#facc15', data.isDouble ? 18 : 10, 190);
+      player.staggerTimer = (data.isDouble || isDoubleJump) ? 0.68 : 0.45;
+      camera.shake = (data.isDouble || isDoubleJump) ? 11 : 7;
+      spawnParticles(player.x, player.y, '#fde047', (data.isDouble || isDoubleJump) ? 18 : 10, 195);
       addFloatingText(
         player.x,
         player.y - 26,
-        data.isDouble ? 'DOUBLE DASH HIT!' : 'DESEQUILIBRADO!',
+        isDoubleJump ? 'DOUBLE JUMP HIT!' : (data.isDouble ? 'DOUBLE DASH HIT!' : 'DESEQUILIBRADO!'),
         '#fde047'
       );
     }
@@ -1376,6 +1377,11 @@ const PHYSICS = {
   jumpForce: 645,
   doubleJumpForce: 820,
   doubleJumpCooldown: 15.0,
+  doubleJumpAttackWindow: 0.42,
+  doubleJumpKnockbackX: 680,
+  doubleJumpKnockbackY: -310,
+  overJumpBoostVy: 790,
+  overJumpBoostVx: 240,
   headBounceVy: 700,
   headBumpDownVy: 220,
   wallSlideMaxSpeed: 150,
@@ -1616,13 +1622,14 @@ let rivalRoundWins = 0;
 let roundPaused = false;
 let matchFinished = false;
 let dashHitCooldown = 0;
+let doubleJumpHitCooldown = 0;
 
 const player = {
   x: 480, y: 470, w: 28, h: 30,
   vx: 0, vy: 0, facing: 1,
   onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
-  coyoteTimer: 0, jumpBufferTimer: 0,
-  doubleJumpCooldown: 0, doubleJumpAnimTimer: 0,
+  coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
+  doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
   dashTimer: 0, dashCooldown: 0, dashSpeedActive: 710, isDoubleDashActive: false,
   doubleDashCooldown: 0, dashDirX: 1, dashDirY: 0,
   staggerTimer: 0,
@@ -2031,13 +2038,14 @@ function enterLobbyRoom(showWelcomeBanner = true) {
   matchFinished = false;
   lobbyMenuVisible = false;
   dashHitCooldown = 0;
+  doubleJumpHitCooldown = 0;
 
   const lobbyOffset = (mySocketId ? (mySocketId.charCodeAt(mySocketId.length - 1) % 5) * 35 : 0);
   Object.assign(player, {
     x: 450 + lobbyOffset, y: LOBBY_ROOM.floorY - 15, vx: 0, vy: 0, facing: 1,
     onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
     coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
-    doubleJumpCooldown: 0, doubleJumpAnimTimer: 0,
+    doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
     dashTimer: 0, dashCooldown: 0, isDoubleDashActive: false, doubleDashCooldown: 0,
     staggerTimer: 0, bounceCooldown: 0
   });
@@ -2058,12 +2066,13 @@ function resetPositionsForRound() {
   const spawnX = isRoomHost ? currentArena.pSpawnX : currentArena.rSpawnX;
   const spawnFacing = isRoomHost ? 1 : -1;
   dashHitCooldown = 0;
+  doubleJumpHitCooldown = 0;
 
   Object.assign(player, {
     x: spawnX, y: currentArena.startFloorY - 15, vx: 0, vy: 0, facing: spawnFacing,
     onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
     coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
-    doubleJumpCooldown: 0, doubleJumpAnimTimer: 0,
+    doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
     dashTimer: 0, dashCooldown: 0, isDoubleDashActive: false, doubleDashCooldown: 0,
     staggerTimer: 0, bounceCooldown: 0
   });
@@ -2149,6 +2158,7 @@ function executeJump(fighter, isPlayer = true) {
   if (isPlayer && (fighter.doubleJumpCooldown || 0) <= 0) {
     fighter.doubleJumpCooldown = PHYSICS.doubleJumpCooldown;
     fighter.doubleJumpAnimTimer = 0.35;
+    fighter.doubleJumpAttackTimer = PHYSICS.doubleJumpAttackWindow;
     fighter.vy = -PHYSICS.doubleJumpForce;
     fighter.onGround = false;
     fighter.jumpBufferTimer = 0;
@@ -2266,6 +2276,7 @@ function finishRoundByFall(fallenIsPlayer) {
 function resolveFighterCollisions(dt) {
   if (roundPaused || matchFinished || remotePeers.length === 0) return;
   dashHitCooldown = Math.max(0, dashHitCooldown - dt);
+  doubleJumpHitCooldown = Math.max(0, doubleJumpHitCooldown - dt);
 
   for (const peer of remotePeers) {
     if (peer.mode && peer.mode !== gameMode) continue;
@@ -2313,6 +2324,36 @@ function resolveFighterCollisions(dt) {
           kbY: kbVy,
           isDouble: wasDouble
         });
+      } else if ((player.doubleJumpAttackTimer || 0) > 0 && doubleJumpHitCooldown <= 0) {
+        doubleJumpHitCooldown = 0.35;
+        player.doubleJumpAttackTimer = 0;
+
+        const dirSign = (dx >= 0 ? 1 : -1) || player.facing || 1;
+        const kbVx = dirSign * PHYSICS.doubleJumpKnockbackX;
+        const kbVy = PHYSICS.doubleJumpKnockbackY;
+
+        peer.targetVx = kbVx;
+        peer.targetVy = kbVy;
+        peer.targetX += dirSign * 48;
+        peer.targetY -= 18;
+        peer.staggerTimer = 0.65;
+        peer.staggerTilt = dirSign * 0.45;
+
+        player.vy = Math.min(player.vy, -360);
+        player.vx = -dirSign * 140;
+        camera.shake = 10;
+
+        playTone(520, 'sawtooth', 0.22, 0.09, 260);
+        spawnParticles(peer.x, peer.y, '#fde047', 16, 210);
+        addFloatingText(peer.x, peer.y - 28, 'DOUBLE JUMP HIT!', '#fde047');
+
+        sendSocket({
+          type: 'doubleJumpHit',
+          targetId: peer.id,
+          kbX: kbVx,
+          kbY: kbVy,
+          isDouble: true
+        });
       } else if (overlapX < overlapY) {
         const pushDir = dx >= 0 ? 1 : -1;
         const sep = overlapX * 0.5;
@@ -2337,6 +2378,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
   fighter.doubleDashCooldown = Math.max(0, (fighter.doubleDashCooldown || 0) - dt);
   fighter.doubleJumpCooldown = Math.max(0, (fighter.doubleJumpCooldown || 0) - dt);
   fighter.doubleJumpAnimTimer = Math.max(0, (fighter.doubleJumpAnimTimer || 0) - dt);
+  fighter.doubleJumpAttackTimer = Math.max(0, (fighter.doubleJumpAttackTimer || 0) - dt);
   fighter.wjTimer = Math.max(0, fighter.wjTimer - dt);
   fighter.bounceCooldown = Math.max(0, fighter.bounceCooldown - dt);
   fighter.staggerTimer = Math.max(0, (fighter.staggerTimer || 0) - dt);
@@ -2453,23 +2495,29 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
 }
 
 function checkAirHeadBounce() {
-  if (gameMode !== 'match' || roundPaused || matchFinished) return;
+  if (roundPaused || matchFinished) return;
   if (player.bounceCooldown > 0 || remotePeers.length === 0) return;
 
-  const peer = remotePeers[0];
-  const dx = Math.abs(player.x - peer.x);
-  const dy = peer.y - player.y;
+  for (const peer of remotePeers) {
+    if (peer.mode && peer.mode !== gameMode) continue;
+    const dx = Math.abs(player.x - peer.x);
+    const dy = peer.y - player.y;
 
-  if (dx < 26 && dy > 10 && dy < 34 && player.vy >= -40) {
-    player.vy = -PHYSICS.headBounceVy;
-    player.onGround = false;
-    player.dashCooldown = Math.max(0, player.dashCooldown - 0.35);
-    player.bounceCooldown = 0.22;
-    player.bounces++;
+    const jumpedOverTop = dx < 32 && dy > 6 && dy < 44 && player.vy >= -90;
+    if (jumpedOverTop) {
+      const forwardDir = (peer.x >= player.x ? 1 : -1) * (player.facing || 1);
+      player.vy = -PHYSICS.overJumpBoostVy;
+      player.vx = forwardDir * PHYSICS.overJumpBoostVx;
+      player.onGround = false;
+      player.dashCooldown = Math.max(0, player.dashCooldown - 0.45);
+      player.bounceCooldown = 0.24;
+      player.bounces++;
 
-    playTone(620, 'triangle', 0.14, 0.08, 220);
-    spawnParticles(player.x, player.y + player.h / 2, '#38bdf8', 9, 150);
-    addFloatingText(player.x, player.y - 24, 'QUICOU!', '#38bdf8');
+      playTone(680, 'triangle', 0.16, 0.085, 260);
+      spawnParticles(player.x, player.y + player.h / 2, '#fde047', 12, 175);
+      addFloatingText(player.x, player.y - 26, 'IMPULSO EXTRA!', '#fde047');
+      break;
+    }
   }
 }
 
@@ -2710,6 +2758,7 @@ function update(dt, now) {
   if (gameMode === 'lobby') {
     stepFighter(player, moveInput, dt, true);
     resolveFighterCollisions(dt);
+    checkAirHeadBounce();
   } else if (!roundPaused && !matchFinished) {
     stepFighter(player, moveInput, dt, true);
     resolveFighterCollisions(dt);
