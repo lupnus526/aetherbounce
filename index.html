@@ -381,7 +381,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 5px;
-    max-height: 115px;
+    max-height: 125px;
     overflow-y: auto;
     padding-right: 2px;
   }
@@ -400,6 +400,14 @@
     background: rgba(2, 132, 199, 0.28);
     border-color: #38bdf8;
     color: #7dd3fc;
+  }
+  .map-option.hardcore {
+    border-color: rgba(251, 191, 36, 0.42);
+  }
+  .map-option.hardcore.selected {
+    background: rgba(180, 83, 9, 0.34);
+    border-color: #fde047;
+    color: #fef08a;
   }
   .rounds-row { display: flex; gap: 5px; flex-wrap: wrap; }
   .round-chip {
@@ -1426,6 +1434,21 @@ const ARENAS = [
     ]
   },
   {
+    name: 'Hardcore: Piso Central (1 Piso)',
+    theme: 'hardcore',
+    hardcore: true,
+    width: 1140,
+    height: 620,
+    startFloorY: 470,
+    abyssY: 585,
+    pSpawnX: 525,
+    rSpawnX: 615,
+    startFloorSegments: [
+      { x: 495, y: 470, w: 150, h: 14 }
+    ],
+    upperFloors: []
+  },
+  {
     name: 'Abismo das Pétalas (2 Pisos)',
     theme: 'sakura',
     width: 1160,
@@ -1563,7 +1586,7 @@ function buildArenaPlatforms(a) {
     { x: 0, y: 0, w: a.width, h: 32, type: 'wall' }
   ];
   for (const seg of a.startFloorSegments) {
-    list.push({ ...seg, type: 'startFloor' });
+    list.push({ ...seg, type: 'startFloor', hardcore: Boolean(a.hardcore) });
   }
   for (const uf of a.upperFloors) {
     list.push({ ...uf, type: 'upperFloor' });
@@ -1817,7 +1840,7 @@ document.getElementById('btn-toggle-lobby-menu').onclick = () => {
 
 function renderCreateRoomOptions() {
   roomMapListEl.innerHTML = ARENAS.map((a, idx) => `
-    <button type="button" class="map-option ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
+    <button type="button" class="map-option ${a.hardcore ? 'hardcore' : ''} ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
       ${a.name}
     </button>
   `).join('');
@@ -1889,7 +1912,8 @@ window.joinServerRoom = function(roomId) {
 document.getElementById('btn-start-room-fight').onclick = () => {
   markUserInteraction();
   isRoomHost = true;
-  const title = `Sala de ${playerDisplayName}`;
+  const isHardcore = Boolean(ARENAS[roomConfig.mapIdx]?.hardcore);
+  const title = isHardcore ? `Hardcore de ${playerDisplayName}` : `Sala de ${playerDisplayName}`;
   const sent = sendSocket({
     type: 'createRoom',
     title,
@@ -2067,8 +2091,10 @@ function applyServerRoomMatch(room) {
 
   showBanner(
     `${currentArena.name} • ${roomConfig.totalRounds} Rounds`,
-    `Sala "${roomConfig.roomLabel}" — Round 1 / ${roomConfig.totalRounds}`,
-    1500
+    currentArena.hardcore
+      ? `HARDCORE — Apenas 1 piso pequeno no meio! Round 1 / ${roomConfig.totalRounds}`
+      : `Sala "${roomConfig.roomLabel}" — Round 1 / ${roomConfig.totalRounds}`,
+    1600
   );
   pushChat('Sistema', `Partida iniciada em "${roomConfig.roomLabel}" (${currentArena.name}).`, 'sys');
 }
@@ -2894,7 +2920,23 @@ function drawLobbyRoom() {
 }
 
 function drawArenaBackdrop() {
-  if (currentArena.theme === 'forest') {
+  if (currentArena.theme === 'hardcore') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(570, 80);
+    ctx.lineTo(570, currentArena.abyssY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('HARDCORE • PISO ÚNICO CENTRAL', 570, 435);
+    ctx.restore();
+  } else if (currentArena.theme === 'forest') {
     for (const t of currentArena.trees) {
       ctx.fillStyle = '#17253b';
       ctx.fillRect(t.x - t.trunkW * 0.5, t.baseY - t.h, t.trunkW, t.h);
@@ -3165,6 +3207,13 @@ function draw(now = performance.now()) {
       ctx.fillStyle = '#0d1f38';
       ctx.strokeStyle = p.color || '#38bdf8';
       ctx.lineWidth = 2;
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      ctx.stroke();
+    } else if (p.hardcore) {
+      ctx.fillStyle = '#271a0a';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
       drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
       ctx.fill();
       ctx.stroke();
