@@ -1135,6 +1135,22 @@ let dpr = 1;
 
 let cachedBgLobby = null;
 let cachedBgMatch = null;
+let gameMode = 'lobby';
+let currentArena = null;
+const camera = { x: 0, y: 0, zoom: 1, shake: 0 };
+let remotePeers = [];
+
+const player = {
+  x: 250, y: 485, w: 28, h: 30,
+  vx: 0, vy: 0, facing: 1,
+  onGround: false, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
+  coyoteTimer: 0.12, jumpBufferTimer: 0,
+  doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
+  dashTimer: 0, dashCooldown: 0, dashSpeedActive: 710, isDoubleDashActive: false,
+  doubleDashCooldown: 0, dashDirX: 1, dashDirY: 0,
+  staggerTimer: 0,
+  bounceCooldown: 0, bounces: 0, matchWins: 0
+};
 
 function isMobileDevice() {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
@@ -1151,6 +1167,48 @@ function rebuildBackgroundCache() {
   cachedBgMatch.addColorStop(0, '#060a14');
   cachedBgMatch.addColorStop(0.55, '#0b162a');
   cachedBgMatch.addColorStop(1, '#10213b');
+}
+
+function updateCamera(dt, snap = false) {
+  if (typeof gameMode === 'undefined' || gameMode !== 'match' || !currentArena) return;
+  const worldW = currentArena.width;
+  const worldH = currentArena.height;
+
+  const fitHeightZoom = H / (worldH + 35);
+  const fitWidthZoom = W / worldW;
+  const desiredZoom = Math.max(0.56, Math.min(1.05, Math.max(fitWidthZoom * 0.96, fitHeightZoom)));
+
+  camera.zoom = snap ? desiredZoom : camera.zoom + (desiredZoom - camera.zoom) * Math.min(1, 8 * dt);
+
+  const viewW = W / camera.zoom;
+  const viewH = H / camera.zoom;
+  const peer = remotePeers.length > 0 ? remotePeers[0] : null;
+
+  let focusX = player.x;
+  let focusY = player.y;
+  if (peer) {
+    focusX = (player.x + peer.x) * 0.5;
+    focusY = (player.y + peer.y) * 0.5;
+  } else {
+    focusY = Math.min(currentArena.startFloorY - 95, Math.max(240, player.y - 35));
+  }
+
+  const verticalBias = isMobileDevice() ? 0.52 : 0.54;
+  const desiredX = worldW <= viewW
+    ? (worldW - viewW) * 0.5
+    : Math.max(0, Math.min(worldW - viewW, focusX - viewW * 0.5));
+  const desiredY = worldH <= viewH
+    ? (worldH - viewH) * 0.5
+    : Math.max(0, Math.min(worldH - viewH, focusY - viewH * verticalBias));
+
+  if (snap) {
+    camera.x = desiredX;
+    camera.y = desiredY;
+  } else {
+    const factor = Math.min(1, 10 * dt);
+    camera.x += (desiredX - camera.x) * factor;
+    camera.y += (desiredY - camera.y) * factor;
+  }
 }
 
 function handleResize() {
@@ -1403,17 +1461,29 @@ function syncPlayerNameFromLobbyInput() {
   applyPlayerName(lobbyNameInputEl.value);
 }
 
-startFormEl.addEventListener('submit', e => {
-  e.preventDefault();
+function handleStartGame(e) {
+  if (e) e.preventDefault();
+  if (startScreenEl.classList.contains('hidden')) return;
+
   markUserInteraction();
-  lockLandscapeAndFullscreen();
   applyPlayerName(startNameInputEl.value);
+
   startScreenEl.classList.add('hidden');
   lobbyReady = true;
   document.body.classList.add('ready-in-lobby');
   enterLobbyMode(true);
-  connectSocket();
-});
+
+  try {
+    lockLandscapeAndFullscreen();
+  } catch (err) {}
+
+  try {
+    connectSocket();
+  } catch (err) {}
+}
+
+startFormEl.addEventListener('submit', handleStartGame);
+document.getElementById('btn-play-start').addEventListener('click', handleStartGame);
 
 lobbyNameInputEl.addEventListener('change', syncPlayerNameFromLobbyInput);
 lobbyNameInputEl.addEventListener('input', () => {
@@ -1472,7 +1542,6 @@ let ws = null;
 let mySocketId = null;
 let isRoomHost = true;
 let serverRooms = [];
-let remotePeers = [];
 let lastStateSentAt = 0;
 
 function setChatStatus(label, connected) {
@@ -1610,24 +1679,6 @@ function sendSocket(payload) {
     return true;
   }
   return false;
-}
-
-function syncRivalFromPeers() {
-  if (gameMode === 'match' && remotePeers.length > 0) {
-    const peer = remotePeers[0];
-    const sk = getSkinById(peer.skinId);
-    rival.name = peer.name || 'Oponente';
-    rival.skinId = sk.id;
-    rival.body = sk.body;
-    rival.ear = sk.ear;
-  } else if (gameMode === 'match') {
-    rival.name = 'Aguardando...';
-  }
-  drawAvatarPortrait(document.getElementById('ui-rival-avatar'), {
-    body: rival.body || '#f472b6',
-    ear: rival.ear || '#fbcfe8'
-  });
-  updateHUD(true);
 }
 
 /* ================= CHAT ================= */
@@ -1876,6 +1927,8 @@ const ARENAS = [
   }
 ];
 
+currentArena = ARENAS[0];
+
 function buildArenaPlatforms(a) {
   const list = [
     { x: 0, y: 0, w: 32, h: a.height, type: 'wall' },
@@ -1897,8 +1950,6 @@ const roomConfig = {
   roomLabel: 'Sala Local'
 };
 
-let gameMode = 'lobby';
-let currentArena = ARENAS[0];
 let activePlatforms = [];
 let lobbyActiveTab = 'create';
 
@@ -1910,18 +1961,6 @@ let matchFinished = false;
 let dashHitCooldown = 0;
 let doubleJumpHitCooldown = 0;
 
-const player = {
-  x: 250, y: 485, w: 28, h: 30,
-  vx: 0, vy: 0, facing: 1,
-  onGround: false, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
-  coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
-  doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
-  dashTimer: 0, dashCooldown: 0, dashSpeedActive: 710, isDoubleDashActive: false,
-  doubleDashCooldown: 0, dashDirX: 1, dashDirY: 0,
-  staggerTimer: 0,
-  bounceCooldown: 0, bounces: 0, matchWins: 0
-};
-
 const rival = {
   name: 'Aguardando',
   skinId: 'sakura_rat',
@@ -1932,7 +1971,24 @@ const rival = {
   bounceCooldown: 0, bounces: 0, matchWins: 0
 };
 
-const camera = { x: 0, y: 0, zoom: 1, shake: 0 };
+function syncRivalFromPeers() {
+  if (gameMode === 'match' && remotePeers.length > 0) {
+    const peer = remotePeers[0];
+    const sk = getSkinById(peer.skinId);
+    rival.name = peer.name || 'Oponente';
+    rival.skinId = sk.id;
+    rival.body = sk.body;
+    rival.ear = sk.ear;
+  } else if (gameMode === 'match') {
+    rival.name = 'Aguardando...';
+  }
+  drawAvatarPortrait(document.getElementById('ui-rival-avatar'), {
+    body: rival.body || '#f472b6',
+    ear: rival.ear || '#fbcfe8'
+  });
+  updateHUD(true);
+}
+
 const particles = [];
 const floatingTexts = [];
 const MAX_PARTICLES = isMobileDevice() ? 24 : 45;
@@ -2218,49 +2274,7 @@ document.getElementById('hud-toggle-sound').onclick = () => {
   soundEnabled = !soundEnabled;
 };
 
-/* ================= CÂMERA & FÍSICA DE BATALHA ================= */
-function updateCamera(dt, snap = false) {
-  if (gameMode !== 'match') return;
-  const worldW = currentArena.width;
-  const worldH = currentArena.height;
-
-  const fitHeightZoom = H / (worldH + 35);
-  const fitWidthZoom = W / worldW;
-  const desiredZoom = Math.max(0.56, Math.min(1.05, Math.max(fitWidthZoom * 0.96, fitHeightZoom)));
-
-  camera.zoom = snap ? desiredZoom : camera.zoom + (desiredZoom - camera.zoom) * Math.min(1, 8 * dt);
-
-  const viewW = W / camera.zoom;
-  const viewH = H / camera.zoom;
-  const peer = remotePeers.length > 0 ? remotePeers[0] : null;
-
-  let focusX = player.x;
-  let focusY = player.y;
-  if (peer) {
-    focusX = (player.x + peer.x) * 0.5;
-    focusY = (player.y + peer.y) * 0.5;
-  } else {
-    focusY = Math.min(currentArena.startFloorY - 95, Math.max(240, player.y - 35));
-  }
-
-  const verticalBias = isMobileDevice() ? 0.52 : 0.54;
-  const desiredX = worldW <= viewW
-    ? (worldW - viewW) * 0.5
-    : Math.max(0, Math.min(worldW - viewW, focusX - viewW * 0.5));
-  const desiredY = worldH <= viewH
-    ? (worldH - viewH) * 0.5
-    : Math.max(0, Math.min(worldH - viewH, focusY - viewH * verticalBias));
-
-  if (snap) {
-    camera.x = desiredX;
-    camera.y = desiredY;
-  } else {
-    const factor = Math.min(1, 10 * dt);
-    camera.x += (desiredX - camera.x) * factor;
-    camera.y += (desiredY - camera.y) * factor;
-  }
-}
-
+/* ================= AÇÕES DE MOVIMENTO E COMBATE ================= */
 function requestJump() {
   player.jumpBufferTimer = PHYSICS.jumpBuffer;
 }
