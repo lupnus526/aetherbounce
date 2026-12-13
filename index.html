@@ -7,10 +7,10 @@
 <meta name="x5-orientation" content="landscape" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>ELDASH - Login, Loading, Lobby & Batalha</title>
+<title>ELDASH - Início, Lobby & Batalha</title>
 <style>
   :root {
-    --login-bg-image: none;
+    --start-bg-image: url("./eldash-bg.jpg");
   }
   * {
     box-sizing: border-box;
@@ -69,173 +69,110 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.38); border-radius: 999px; }
 
-  /* ================= 1. FUNDO DA TELA DE LOGIN ================= */
-  #login-backdrop-screen {
+  /* ================= 1. TELA DE INÍCIO DO JOGO (eldash-bg.jpg) ================= */
+  #start-screen {
     position: fixed;
     inset: 0;
     background:
-      var(--login-bg-image),
-      radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.28), transparent 54%),
-      radial-gradient(circle at 80% 75%, rgba(244, 114, 182, 0.16), transparent 48%),
+      linear-gradient(180deg, rgba(5, 11, 24, 0.48) 0%, rgba(5, 11, 24, 0.78) 100%),
+      var(--start-bg-image),
+      radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.25), transparent 55%),
       linear-gradient(155deg, #050c1a 0%, #0b1e3e 52%, #061024 100%);
-    background-size: cover, auto, auto, auto;
+    background-size: cover, cover, auto, auto;
     background-position: center, center, center, center;
+    background-repeat: no-repeat;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
-    z-index: 120;
+    z-index: 130;
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.45s ease, visibility 0.45s ease;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
   }
-  #login-backdrop-screen::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(125, 211, 252, 0.06) 1px, transparent 1px);
-    background-size: 42px 42px;
-    pointer-events: none;
-  }
-  #login-backdrop-screen.hidden {
+  #start-screen.hidden {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
   }
-  .login-scene-card {
+  .start-card {
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 440px;
-    background: rgba(8, 17, 34, 0.78);
-    border: 1px solid rgba(125, 211, 252, 0.34);
+    max-width: 400px;
+    background: rgba(8, 17, 34, 0.84);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(125, 211, 252, 0.42);
     border-radius: 22px;
     padding: 24px 20px;
     text-align: center;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
-  .login-badge {
+  .start-badge {
     display: inline-block;
+    align-self: center;
     font-size: 10px;
     font-weight: 900;
     letter-spacing: 1px;
     text-transform: uppercase;
     color: #7dd3fc;
-    background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(125, 211, 252, 0.35);
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(125, 211, 252, 0.36);
     padding: 3px 10px;
     border-radius: 999px;
-    margin-bottom: 10px;
   }
-  .login-title {
-    font-size: 30px;
+  .start-title {
+    font-size: 32px;
     font-weight: 900;
     letter-spacing: 2px;
     color: #ffffff;
-    text-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
-    margin-bottom: 6px;
+    text-shadow: 0 0 24px rgba(56, 189, 248, 0.5);
   }
-  .login-subtitle {
-    font-size: 12px;
-    color: #cbd5e1;
-    font-weight: 600;
-  }
-
-  /* ================= 2. TELA DE LOADING POR CIMA ================= */
-  #loading-screen {
-    position: fixed;
-    inset: 0;
-    background: rgba(4, 9, 20, 0.48);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    z-index: 135;
-    opacity: 0;
-    transition: opacity 0.35s ease, visibility 0.35s ease;
-  }
-  #loading-screen.visible {
+  .start-field {
     display: flex;
-    opacity: 1;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
   }
-  #loading-screen.hidden {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .loading-box {
-    width: 100%;
-    max-width: 410px;
-    background: rgba(9, 17, 34, 0.94);
-    border: 1.5px solid rgba(56, 189, 248, 0.55);
-    border-radius: 20px;
-    padding: 20px;
-    text-align: center;
-    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.85), 0 0 35px rgba(56, 189, 248, 0.18);
-  }
-  .loading-logo-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-  .loading-orb {
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
-    background: linear-gradient(135deg, #34d399, #38bdf8, #e879f9);
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
-    animation: orbPulse 1.4s ease-in-out infinite;
-  }
-  @keyframes orbPulse {
-    0%, 100% { transform: scale(1) rotate(0deg); }
-    50% { transform: scale(1.08) rotate(8deg); }
-  }
-  .loading-brand {
-    font-size: 22px;
-    font-weight: 900;
-    letter-spacing: 1.5px;
-    color: #ffffff;
-  }
-  .loading-status {
-    font-size: 12px;
-    color: #cbd5e1;
-    margin-bottom: 12px;
-    min-height: 18px;
-    font-weight: 600;
-  }
-  .loading-track {
-    width: 100%;
-    height: 11px;
-    background: #0f1b33;
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 999px;
-    overflow: hidden;
-    padding: 1px;
-  }
-  #loading-bar-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #34d399, #38bdf8, #fde047);
-    box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
-    transition: width 0.16s ease-out;
-  }
-  .loading-meta {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 8px;
+  .start-label {
     font-size: 11px;
     font-weight: 800;
-    color: #7dd3fc;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #cbd5e1;
+  }
+  #start-name-input {
+    width: 100%;
+    background: rgba(12, 23, 45, 0.9);
+    border: 1.5px solid rgba(125, 211, 252, 0.42);
+    border-radius: 12px;
+    padding: 11px 14px;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  #start-name-input:focus {
+    border-color: #fde047;
+    box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.16);
+  }
+  #btn-play-start {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    border-radius: 12px;
   }
 
-  /* ================= 3. LOBBY LIMPO FOCADO NO PERSONAGEM ================= */
+  /* ================= 2. LOBBY LIMPO FOCADO NO PERSONAGEM ================= */
   #lobby-showcase-ui {
     position: fixed;
     inset: 0;
@@ -810,7 +747,7 @@
     overflow: hidden;
     display: none;
   }
-  body.ready-after-loading #chat-dock {
+  body.ready-in-lobby #chat-dock {
     display: block;
   }
   #chat-dock.minimized {
@@ -1032,34 +969,20 @@
   <button type="button" class="ui-btn primary" id="btn-force-landscape">Ativar Tela Cheia / Paisagem</button>
 </div>
 
-<!-- 1. Fundo da Tela de Login (aparece primeiro ao abrir) -->
-<div id="login-backdrop-screen">
-  <div class="login-scene-card">
-    <span class="login-badge">Acesso Rápido • ELDASH</span>
-    <div class="login-title">ELDASH</div>
-    <p class="login-subtitle">Fundo da tela de login ativo • Preparando sessão...</p>
-  </div>
-</div>
+<!-- 1. TELA DE INÍCIO DO JOGO (abre direto nela com eldash-bg.jpg) -->
+<section id="start-screen" aria-label="Tela de Início">
+  <form class="start-card" id="start-form">
+    <span class="start-badge">ELDASH</span>
+    <div class="start-title">ELDASH</div>
+    <div class="start-field">
+      <label class="start-label" for="start-name-input">Seu Nome</label>
+      <input id="start-name-input" type="text" maxlength="16" value="Jogador" placeholder="Digite seu nome..." autocomplete="off" />
+    </div>
+    <button type="submit" class="ui-btn primary" id="btn-play-start">Jogar</button>
+  </form>
+</section>
 
-<!-- 2. Tela de Carregamento por Cima do Fundo de Login -->
-<div id="loading-screen" class="hidden">
-  <div class="loading-box">
-    <div class="loading-logo-row">
-      <div class="loading-orb"></div>
-      <div class="loading-brand">CARREGANDO</div>
-    </div>
-    <p class="loading-status" id="loading-status-text">Inicializando recursos do jogo...</p>
-    <div class="loading-track">
-      <div id="loading-bar-fill"></div>
-    </div>
-    <div class="loading-meta">
-      <span id="loading-step-label">Preparando motor</span>
-      <span id="loading-percent-text">0%</span>
-    </div>
-  </div>
-</div>
-
-<!-- 3. LOBBY LIMPO FOCADO NO PERSONAGEM -->
+<!-- 2. LOBBY LIMPO FOCADO NO PERSONAGEM -->
 <section id="lobby-showcase-ui" aria-label="Lobby do Jogo">
   <div class="lobby-topbar">
     <div class="lobby-player-pill">
@@ -1239,12 +1162,6 @@
 </div>
 
 <script>
-// Se quiser usar uma imagem de fundo própria na tela de login, coloque a URL ou dataURL abaixo:
-const LOGIN_BG_IMAGE_URL = "";
-if (LOGIN_BG_IMAGE_URL) {
-  document.documentElement.style.setProperty("--login-bg-image", `url("${LOGIN_BG_IMAGE_URL}")`);
-}
-
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
 
@@ -1354,7 +1271,9 @@ let currentSkin = SKINS[0];
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 
-const loginBackdropEl = document.getElementById('login-backdrop-screen');
+const startScreenEl = document.getElementById('start-screen');
+const startFormEl = document.getElementById('start-form');
+const startNameInputEl = document.getElementById('start-name-input');
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
@@ -1489,19 +1408,38 @@ window.selectLobbySkin = function(id) {
   sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
 };
 
-function syncPlayerNameFromLobbyInput() {
-  const clean = (lobbyNameInputEl.value || '').trim().slice(0, 16) || 'Jogador';
+function applyPlayerName(rawName) {
+  const clean = String(rawName || '').trim().slice(0, 16) || 'Jogador';
   playerDisplayName = clean;
-  heroTitleNameEl.textContent = playerDisplayName;
-  document.getElementById('ui-player-name').textContent = playerDisplayName;
+  startNameInputEl.value = clean;
+  lobbyNameInputEl.value = clean;
+  heroTitleNameEl.textContent = clean;
+  document.getElementById('ui-player-name').textContent = clean;
   if (lobbyReady) {
     sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
   }
 }
 
+function syncPlayerNameFromLobbyInput() {
+  applyPlayerName(lobbyNameInputEl.value);
+}
+
+startFormEl.addEventListener('submit', e => {
+  e.preventDefault();
+  markUserInteraction();
+  lockLandscapeAndFullscreen();
+  applyPlayerName(startNameInputEl.value);
+  startScreenEl.classList.add('hidden');
+  lobbyReady = true;
+  document.body.classList.add('ready-in-lobby');
+  enterLobbyMode(true);
+  connectSocket();
+});
+
 lobbyNameInputEl.addEventListener('change', syncPlayerNameFromLobbyInput);
 lobbyNameInputEl.addEventListener('input', () => {
   const val = lobbyNameInputEl.value.trim() || 'Jogador';
+  startNameInputEl.value = lobbyNameInputEl.value;
   heroTitleNameEl.textContent = val;
   document.getElementById('ui-player-name').textContent = val;
 });
@@ -2051,80 +1989,6 @@ function showBanner(title, sub, durationMs = 1500) {
   if (durationMs > 0) {
     clearTimeout(showBanner._t);
     showBanner._t = setTimeout(() => b.classList.remove('show'), durationMs);
-  }
-}
-
-/* ================= SEQUÊNCIA: LOGIN BG -> LOADING POR CIMA -> LOBBY ================= */
-const loadingScreenEl = document.getElementById('loading-screen');
-const loadingBarFillEl = document.getElementById('loading-bar-fill');
-const loadingStatusTextEl = document.getElementById('loading-status-text');
-const loadingStepLabelEl = document.getElementById('loading-step-label');
-const loadingPercentTextEl = document.getElementById('loading-percent-text');
-
-function setLoadingProgress(pct, statusText, stepLabel) {
-  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-  if (loadingBarFillEl) loadingBarFillEl.style.width = `${clamped}%`;
-  if (loadingPercentTextEl) loadingPercentTextEl.textContent = `${clamped}%`;
-  if (statusText && loadingStatusTextEl) loadingStatusTextEl.textContent = statusText;
-  if (stepLabel && loadingStepLabelEl) loadingStepLabelEl.textContent = stepLabel;
-}
-
-function finishBootIntoLobby() {
-  if (loadingScreenEl) {
-    loadingScreenEl.classList.remove('visible');
-    loadingScreenEl.classList.add('hidden');
-  }
-  if (loginBackdropEl) {
-    loginBackdropEl.classList.add('hidden');
-  }
-  lobbyReady = true;
-  document.body.classList.add('ready-after-loading');
-  enterLobbyMode(false);
-  connectSocket();
-}
-
-function waitMs(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function runStartupSequence() {
-  renderLobbySkins();
-  renderCreateRoomOptions();
-  renderPublicRooms();
-
-  const hardFallback = setTimeout(finishBootIntoLobby, 3800);
-
-  try {
-    // Etapa 1: Mostra apenas o fundo da tela de login ao abrir o jogo
-    if (loginBackdropEl) {
-      loginBackdropEl.classList.remove('hidden');
-    }
-    if (loadingScreenEl) {
-      loadingScreenEl.classList.remove('visible');
-      loadingScreenEl.classList.add('hidden');
-    }
-    setLoadingProgress(0, 'Iniciando sessão...', 'Login');
-    await waitMs(850);
-
-    // Etapa 2: Exibe o loading por cima do fundo de login e avança até 100%
-    if (loadingScreenEl) {
-      loadingScreenEl.classList.remove('hidden');
-      loadingScreenEl.classList.add('visible');
-    }
-    setLoadingProgress(25, 'Carregando estilos do personagem...', 'Personagem');
-    await waitMs(450);
-
-    setLoadingProgress(62, 'Preparando arenas e regras de rounds...', 'Arenas');
-    await waitMs(480);
-
-    setLoadingProgress(90, 'Conectando chat e salas...', 'Multiplayer');
-    await waitMs(420);
-
-    setLoadingProgress(100, 'Pronto! Abrindo o lobby...', 'Concluído');
-    await waitMs(250);
-  } finally {
-    clearTimeout(hardFallback);
-    finishBootIntoLobby();
   }
 }
 
@@ -3389,7 +3253,9 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-runStartupSequence();
+renderLobbySkins();
+renderCreateRoomOptions();
+renderPublicRooms();
 requestAnimationFrame(loop);
 </script>
 </body>
