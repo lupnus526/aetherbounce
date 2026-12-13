@@ -1127,6 +1127,7 @@ let H = canvas.height = Math.max(240, window.innerHeight || 600);
 /* ================= IMAGEM DE FUNDO DA TELA DE LOGIN ================= */
 const LOGIN_BG_CANDIDATES = [
   './eldash-bg.jpg',
+  'https://raw.githubusercontent.com/lupnus526/aetherbounce/main/eldash-bg.jpg',
   './eldash-bg.png',
   './image_1b0dac.jpg'
 ];
@@ -1154,21 +1155,41 @@ function buildFallbackLoginSvgDataUrl() {
 function loadLoginBackgroundImage() {
   return new Promise(resolve => {
     let idx = 0;
-    const tryNext = () => {
-      if (idx >= LOGIN_BG_CANDIDATES.length) {
+    let settled = false;
+
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+
+    const safetyTimer = setTimeout(() => {
+      if (!loginBgImageEl.getAttribute('src')) {
         loginBgImageEl.src = buildFallbackLoginSvgDataUrl();
-        resolve(false);
+      }
+      finish(false);
+    }, 2200);
+
+    const tryNext = () => {
+      if (settled) return;
+      if (idx >= LOGIN_BG_CANDIDATES.length) {
+        clearTimeout(safetyTimer);
+        loginBgImageEl.src = buildFallbackLoginSvgDataUrl();
+        finish(false);
         return;
       }
       const candidate = LOGIN_BG_CANDIDATES[idx++];
       const probe = new Image();
       probe.onload = () => {
+        if (settled) return;
+        clearTimeout(safetyTimer);
         loginBgImageEl.src = candidate;
-        resolve(true);
+        finish(true);
       };
       probe.onerror = tryNext;
       probe.src = candidate;
     };
+
     tryNext();
   });
 }
@@ -1185,31 +1206,42 @@ let loadingCompleted = false;
 
 function setLoadingProgress(pct, statusText, stepLabel) {
   const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-  loadingBarFillEl.style.width = `${clamped}%`;
-  loadingPercentTextEl.textContent = `${clamped}%`;
-  if (statusText) loadingStatusTextEl.textContent = statusText;
-  if (stepLabel) loadingStepLabelEl.textContent = stepLabel;
+  if (loadingBarFillEl) loadingBarFillEl.style.width = `${clamped}%`;
+  if (loadingPercentTextEl) loadingPercentTextEl.textContent = `${clamped}%`;
+  if (statusText && loadingStatusTextEl) loadingStatusTextEl.textContent = statusText;
+  if (stepLabel && loadingStepLabelEl) loadingStepLabelEl.textContent = stepLabel;
+}
+
+function showLoginAfterLoading() {
+  loadingCompleted = true;
+  if (loadingScreenEl) {
+    loadingScreenEl.classList.add('hidden');
+    loadingScreenEl.style.display = 'none';
+  }
+  if (!isLoggedIn && loginScreenEl) {
+    loginScreenEl.style.display = 'flex';
+  }
 }
 
 async function runStartupLoading() {
-  setLoadingProgress(15, 'Carregando cenário e arte da tela de login...', 'Cenário');
-  await loadLoginBackgroundImage();
+  const hardFallback = setTimeout(showLoginAfterLoading, 3200);
+  try {
+    setLoadingProgress(15, 'Carregando cenário e arte da tela de login...', 'Cenário');
+    await loadLoginBackgroundImage();
 
-  setLoadingProgress(45, 'Preparando física, arenas e efeitos visuais...', 'Motor do jogo');
-  await new Promise(r => setTimeout(r, 240));
+    setLoadingProgress(45, 'Preparando física, arenas e efeitos visuais...', 'Motor do jogo');
+    await new Promise(r => setTimeout(r, 200));
 
-  setLoadingProgress(78, 'Sincronizando avatares, salas e controles mobile...', 'Interface');
-  renderHudAvatars();
-  renderCreateRoomOptions();
-  await new Promise(r => setTimeout(r, 240));
+    setLoadingProgress(78, 'Sincronizando avatares, salas e controles mobile...', 'Interface');
+    renderHudAvatars();
+    renderCreateRoomOptions();
+    await new Promise(r => setTimeout(r, 200));
 
-  setLoadingProgress(100, 'Tudo pronto! Abrindo tela de login...', 'Concluído');
-  await new Promise(r => setTimeout(r, 220));
-
-  loadingCompleted = true;
-  loadingScreenEl.classList.add('hidden');
-  if (!isLoggedIn) {
-    loginScreenEl.style.display = 'flex';
+    setLoadingProgress(100, 'Tudo pronto! Abrindo tela de login...', 'Concluído');
+    await new Promise(r => setTimeout(r, 160));
+  } finally {
+    clearTimeout(hardFallback);
+    showLoginAfterLoading();
   }
 }
 
