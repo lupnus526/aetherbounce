@@ -675,51 +675,15 @@
     cursor: pointer;
   }
 
-  /* Área de Deslize Contínuo na Esquerda (Sem precisar ficar clicando) */
+  /* Botões Anteriores na Esquerda (Troca de botão apenas deslizando o dedo) */
   #touch-left {
     position: fixed;
-    bottom: max(14px, env(safe-area-inset-bottom));
-    left: max(14px, env(safe-area-inset-left));
-    width: 176px;
-    height: 76px;
-    border-radius: 22px;
-    border: 1.5px solid rgba(56, 189, 248, 0.45);
-    background: linear-gradient(160deg, rgba(16, 29, 56, 0.78), rgba(8, 15, 30, 0.88));
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: max(16px, env(safe-area-inset-left));
     display: flex;
-    align-items: center;
-    justify-content: center;
+    gap: 10px;
     z-index: 20;
     touch-action: none;
-    overflow: hidden;
-  }
-  #touch-left.sliding {
-    border-color: #7dd3fc;
-    background: linear-gradient(160deg, rgba(2, 132, 199, 0.36), rgba(10, 22, 46, 0.92));
-  }
-  .slide-pad-hint {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0 14px;
-    color: #93c5fd;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    pointer-events: none;
-  }
-  #slide-thumb {
-    position: absolute;
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7);
-    border: 1.5px solid #e0f2fe;
-    box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
-    transform: translateX(0px);
-    transition: transform 0.05s linear;
-    pointer-events: none;
   }
 
   /* Dash e Pulo na Direita */
@@ -740,7 +704,7 @@
     border: 1.5px solid rgba(56, 189, 248, 0.58);
     background: linear-gradient(160deg, rgba(16, 29, 56, 0.92), rgba(8, 15, 30, 0.95));
     color: #f8fafc;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 800;
     letter-spacing: 0.3px;
     display: flex;
@@ -770,6 +734,7 @@
     background: linear-gradient(155deg, rgba(56, 189, 248, 0.44), rgba(3, 105, 161, 0.92));
     border-color: rgba(186, 230, 253, 0.82);
     color: #ffffff;
+    font-size: 13px;
   }
   #btn-jump span { color: #e0f2fe; }
 
@@ -777,6 +742,7 @@
     background: linear-gradient(155deg, rgba(168, 85, 247, 0.48), rgba(88, 28, 135, 0.92));
     border-color: rgba(233, 213, 255, 0.8);
     color: #ffffff;
+    font-size: 13px;
   }
   #btn-dash span { color: #facc15; }
 
@@ -832,13 +798,13 @@
       width: 58px;
       height: 58px;
       border-radius: 16px;
-      font-size: 12.5px;
+      font-size: 14px;
     }
+    #btn-jump, #btn-dash { font-size: 12.5px; }
     #touch-left {
       bottom: max(14px, env(safe-area-inset-bottom));
       left: max(14px, env(safe-area-inset-left));
-      width: 168px;
-      height: 68px;
+      gap: 10px;
     }
     #touch-right {
       bottom: max(14px, env(safe-area-inset-bottom));
@@ -967,23 +933,20 @@
   <p id="banner-sub">Crie uma sala ou entre em uma sala disponível.</p>
 </div>
 
-<!-- Área de Deslize Contínuo na Esquerda -->
-<div id="touch-left" aria-label="Deslize para mover esquerda ou direita">
-  <div class="slide-pad-hint">
-    <span>◀ DESLIZE</span>
-    <span>DESLIZE ▶</span>
-  </div>
-  <div id="slide-thumb"></div>
+<!-- Botões Anteriores na Esquerda (Troca apenas deslizando o dedo) -->
+<div id="touch-left">
+  <button type="button" class="touch-btn" id="btn-left" aria-label="Mover para a esquerda">◀</button>
+  <button type="button" class="touch-btn" id="btn-right" aria-label="Mover para a direita">▶</button>
 </div>
 
 <!-- Dash e Pulo na Direita -->
 <div id="touch-right">
-  <button class="touch-btn special-ready" id="btn-dash">
+  <button type="button" class="touch-btn special-ready" id="btn-dash">
     <div class="spinner-ring"></div>
     DASH
     <span class="cooldown-label" id="dash-cooldown-label">2X DASH</span>
   </button>
-  <button class="touch-btn special-ready" id="btn-jump">
+  <button type="button" class="touch-btn special-ready" id="btn-jump">
     <div class="spinner-ring"></div>
     PULO
     <span class="cooldown-label" id="jump-cooldown-label">2X PULO</span>
@@ -1011,7 +974,7 @@
   <div class="modal-panel">
     <div class="modal-title">
       <span>Estilo Básico (Rato)</span>
-      <button class="ui-btn" id="btn-close-skins">X</button>
+      <button type="button" class="ui-btn" id="btn-close-skins">X</button>
     </div>
     <p class="modal-sub">Mesma física e mesmo impulso. Estilo básico de rato com orelhas.</p>
     <div id="skin-list"></div>
@@ -2454,9 +2417,8 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     const accel = fighter.onGround ? PHYSICS.moveAccel : PHYSICS.airAccel;
     if (Math.abs(effectiveMove) > 0.04) {
       fighter.vx += effectiveMove * accel * dt;
-      const maxAllowedSpeed = spdCap * Math.min(1, Math.max(0.35, Math.abs(effectiveMove)));
-      if (Math.abs(fighter.vx) > maxAllowedSpeed && fighter.staggerTimer <= 0) {
-        fighter.vx = Math.sign(fighter.vx) * maxAllowedSpeed;
+      if (Math.abs(fighter.vx) > spdCap && fighter.staggerTimer <= 0) {
+        fighter.vx = Math.sign(fighter.vx) * spdCap;
       }
     } else {
       const decel = (fighter.staggerTimer > 0 ? PHYSICS.friction * 0.42 : PHYSICS.friction) * dt;
@@ -2564,75 +2526,79 @@ function checkAirHeadBounce() {
   }
 }
 
-/* ================= CONTROLES (DESLIZE CONTÍNUO NO MOBILE + TECLADO) ================= */
+/* ================= CONTROLES (BOTÕES ANTERIORES + TROCA DESLIZANDO SEM TIRAR O DEDO) ================= */
 const keys = {};
-const slideState = {
-  active: false,
-  pointerId: null,
-  startX: 0,
-  axis: 0
-};
+const btnLeftEl = document.getElementById('btn-left');
+const btnRightEl = document.getElementById('btn-right');
+const activeSlidePointers = new Map();
 
-const touchLeftPadEl = document.getElementById('touch-left');
-const slideThumbEl = document.getElementById('slide-thumb');
+function syncSlideButtonsVisual() {
+  let leftPressed = false;
+  let rightPressed = false;
+  for (const dir of activeSlidePointers.values()) {
+    if (dir === -1) leftPressed = true;
+    else if (dir === 1) rightPressed = true;
+  }
+  btnLeftEl.classList.toggle('pressed', leftPressed);
+  btnRightEl.classList.toggle('pressed', rightPressed);
+}
 
-function updateSlideAxisFromClientX(clientX) {
-  const maxTravel = Math.max(36, (touchLeftPadEl.clientWidth || 176) * 0.34);
-  const deltaX = clientX - slideState.startX;
-  const deadZone = 8;
-
-  if (Math.abs(deltaX) <= deadZone) {
-    slideState.axis = 0;
-    slideThumbEl.style.transform = 'translateX(0px)';
-    return;
+function getButtonDirAtPoint(clientX, clientY) {
+  const hit = document.elementFromPoint(clientX, clientY);
+  if (hit) {
+    if (hit === btnLeftEl || btnLeftEl.contains(hit)) return -1;
+    if (hit === btnRightEl || btnRightEl.contains(hit)) return 1;
   }
 
-  const clampedPx = Math.max(-maxTravel, Math.min(maxTravel, deltaX));
-  const rawNorm = (Math.abs(deltaX) - deadZone) / Math.max(1, maxTravel - deadZone);
-  const strength = Math.max(0.55, Math.min(1, rawNorm));
-  slideState.axis = Math.sign(deltaX) * strength;
-  slideThumbEl.style.transform = `translateX(${clampedPx.toFixed(1)}px)`;
+  const lRect = btnLeftEl.getBoundingClientRect();
+  const rRect = btnRightEl.getBoundingClientRect();
+  const padY = 24;
+
+  if (clientY >= lRect.top - padY && clientY <= lRect.bottom + padY) {
+    if (clientX >= lRect.left - 18 && clientX <= lRect.right + 6) return -1;
+    if (clientX > lRect.right + 6 && clientX <= rRect.right + 18) return 1;
+  }
+
+  return 0;
 }
 
-function resetSlidePad() {
-  slideState.active = false;
-  slideState.pointerId = null;
-  slideState.axis = 0;
-  touchLeftPadEl.classList.remove('sliding');
-  slideThumbEl.style.transform = 'translateX(0px)';
-}
-
-touchLeftPadEl.addEventListener('pointerdown', e => {
+function handleSlidePointerDown(e, fallbackDir) {
   if (!isLoggedIn) return;
   markUserInteraction();
   e.preventDefault();
   try {
-    touchLeftPadEl.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
   } catch {}
-  slideState.active = true;
-  slideState.pointerId = e.pointerId;
-  slideState.startX = e.clientX;
-  touchLeftPadEl.classList.add('sliding');
-  updateSlideAxisFromClientX(e.clientX);
-});
+  const dir = getButtonDirAtPoint(e.clientX, e.clientY) || fallbackDir;
+  activeSlidePointers.set(e.pointerId, dir);
+  syncSlideButtonsVisual();
+}
 
-touchLeftPadEl.addEventListener('pointermove', e => {
-  if (!slideState.active || e.pointerId !== slideState.pointerId) return;
+function handleSlidePointerMove(e) {
+  if (!activeSlidePointers.has(e.pointerId)) return;
   e.preventDefault();
-  updateSlideAxisFromClientX(e.clientX);
-});
+  const dir = getButtonDirAtPoint(e.clientX, e.clientY);
+  activeSlidePointers.set(e.pointerId, dir);
+  syncSlideButtonsVisual();
+}
 
-const endSlideHandler = e => {
-  if (!slideState.active) return;
-  if (e && e.pointerId !== undefined && e.pointerId !== slideState.pointerId) return;
-  e && e.preventDefault && e.preventDefault();
-  resetSlidePad();
-};
+function handleSlidePointerUp(e) {
+  if (!activeSlidePointers.has(e.pointerId)) return;
+  e.preventDefault();
+  activeSlidePointers.delete(e.pointerId);
+  syncSlideButtonsVisual();
+}
 
-touchLeftPadEl.addEventListener('pointerup', endSlideHandler);
-touchLeftPadEl.addEventListener('pointercancel', endSlideHandler);
-window.addEventListener('pointerup', endSlideHandler);
-window.addEventListener('pointercancel', endSlideHandler);
+btnLeftEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, -1));
+btnRightEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, 1));
+btnLeftEl.addEventListener('pointermove', handleSlidePointerMove);
+btnRightEl.addEventListener('pointermove', handleSlidePointerMove);
+btnLeftEl.addEventListener('pointerup', handleSlidePointerUp);
+btnRightEl.addEventListener('pointerup', handleSlidePointerUp);
+btnLeftEl.addEventListener('pointercancel', handleSlidePointerUp);
+btnRightEl.addEventListener('pointercancel', handleSlidePointerUp);
+window.addEventListener('pointerup', handleSlidePointerUp);
+window.addEventListener('pointercancel', handleSlidePointerUp);
 
 window.addEventListener('keydown', e => {
   if (!isLoggedIn || document.activeElement === chatInputEl || document.activeElement === roomSearchInputEl) return;
@@ -2685,8 +2651,14 @@ function bindPulse(id, fn) {
 
 bindPulse('btn-jump', requestJump);
 bindPulse('btn-dash', () => {
-  const slideDir = Math.abs(slideState.axis) > 0.08 ? Math.sign(slideState.axis) : 0;
-  const dx = slideDir || player.facing;
+  let touchDir = 0;
+  for (const dir of activeSlidePointers.values()) {
+    if (dir === -1 || dir === 1) {
+      touchDir = dir;
+      break;
+    }
+  }
+  const dx = touchDir || player.facing;
   triggerDash(player, dx, -0.45, true);
 });
 
@@ -2841,8 +2813,11 @@ function update(dt, now) {
   if (document.activeElement !== chatInputEl && document.activeElement !== roomSearchInputEl) {
     if (keys['a'] || keys['arrowleft']) moveInput -= 1;
     if (keys['d'] || keys['arrowright']) moveInput += 1;
-    if (moveInput === 0 && slideState.active && Math.abs(slideState.axis) > 0.04) {
-      moveInput = slideState.axis;
+    for (const dir of activeSlidePointers.values()) {
+      if (dir === -1 || dir === 1) {
+        moveInput = dir;
+        break;
+      }
     }
   }
 
