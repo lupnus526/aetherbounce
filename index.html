@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>AetherBounce - Login, Quarto, Salas & Batalha</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060a14;
+    color: #f1f5f9;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Scrollbar discreta */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
+
+  /* Tela de Login */
+  #login-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 25%, #0f2445 0%, #060a14 72%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 90;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 390px;
+    background: rgba(9, 16, 32, 0.94);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 18px;
+    padding: 22px 20px;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(12px);
+  }
+  .login-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .login-title { font-size: 20px; font-weight: 800; color: #f8fafc; margin-bottom: 4px; }
+  .login-sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
+  .login-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #cbd5e1;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+  }
+  #login-name-input {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #f8fafc;
+    font-size: 13.5px;
+    font-weight: 600;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    margin-bottom: 14px;
+  }
+  #login-name-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+  .login-skins {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+  .login-skin-btn {
+    background: #111b31;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .login-skin-btn.selected {
+    border-color: #38bdf8;
+    background: rgba(2, 132, 199, 0.24);
+    color: #fff;
+  }
+  .color-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+  #btn-enter-game {
+    width: 100%;
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #061021;
+    border: none;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* HUD Superior Esquerdo */
+  #hud-top-left {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 15;
+  }
+  .duel-card {
+    background: rgba(9, 16, 32, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    border-radius: 14px;
+    padding: 9px 12px;
+    backdrop-filter: blur(10px);
+    min-width: 225px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+  .duel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    gap: 6px;
+  }
+  .player-name {
+    font-weight: 800;
+    font-size: 13px;
+    color: #38bdf8;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rival-name { font-weight: 800; font-size: 13px; color: #f472b6; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mode-badge {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+    font-weight: 800;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .mode-badge.lobby {
+    background: rgba(52, 211, 153, 0.16);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+  }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: #cbd5e1;
+    margin-bottom: 3px;
+  }
+  .bar-bg {
+    width: 100%;
+    height: 6px;
+    background: rgba(30, 41, 59, 0.95);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.08s linear; }
+  #dash-fill { background: linear-gradient(90deg, #0284c7, #38bdf8); width: 100%; }
+  .sub-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: #94a3b8;
+    font-weight: 600;
+    gap: 6px;
+  }
+  .sub-meta b { color: #f8fafc; }
+
+  /* HUD Superior Direito & Botões Arrumados */
+  #hud-top-right {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+    z-index: 15;
+  }
+  .rival-box {
+    background: rgba(9, 16, 32, 0.88);
+    border: 1px solid rgba(244, 114, 182, 0.36);
+    border-radius: 14px;
+    padding: 8px 12px;
+    backdrop-filter: blur(10px);
+    min-width: 185px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .hud-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .ui-btn {
+    background: rgba(13, 23, 45, 0.92);
+    color: #f1f5f9;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .ui-btn:hover {
+    border-color: #38bdf8;
+    background: rgba(19, 34, 66, 0.96);
+  }
+  .ui-btn:active { transform: scale(0.95); }
+  .ui-btn.primary {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    border-color: #bae6fd;
+    color: #061021;
+    font-weight: 800;
+  }
+  .ui-btn.primary:hover { filter: brightness(1.06); }
+
+  /* Menu Moderno de Salas no Quarto */
+  #lobby-room-menu {
+    position: fixed;
+    top: 126px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 24px));
+    background: rgba(9, 16, 33, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 16px;
+    padding: 13px 14px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+    z-index: 22;
+    display: none;
+  }
+  .lobby-menu-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .lobby-tabs {
+    display: flex;
+    gap: 4px;
+    background: rgba(15, 23, 42, 0.95);
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+  }
+  .lobby-tab {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .lobby-tab.active { background: #38bdf8; color: #061021; }
+  .field-group { margin-bottom: 10px; }
+  .field-label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #cbd5e1;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .map-option {
+    background: #111b31;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 9px;
+    padding: 7px 9px;
+    text-align: left;
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .map-option.selected {
+    background: rgba(2, 132, 199, 0.25);
+    border-color: #38bdf8;
+    color: #7dd3fc;
+  }
+  .rounds-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .round-chip {
+    min-width: 34px;
+    height: 30px;
+    border-radius: 8px;
+    background: #111b31;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .round-chip.selected {
+    background: #38bdf8;
+    border-color: #bae6fd;
+    color: #061021;
+  }
+  .search-bar-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  #room-search-input {
+    flex: 1;
+    background: #0f172a;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 9px;
+    padding: 6px 10px;
+    color: #f8fafc;
+    font-size: 11.5px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .rooms-list {
+    max-height: 155px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .room-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #111c33;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .room-item-title { font-size: 12px; font-weight: 800; color: #f8fafc; }
+  .room-item-meta { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+  .join-room-btn {
+    background: linear-gradient(135deg, #10b981, #34d399);
+    color: #052e16;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Banner */
+  #duel-banner {
+    position: fixed;
+    top: 24%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.95);
+    background: rgba(9, 14, 28, 0.95);
+    border: 2px solid #38bdf8;
+    border-radius: 16px;
+    padding: 14px 24px;
+    text-align: center;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 30;
+  }
+  #duel-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #duel-banner h2 { font-size: 18px; color: #fde047; margin-bottom: 4px; }
+  #duel-banner p { font-size: 12px; color: #cbd5e1; }
+
+  /* Modal Cosmético */
+  #cosmetic-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    padding: 14px;
+  }
+  .modal-panel {
+    background: #0b1222;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 16px;
+    padding: 16px;
+    width: 100%;
+    max-width: 370px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+  }
+  .modal-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #38bdf8;
+  }
+  .modal-sub { font-size: 11.5px; color: #94a3b8; margin-bottom: 12px; }
+  .skin-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #131d33;
+    padding: 9px 12px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .equip-btn {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #fff;
+    border: none;
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .equip-btn.active { background: #1e293b; color: #4ade80; border: 1px solid #4ade80; }
+
+  /* Chat em Baixo - Visual Arrumado */
+  #chat-dock {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(500px, calc(100% - 20px));
+    background: rgba(8, 15, 30, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 14px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    z-index: 25;
+    overflow: hidden;
+  }
+  #chat-messages {
+    max-height: 78px;
+    overflow-y: auto;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .chat-line {
+    color: #e2e8f0;
+    word-break: break-word;
+    background: rgba(15, 23, 42, 0.45);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .chat-line .tag-sys { color: #38bdf8; font-weight: 800; }
+  .chat-line .tag-you { color: #6ee7b7; font-weight: 800; }
+  .chat-line .tag-rival { color: #f472b6; font-weight: 800; }
+  #chat-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px 5px 10px;
+    border-top: 1px solid rgba(56, 189, 248, 0.18);
+    background: rgba(12, 20, 38, 0.95);
+  }
+  #chat-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    padding: 5px 4px;
+    font-size: 12px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  #chat-input::placeholder { color: #64748b; }
+  #chat-send {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #061021;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 13px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.1s ease;
+  }
+  #chat-send:hover { filter: brightness(1.06); }
+  #chat-send:active { transform: scale(0.95); }
+
+  /* Controles Touch Modernos (Esquerda, Direita, Pulo e Dash) */
+  #touch-left {
+    position: fixed;
+    bottom: 132px;
+    left: 14px;
+    display: flex;
+    gap: 10px;
+    z-index: 20;
+    touch-action: none;
+  }
+  #touch-right {
+    position: fixed;
+    bottom: 132px;
+    right: 14px;
+    display: flex;
+    gap: 10px;
+    z-index: 20;
+    touch-action: none;
+  }
+  .touch-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(56, 189, 248, 0.52);
+    background: linear-gradient(160deg, rgba(16, 29, 56, 0.92), rgba(8, 15, 30, 0.94));
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    backdrop-filter: blur(8px);
+    box-shadow:
+      0 8px 20px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  }
+  .touch-btn span {
+    font-size: 7.5px;
+    color: #93c5fd;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+  }
+  .touch-btn:hover {
+    border-color: #7dd3fc;
+    box-shadow:
+      0 10px 24px rgba(2, 132, 199, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .touch-btn:active, .touch-btn.pressed {
+    transform: scale(0.92);
+    border-color: #bae6fd;
+    background: linear-gradient(160deg, rgba(2, 132, 199, 0.55), rgba(12, 25, 52, 0.96));
+    box-shadow:
+      0 4px 12px rgba(56, 189, 248, 0.35),
+      inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+  #btn-jump {
+    background: linear-gradient(155deg, rgba(56, 189, 248, 0.35), rgba(3, 105, 161, 0.88));
+    border-color: rgba(186, 230, 253, 0.75);
+    color: #ffffff;
+    box-shadow:
+      0 8px 22px rgba(2, 132, 199, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  }
+  #btn-jump span { color: #e0f2fe; }
+  #btn-dash {
+    background: linear-gradient(155deg, rgba(168, 85, 247, 0.38), rgba(88, 28, 135, 0.88));
+    border-color: rgba(233, 213, 255, 0.72);
+    color: #ffffff;
+    box-shadow:
+      0 8px 22px rgba(147, 51, 234, 0.38),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  #btn-dash span { color: #f3e8ff; }
+
+  @media (max-width: 720px) {
+    .duel-card { min-width: 162px; padding: 6px 9px; }
+    .rival-box { min-width: 142px; padding: 6px 9px; }
+    #chat-messages { max-height: 66px; font-size: 11px; }
+    #lobby-room-menu { top: 132px; }
+    .touch-btn { width: 50px; height: 50px; border-radius: 14px; font-size: 11px; }
+    #touch-left, #touch-right { bottom: 126px; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Tela de Login -->
+<div id="login-screen">
+  <form class="login-card" id="login-form">
+    <span class="login-badge">AetherBounce • Acesso ao Quarto</span>
+    <h1 class="login-title">Entre na sua Conta</h1>
+    <p class="login-sub">Escolha o nome do seu personagem para entrar no quarto e disputar salas.</p>
+
+    <label class="login-label" for="login-name-input">Nome do Personagem</label>
+    <input id="login-name-input" type="text" maxlength="16" placeholder="Ex: zSX, Vencedor, Kael..." required />
+
+    <label class="login-label">Estilo Inicial</label>
+    <div class="login-skins" id="login-skin-grid"></div>
+
+    <button id="btn-enter-game" type="submit">Entrar no Quarto</button>
+  </form>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD Esquerdo -->
+<div id="hud-top-left">
+  <div class="duel-card">
+    <div class="duel-header">
+      <span class="player-name" id="ui-player-name">Jogador</span>
+      <span class="mode-badge lobby" id="ui-mode-badge">Quarto / Lobby</span>
+    </div>
+    <div class="bar-label">
+      <span>Dash Aéreo</span>
+      <span id="ui-dash-txt">Pronto</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="dash-fill"></div></div>
+    <div class="sub-meta">
+      <span>Sala: <b id="ui-room-cfg">Floresta • 4R</b></span>
+      <span>Quiques: <b id="ui-bounces">0</b></span>
+    </div>
+  </div>
+</div>
+
+<!-- HUD Direito -->
+<div id="hud-top-right">
+  <div class="rival-box">
+    <div class="duel-header">
+      <span class="rival-name" id="ui-rival-name">Aguardando</span>
+      <span style="font-size:10px;color:#94a3b8;font-weight:700;">RIVAL</span>
+    </div>
+    <div class="sub-meta" style="margin-top:3px;">
+      <span>Placar: <b id="ui-score">0 - 0</b></span>
+      <span>Lutas: <b id="ui-match-wins">0</b></span>
+    </div>
+  </div>
+  <div class="hud-btn-group" id="hud-buttons"></div>
+</div>
+
+<!-- Menu Moderno de Salas no Quarto -->
+<div id="lobby-room-menu">
+  <div class="lobby-menu-top">
+    <div class="lobby-tabs">
+      <button type="button" class="lobby-tab active" id="tab-create-room">Criar Sala</button>
+      <button type="button" class="lobby-tab" id="tab-find-room">Procurar Sala</button>
+    </div>
+    <button type="button" class="ui-btn" id="btn-toggle-lobby-menu">Ocultar</button>
+  </div>
+
+  <div id="panel-create-room">
+    <div class="field-group">
+      <label class="field-label">Mapa da Arena (6 Layouts com Pisos)</label>
+      <div class="map-grid" id="room-map-list"></div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Quantidade de Rounds (1 a 8)</label>
+      <div class="rounds-row" id="room-rounds-list"></div>
+    </div>
+    <button type="button" class="ui-btn primary" style="width:100%;padding:8px 12px;font-size:12px;" id="btn-start-room-fight">
+      Criar Sala no Servidor
+    </button>
+  </div>
+
+  <div id="panel-find-room" style="display:none;">
+    <div class="search-bar-row">
+      <input id="room-search-input" type="text" maxlength="24" placeholder="Buscar por nome da sala, jogador ou mapa..." />
+      <button type="button" class="ui-btn" id="btn-refresh-rooms">Atualizar</button>
+    </div>
+    <div class="rooms-list" id="public-rooms-list"></div>
+  </div>
+</div>
+
+<div id="duel-banner">
+  <h2 id="banner-title">Bem-vindo ao Quarto!</h2>
+  <p id="banner-sub">Crie uma sala ou entre em uma sala disponível.</p>
+</div>
+
+<!-- Controles Touch Mobile -->
+<div id="touch-left">
+  <button class="touch-btn" id="btn-left">◀<span>ESQ</span></button>
+  <button class="touch-btn" id="btn-right">▶<span>DIR</span></button>
+</div>
+<div id="touch-right">
+  <button class="touch-btn" id="btn-dash">DASH<span>IMPULSO</span></button>
+  <button class="touch-btn" id="btn-jump">PULO<span>WJ</span></button>
+</div>
+
+<!-- Chat em Baixo -->
+<div id="chat-dock">
+  <div id="chat-messages"></div>
+  <form id="chat-form">
+    <input id="chat-input" type="text" maxlength="140" placeholder="Digite uma mensagem ou /limpar..." autocomplete="off" />
+    <button id="chat-send" type="submit">Enviar</button>
+  </form>
+</div>
+
+<!-- Modal Cosmético (Apenas no Quarto) -->
+<div id="cosmetic-modal">
+  <div class="modal-panel">
+    <div class="modal-title">
+      <span>Estilo Visual (Sem Vantagem)</span>
+      <button class="ui-btn" id="btn-close-skins">X</button>
+    </div>
+    <p class="modal-sub">100% habilidade no ar. Mesma física e mesmo impulso.</p>
+    <div id="skin-list"></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = canvas.width = Math.max(320, window.innerWidth || 800);
+let H = canvas.height = Math.max(240, window.innerHeight || 600);
+window.addEventListener('resize', () => {
+  W = canvas.width = Math.max(320, window.innerWidth || 800);
+  H = canvas.height = Math.max(240, window.innerHeight || 600);
+});
+
+/* ================= ÁUDIO PROCEDURAL ================= */
+let soundEnabled = true;
+let userInteracted = false;
+let audioCtx = null;
+
+function markUserInteraction() {
+  userInteracted = true;
+  if (soundEnabled && !audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+}
+window.addEventListener('pointerdown', markUserInteraction, { passive: true });
+window.addEventListener('keydown', markUserInteraction, { passive: true });
+
+function playTone(freq, type, duration, vol = 0.07, slide = 0) {
+  if (!soundEnabled || !userInteracted || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+/* ================= PERFIL DE LOGIN ================= */
+const SKINS = [
+  { id: 'cyan', name: 'Aether Ciano', body: '#38bdf8', ear: '#bae6fd' },
+  { id: 'sakura', name: 'Ninja Sakura', body: '#f472b6', ear: '#fbcfe8' },
+  { id: 'emerald', name: 'Sombra Esmeralda', body: '#34d399', ear: '#a7f3d0' },
+  { id: 'gold', name: 'Relâmpago Solar', body: '#fbbf24', ear: '#fef08a' }
+];
+let currentSkin = SKINS[0];
+let playerDisplayName = 'Jogador';
+let isLoggedIn = false;
+
+const loginScreenEl = document.getElementById('login-screen');
+const loginFormEl = document.getElementById('login-form');
+const loginNameInputEl = document.getElementById('login-name-input');
+const loginSkinGridEl = document.getElementById('login-skin-grid');
+
+function getSkinById(id) {
+  return SKINS.find(s => s.id === id) || SKINS[0];
+}
+
+function renderLoginSkins() {
+  loginSkinGridEl.innerHTML = SKINS.map(s => `
+    <button type="button" class="login-skin-btn ${s.id === currentSkin.id ? 'selected' : ''}" onclick="pickLoginSkin('${s.id}')">
+      <span class="color-dot" style="background:${s.body}"></span>
+      <span>${s.name}</span>
+    </button>
+  `).join('');
+}
+
+window.pickLoginSkin = function(id) {
+  currentSkin = getSkinById(id);
+  renderLoginSkins();
+};
+
+renderLoginSkins();
+
+loginFormEl.addEventListener('submit', e => {
+  e.preventDefault();
+  markUserInteraction();
+  const cleanName = loginNameInputEl.value.trim().slice(0, 16) || 'Jogador';
+  playerDisplayName = cleanName;
+  isLoggedIn = true;
+  loginScreenEl.style.display = 'none';
+  connectSocket();
+  sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
+  enterLobbyRoom(true);
+  pushChat('Sistema', `${playerDisplayName} entrou no Quarto.`, 'sys');
+});
+
+/* ================= WEBSOCKET DINÂMICO (LAN / LOCAL) ================= */
+function getServerWsUrl() {
+  const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const host = window.location.hostname || 'localhost';
+  return `${wsProto}//${host}:3000`;
+}
+
+const WS_URL = getServerWsUrl();
+let ws = null;
+let mySocketId = null;
+let isRoomHost = true;
+let serverRooms = [];
+let remotePeers = [];
+let lastStateSentAt = 0;
+
+function connectSocket() {
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  try {
+    ws = new WebSocket(WS_URL);
+  } catch (e) {
+    pushChat('Sistema', `Não foi possível iniciar o WebSocket (${WS_URL}).`, 'sys');
+    return;
+  }
+
+  ws.addEventListener('open', () => {
+    pushChat('Sistema', `Conectado ao servidor (${WS_URL}).`, 'sys');
+    if (isLoggedIn) {
+      sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
+    }
+  });
+
+  ws.addEventListener('message', (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+
+    if (data.type === 'welcome') {
+      mySocketId = data.id;
+      if (Array.isArray(data.rooms)) {
+        serverRooms = data.rooms;
+        renderPublicRooms();
+      }
+    }
+
+    if (data.type === 'rooms' && Array.isArray(data.rooms)) {
+      serverRooms = data.rooms;
+      renderPublicRooms();
+    }
+
+    if (data.type === 'peers' && Array.isArray(data.peers)) {
+      remotePeers = data.peers;
+      syncRivalFromPeers();
+    }
+
+    if (data.type === 'matchStart' && data.room) {
+      applyServerRoomMatch(data.room);
+    }
+
+    if (data.type === 'chat') {
+      const isMe = data.sender === playerDisplayName;
+      pushChat(data.sender || 'Jogador', data.text || '', isMe ? 'you' : 'rival');
+    }
+  });
+
+  ws.addEventListener('close', () => {
+    remotePeers = [];
+    pushChat('Sistema', `Desconectado de ${WS_URL} — verifique se o servidor está online e ativo na pasta server (npm start).`, 'sys');
+  });
+}
+
+function sendSocket(payload) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(payload));
+    return true;
+  }
+  return false;
+}
+
+function syncRivalFromPeers() {
+  if (gameMode === 'match' && remotePeers.length > 0) {
+    const peer = remotePeers[0];
+    const sk = getSkinById(peer.skinId);
+    rival.name = peer.name || 'Oponente';
+    rival.body = sk.body;
+    rival.ear = sk.ear;
+  } else if (gameMode === 'match') {
+    rival.name = 'Aguardando...';
+  }
+  updateHUD();
+}
+
+/* ================= CHAT EM BAIXO ================= */
+const chatMessagesEl = document.getElementById('chat-messages');
+const chatFormEl = document.getElementById('chat-form');
+const chatInputEl = document.getElementById('chat-input');
+
+function pushChat(sender, text, role = 'sys') {
+  const line = document.createElement('div');
+  line.className = 'chat-line';
+  const tagClass = role === 'you' ? 'tag-you' : (role === 'rival' ? 'tag-rival' : 'tag-sys');
+  line.innerHTML = `<span class="${tagClass}">[${escapeHtml(sender)}]</span> ${escapeHtml(text)}`;
+  chatMessagesEl.appendChild(line);
+  while (chatMessagesEl.children.length > 40) {
+    chatMessagesEl.removeChild(chatMessagesEl.firstChild);
+  }
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+chatFormEl.addEventListener('submit', e => {
+  e.preventDefault();
+  markUserInteraction();
+  const raw = chatInputEl.value.trim();
+  if (!raw) return;
+  chatInputEl.value = '';
+
+  if (raw.toLowerCase() === '/limpar') {
+    chatMessagesEl.innerHTML = '';
+    pushChat('Sistema', 'Chat limpo.', 'sys');
+    return;
+  }
+
+  const sent = sendSocket({ type: 'chat', text: raw });
+  if (!sent) {
+    pushChat('Sistema', 'Verifique se o servidor está online e ativo na pasta server (npm start).', 'sys');
+  }
+});
+
+/* ================= FÍSICA IGUALITÁRIA ================= */
+const PHYSICS = {
+  gravity: 1540,
+  moveAccel: 2650,
+  airAccel: 1950,
+  friction: 2200,
+  maxRunSpeed: 350,
+  jumpForce: 645,
+  headBounceVy: 700,
+  headBumpDownVy: 220,
+  wallSlideMaxSpeed: 150,
+  minFallForWj: 55,
+  wjChargeWindow: 0.25,
+  wjJumpVy: 620,
+  wjPushVx: 245,
+  dashSpeed: 710,
+  dashDuration: 0.15,
+  dashCooldown: 1.1,
+  coyoteTime: 0.12,
+  jumpBuffer: 0.12
+};
+
+/* ================= QUARTO + 6 MAPAS COM PISOS SEPARADOS ================= */
+const LOBBY_ROOM = {
+  name: 'Quarto do Ninja',
+  width: 1040,
+  height: 600,
+  floorY: 485,
+  portalX: 760,
+  roomMenuX: 310,
+  platforms: [
+    { x: 0, y: 0, w: 32, h: 600, type: 'wall' },
+    { x: 1008, y: 0, w: 32, h: 600, type: 'wall' },
+    { x: 0, y: 0, w: 1040, h: 32, type: 'wall' },
+    { x: 32, y: 485, w: 976, h: 115, type: 'roomFloor' }
+  ]
+};
+
+const ARENAS = [
+  {
+    name: 'Floresta 1v1',
+    theme: 'forest',
+    width: 1120,
+    height: 620,
+    startFloorY: 505,
+    abyssY: 585,
+    pSpawnX: 310,
+    rSpawnX: 810,
+    startFloor: { x: 240, y: 505, w: 640, h: 18 },
+    upperFloors: [
+      { x: 155, y: 365, w: 190, h: 14, color: '#38bdf8' },
+      { x: 465, y: 265, w: 190, h: 14, color: '#2dd4bf' },
+      { x: 775, y: 365, w: 190, h: 14, color: '#38bdf8' }
+    ],
+    trees: [
+      { x: 140, baseY: 595, h: 255, trunkW: 22, canopyR: 68, hue: '#0f2942', glow: '#38bdf8' },
+      { x: 560, baseY: 595, h: 295, trunkW: 26, canopyR: 78, hue: '#0b1f34', glow: '#38bdf8' },
+      { x: 980, baseY: 595, h: 265, trunkW: 22, canopyR: 68, hue: '#0f2942', glow: '#38bdf8' }
+    ]
+  },
+  {
+    name: 'Santuário Sakura',
+    theme: 'sakura',
+    width: 1160,
+    height: 630,
+    startFloorY: 510,
+    abyssY: 590,
+    pSpawnX: 320,
+    rSpawnX: 840,
+    startFloor: { x: 250, y: 510, w: 660, h: 18 },
+    upperFloors: [
+      { x: 140, y: 345, w: 185, h: 14, color: '#f472b6' },
+      { x: 485, y: 245, w: 190, h: 14, color: '#f9a8d4' },
+      { x: 835, y: 345, w: 185, h: 14, color: '#f472b6' }
+    ],
+    toriis: [
+      { x: 580, y: 290, w: 190, h: 220, color: '#f472b6' },
+      { x: 230, y: 365, w: 120, h: 145, color: '#38bdf8' },
+      { x: 930, y: 365, w: 120, h: 145, color: '#38bdf8' }
+    ],
+    petals: Array.from({ length: 24 }, (_, i) => ({
+      x: (i * 53) % 1160,
+      y: (i * 37) % 560,
+      r: 2.5 + (i % 3),
+      speedY: 18 + (i % 4) * 7,
+      drift: (i % 2 === 0 ? 1 : -1) * (10 + (i % 3) * 6)
+    }))
+  },
+  {
+    name: 'Cogumelos Noturnos',
+    theme: 'mushrooms',
+    width: 1140,
+    height: 620,
+    startFloorY: 505,
+    abyssY: 585,
+    pSpawnX: 315,
+    rSpawnX: 825,
+    startFloor: { x: 245, y: 505, w: 650, h: 18 },
+    upperFloors: [
+      { x: 150, y: 380, w: 165, h: 14, color: '#22d3ee' },
+      { x: 375, y: 285, w: 165, h: 14, color: '#818cf8' },
+      { x: 600, y: 285, w: 165, h: 14, color: '#2dd4bf' },
+      { x: 825, y: 380, w: 165, h: 14, color: '#38bdf8' }
+    ],
+    mushrooms: [
+      { x: 165, baseY: 595, stemH: 130, capRx: 56, capRy: 28, color: '#22d3ee' },
+      { x: 570, baseY: 595, stemH: 165, capRx: 72, capRy: 34, color: '#818cf8' },
+      { x: 975, baseY: 595, stemH: 140, capRx: 60, capRy: 28, color: '#38bdf8' }
+    ]
+  },
+  {
+    name: 'Dojo do Abismo',
+    theme: 'dojo',
+    width: 1180,
+    height: 640,
+    startFloorY: 515,
+    abyssY: 595,
+    pSpawnX: 325,
+    rSpawnX: 855,
+    startFloor: { x: 255, y: 515, w: 670, h: 18 },
+    upperFloors: [
+      { x: 165, y: 390, w: 180, h: 14, color: '#fbbf24' },
+      { x: 500, y: 310, w: 180, h: 14, color: '#38bdf8' },
+      { x: 835, y: 230, w: 180, h: 14, color: '#f472b6' }
+    ],
+    lanterns: [
+      { x: 220, y: 160, color: '#38bdf8' },
+      { x: 420, y: 130, color: '#f472b6' },
+      { x: 590, y: 110, color: '#fbbf24' },
+      { x: 760, y: 130, color: '#f472b6' },
+      { x: 960, y: 160, color: '#38bdf8' }
+    ]
+  },
+  {
+    name: 'Penhasco Estrelado',
+    theme: 'starcliff',
+    width: 1160,
+    height: 630,
+    startFloorY: 508,
+    abyssY: 588,
+    pSpawnX: 320,
+    rSpawnX: 840,
+    startFloor: { x: 250, y: 508, w: 660, h: 18 },
+    upperFloors: [
+      { x: 180, y: 330, w: 175, h: 14, color: '#7dd3fc' },
+      { x: 490, y: 220, w: 180, h: 14, color: '#fde047' },
+      { x: 805, y: 330, w: 175, h: 14, color: '#7dd3fc' }
+    ],
+    stars: Array.from({ length: 42 }, (_, i) => ({
+      x: (i * 71 + 40) % 1100,
+      y: (i * 43 + 50) % 410,
+      r: 1.2 + (i % 3) * 0.8,
+      phase: i * 0.7
+    })),
+    pillars: [
+      { x: 130, y: 270, w: 36, h: 318 },
+      { x: 990, y: 240, w: 42, h: 348 }
+    ]
+  },
+  {
+    name: 'Cânion de Cristais',
+    theme: 'crystals',
+    width: 1160,
+    height: 630,
+    startFloorY: 510,
+    abyssY: 590,
+    pSpawnX: 320,
+    rSpawnX: 840,
+    startFloor: { x: 250, y: 510, w: 660, h: 18 },
+    upperFloors: [
+      { x: 155, y: 375, w: 175, h: 14, color: '#38bdf8' },
+      { x: 830, y: 375, w: 175, h: 14, color: '#c084fc' },
+      { x: 320, y: 255, w: 180, h: 14, color: '#60a5fa' },
+      { x: 660, y: 255, w: 180, h: 14, color: '#a855f7' }
+    ],
+    crystals: [
+      { x: 165, baseY: 595, h: 135, w: 34, color: '#38bdf8' },
+      { x: 580, baseY: 595, h: 170, w: 42, color: '#a855f7' },
+      { x: 995, baseY: 595, h: 145, w: 36, color: '#c084fc' }
+    ]
+  }
+];
+
+function buildArenaPlatforms(a) {
+  const list = [
+    { x: 0, y: 0, w: 32, h: a.height, type: 'wall' },
+    { x: a.width - 32, y: 0, w: 32, h: a.height, type: 'wall' },
+    { x: 0, y: 0, w: a.width, h: 32, type: 'wall' },
+    { ...a.startFloor, type: 'startFloor' }
+  ];
+  for (const uf of a.upperFloors) {
+    list.push({ ...uf, type: 'upperFloor' });
+  }
+  return list;
+}
+
+const roomConfig = {
+  mapIdx: 0,
+  totalRounds: 4,
+  roomLabel: 'Sala Local'
+};
+
+let gameMode = 'lobby';
+let currentArena = ARENAS[0];
+let activePlatforms = LOBBY_ROOM.platforms;
+let lobbyMenuVisible = true;
+let lobbyActiveTab = 'create';
+
+let roundNumber = 1;
+let playerRoundWins = 0;
+let rivalRoundWins = 0;
+let roundPaused = false;
+let matchFinished = false;
+let portalCooldown = 0;
+
+const player = {
+  x: 480, y: 470, w: 28, h: 30,
+  vx: 0, vy: 0, facing: 1,
+  onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
+  coyoteTimer: 0, jumpBufferTimer: 0,
+  dashTimer: 0, dashCooldown: 0, dashDirX: 1, dashDirY: 0,
+  bounceCooldown: 0, bounces: 0, matchWins: 0
+};
+
+const rival = {
+  name: 'Aguardando',
+  body: '#a78bfa',
+  ear: '#ddd6fe',
+  x: 780, y: 490, w: 28, h: 30,
+  vx: 0, vy: 0, facing: -1,
+  bounceCooldown: 0, bounces: 0, matchWins: 0
+};
+
+const camera = { x: 0, y: 0, shake: 0 };
+const particles = [];
+const floatingTexts = [];
+
+function getWinsNeeded(rounds) {
+  return Math.floor(rounds / 2) + 1;
+}
+
+function drawRoundedRect(context, x, y, w, h, r) {
+  if (typeof context.roundRect === 'function') {
+    context.beginPath();
+    context.roundRect(x, y, w, h, r);
+    return;
+  }
+  const rad = Math.min(r, w / 2, h / 2);
+  context.beginPath();
+  context.moveTo(x + rad, y);
+  context.arcTo(x + w, y, x + w, y + h, rad);
+  context.arcTo(x + w, y + h, x, y + h, rad);
+  context.arcTo(x, y + h, x, y, rad);
+  context.arcTo(x, y, x + w, y, rad);
+  context.closePath();
+}
+
+function spawnParticles(x, y, color, count = 12, speed = 170) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 35 + Math.random() * speed;
+    particles.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      life: 0.3 + Math.random() * 0.25, maxLife: 0.55,
+      size: 2.5 + Math.random() * 3, color
+    });
+  }
+}
+
+function addFloatingText(x, y, text, color = '#fff') {
+  floatingTexts.push({ x, y, text, color, life: 0.95 });
+}
+
+function showBanner(title, sub, durationMs = 1500) {
+  const b = document.getElementById('duel-banner');
+  document.getElementById('banner-title').textContent = title;
+  document.getElementById('banner-sub').textContent = sub;
+  b.classList.add('show');
+  if (durationMs > 0) {
+    clearTimeout(showBanner._t);
+    showBanner._t = setTimeout(() => b.classList.remove('show'), durationMs);
+  }
+}
+
+/* ================= INTERFACE POR MODO (QUARTO VS BATALHA) ================= */
+const hudButtonsEl = document.getElementById('hud-buttons');
+const lobbyRoomMenuEl = document.getElementById('lobby-room-menu');
+
+function syncInterfaceForMode() {
+  if (!isLoggedIn) {
+    lobbyRoomMenuEl.style.display = 'none';
+    hudButtonsEl.innerHTML = '';
+    return;
+  }
+
+  if (gameMode === 'lobby') {
+    lobbyRoomMenuEl.style.display = lobbyMenuVisible ? 'block' : 'none';
+    hudButtonsEl.innerHTML = `
+      <button class="ui-btn primary" id="hud-toggle-menu">${lobbyMenuVisible ? 'Menu Salas' : 'Abrir Salas'}</button>
+      <button class="ui-btn" id="hud-open-skins">Visual</button>
+      <button class="ui-btn" id="hud-toggle-sound">${soundEnabled ? 'Som' : 'Mudo'}</button>
+    `;
+    document.getElementById('hud-toggle-menu').onclick = () => {
+      markUserInteraction();
+      lobbyMenuVisible = !lobbyMenuVisible;
+      syncInterfaceForMode();
+    };
+    document.getElementById('hud-open-skins').onclick = () => {
+      markUserInteraction();
+      renderSkins();
+      document.getElementById('cosmetic-modal').style.display = 'flex';
+    };
+    document.getElementById('hud-toggle-sound').onclick = () => {
+      markUserInteraction();
+      soundEnabled = !soundEnabled;
+      syncInterfaceForMode();
+    };
+  } else {
+    lobbyRoomMenuEl.style.display = 'none';
+    document.getElementById('cosmetic-modal').style.display = 'none';
+    hudButtonsEl.innerHTML = `
+      <button class="ui-btn" id="hud-leave-room">Sair da Sala</button>
+      <button class="ui-btn" id="hud-toggle-sound">${soundEnabled ? 'Som' : 'Mudo'}</button>
+    `;
+    document.getElementById('hud-leave-room').onclick = () => {
+      markUserInteraction();
+      sendSocket({ type: 'leaveRoom' });
+      enterLobbyRoom(false);
+    };
+    document.getElementById('hud-toggle-sound').onclick = () => {
+      markUserInteraction();
+      soundEnabled = !soundEnabled;
+      syncInterfaceForMode();
+    };
+  }
+}
+
+/* ================= MENU DE CRIAR & PROCURAR SALA ================= */
+const roomMapListEl = document.getElementById('room-map-list');
+const roomRoundsListEl = document.getElementById('room-rounds-list');
+const panelCreateRoomEl = document.getElementById('panel-create-room');
+const panelFindRoomEl = document.getElementById('panel-find-room');
+const roomSearchInputEl = document.getElementById('room-search-input');
+const publicRoomsListEl = document.getElementById('public-rooms-list');
+
+function setLobbyTab(tab) {
+  lobbyActiveTab = tab;
+  document.getElementById('tab-create-room').classList.toggle('active', tab === 'create');
+  document.getElementById('tab-find-room').classList.toggle('active', tab === 'find');
+  panelCreateRoomEl.style.display = tab === 'create' ? 'block' : 'none';
+  panelFindRoomEl.style.display = tab === 'find' ? 'block' : 'none';
+  if (tab === 'create') renderCreateRoomOptions();
+  else renderPublicRooms();
+}
+
+document.getElementById('tab-create-room').onclick = () => setLobbyTab('create');
+document.getElementById('tab-find-room').onclick = () => setLobbyTab('find');
+document.getElementById('btn-toggle-lobby-menu').onclick = () => {
+  lobbyMenuVisible = false;
+  syncInterfaceForMode();
+};
+
+function renderCreateRoomOptions() {
+  roomMapListEl.innerHTML = ARENAS.map((a, idx) => `
+    <button type="button" class="map-option ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
+      ${a.name}
+    </button>
+  `).join('');
+
+  roomRoundsListEl.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(r => `
+    <button type="button" class="round-chip ${roomConfig.totalRounds === r ? 'selected' : ''}" onclick="selectRoomRounds(${r})">
+      ${r}
+    </button>
+  `).join('');
+}
+
+window.selectRoomMap = function(idx) {
+  roomConfig.mapIdx = idx;
+  renderCreateRoomOptions();
+  updateHUD();
+};
+
+window.selectRoomRounds = function(r) {
+  roomConfig.totalRounds = r;
+  renderCreateRoomOptions();
+  updateHUD();
+};
+
+function renderPublicRooms() {
+  const term = (roomSearchInputEl.value || '').trim().toLowerCase();
+  const filtered = serverRooms.filter(r => {
+    const mapName = (ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : '').toLowerCase();
+    return !term ||
+      String(r.title || '').toLowerCase().includes(term) ||
+      String(r.host || '').toLowerCase().includes(term) ||
+      mapName.includes(term);
+  });
+
+  if (filtered.length === 0) {
+    publicRoomsListEl.innerHTML = `<div class="room-item"><span class="room-item-meta">Nenhuma sala ativa no servidor no momento. Crie uma na aba "Criar Sala"!</span></div>`;
+    return;
+  }
+
+  publicRoomsListEl.innerHTML = filtered.map(r => {
+    const mapName = ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : 'Arena';
+    return `
+      <div class="room-item">
+        <div>
+          <div class="room-item-title">${escapeHtml(r.title)}</div>
+          <div class="room-item-meta">Host: <b>${escapeHtml(r.host)}</b> • ${escapeHtml(mapName)} • ${r.rounds}R • ${r.players}</div>
+        </div>
+        <button type="button" class="join-room-btn" onclick="joinServerRoom('${escapeHtml(r.id)}')">Entrar</button>
+      </div>
+    `;
+  }).join('');
+}
+
+roomSearchInputEl.addEventListener('input', renderPublicRooms);
+document.getElementById('btn-refresh-rooms').onclick = () => {
+  sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
+  renderPublicRooms();
+  pushChat('Sistema', 'Solicitou lista de salas ao servidor.', 'sys');
+};
+
+window.joinServerRoom = function(roomId) {
+  markUserInteraction();
+  isRoomHost = false;
+  const sent = sendSocket({ type: 'joinRoom', roomId });
+  if (!sent) {
+    pushChat('Sistema', 'Verifique se o servidor está online e ativo na pasta server (npm start).', 'sys');
+  }
+};
+
+document.getElementById('btn-start-room-fight').onclick = () => {
+  markUserInteraction();
+  isRoomHost = true;
+  const title = `Sala de ${playerDisplayName}`;
+  const sent = sendSocket({
+    type: 'createRoom',
+    title,
+    mapIdx: roomConfig.mapIdx,
+    rounds: roomConfig.totalRounds
+  });
+  if (!sent) {
+    pushChat('Sistema', 'Verifique se o servidor está online e ativo na pasta server (npm start).', 'sys');
+  }
+};
+
+/* ================= MODAL COSMÉTICO ================= */
+const skinModal = document.getElementById('cosmetic-modal');
+const skinList = document.getElementById('skin-list');
+
+function renderSkins() {
+  skinList.innerHTML = SKINS.map(s => {
+    const active = s.id === currentSkin.id;
+    return `
+      <div class="skin-item">
+        <div><b style="color:${s.body}">${s.name}</b></div>
+        <button class="equip-btn ${active ? 'active' : ''}" onclick="setSkin('${s.id}')">${active ? 'Equipado' : 'Usar'}</button>
+      </div>
+    `;
+  }).join('');
+}
+window.setSkin = function(id) {
+  currentSkin = getSkinById(id);
+  renderSkins();
+  sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
+};
+document.getElementById('btn-close-skins').onclick = () => { skinModal.style.display = 'none'; };
+
+/* ================= CÂMERA, QUARTO E BATALHA ================= */
+function updateCamera(dt, snap = false) {
+  const worldW = gameMode === 'lobby' ? LOBBY_ROOM.width : currentArena.width;
+  const worldH = gameMode === 'lobby' ? LOBBY_ROOM.height : currentArena.height;
+
+  const peer = remotePeers.length > 0 ? remotePeers[0] : null;
+  const focusX = gameMode === 'lobby'
+    ? player.x
+    : (peer ? (player.x + peer.x) * 0.5 : player.x);
+  const focusY = gameMode === 'lobby'
+    ? LOBBY_ROOM.floorY - 90
+    : Math.min(currentArena.abyssY - 80, (player.y + (peer ? peer.y : player.y)) * 0.5);
+
+  let desiredX = worldW <= W ? (worldW - W) * 0.5 : Math.max(0, Math.min(worldW - W, focusX - W * 0.5));
+  let desiredY = worldH <= H ? (worldH - H) * 0.5 : Math.max(0, Math.min(worldH - H, focusY - H * 0.55));
+
+  if (snap) {
+    camera.x = desiredX;
+    camera.y = desiredY;
+  } else {
+    const factor = Math.min(1, 10 * dt);
+    camera.x += (desiredX - camera.x) * factor;
+    camera.y += (desiredY - camera.y) * factor;
+  }
+}
+
+function enterLobbyRoom(showWelcomeBanner = true) {
+  gameMode = 'lobby';
+  activePlatforms = LOBBY_ROOM.platforms;
+  roundPaused = false;
+  matchFinished = false;
+  lobbyMenuVisible = true;
+  portalCooldown = 0.75;
+
+  const lobbyOffset = (mySocketId ? (mySocketId.charCodeAt(mySocketId.length - 1) % 5) * 45 : 0);
+  Object.assign(player, {
+    x: 420 + lobbyOffset, y: LOBBY_ROOM.floorY - 15, vx: 0, vy: 0, facing: 1,
+    onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
+    coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0, dashTimer: 0, dashCooldown: 0,
+    bounceCooldown: 0
+  });
+
+  renderCreateRoomOptions();
+  renderPublicRooms();
+  syncInterfaceForMode();
+  updateCamera(1, true);
+  updateHUD();
+
+  if (isLoggedIn && showWelcomeBanner) {
+    showBanner(`QUARTO DE ${playerDisplayName.toUpperCase()}`, 'Crie uma sala ou entre em uma sala disponível.', 1500);
+  }
+}
+
+function resetPositionsForRound() {
+  const spawnX = isRoomHost ? currentArena.pSpawnX : currentArena.rSpawnX;
+  const spawnFacing = isRoomHost ? 1 : -1;
+
+  Object.assign(player, {
+    x: spawnX, y: currentArena.startFloorY - 15, vx: 0, vy: 0, facing: spawnFacing,
+    onGround: true, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
+    coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0, dashTimer: 0, dashCooldown: 0,
+    bounceCooldown: 0
+  });
+}
+
+function applyServerRoomMatch(room) {
+  if (!isLoggedIn) return;
+  gameMode = 'match';
+  roomConfig.mapIdx = Math.max(0, Math.min(ARENAS.length - 1, Number(room.mapIdx) || 0));
+  roomConfig.totalRounds = Math.max(1, Math.min(8, Number(room.rounds) || 4));
+  roomConfig.roomLabel = room.title || `Sala de ${playerDisplayName}`;
+  currentArena = ARENAS[roomConfig.mapIdx];
+  activePlatforms = buildArenaPlatforms(currentArena);
+
+  roundNumber = 1;
+  playerRoundWins = 0;
+  rivalRoundWins = 0;
+  player.bounces = 0;
+  rival.bounces = 0;
+  roundPaused = false;
+  matchFinished = false;
+
+  resetPositionsForRound();
+  sendSocket({
+    type: 'state',
+    x: Math.round(player.x),
+    y: Math.round(player.y),
+    vx: 0,
+    vy: 0,
+    facing: player.facing,
+    mode: gameMode
+  });
+  syncRivalFromPeers();
+  syncInterfaceForMode();
+  updateCamera(1, true);
+  updateHUD();
+
+  showBanner(
+    `${currentArena.name} • ${roomConfig.totalRounds} Rounds`,
+    `Sala "${roomConfig.roomLabel}" — Round 1 / ${roomConfig.totalRounds}`,
+    1500
+  );
+  pushChat('Sistema', `Partida iniciada em "${roomConfig.roomLabel}" (${currentArena.name}).`, 'sys');
+}
+
+function requestJump() {
+  player.jumpBufferTimer = PHYSICS.jumpBuffer;
+}
+
+function executeJump(fighter, isPlayer = true) {
+  if (fighter.onGround || fighter.coyoteTimer > 0) {
+    fighter.vy = -PHYSICS.jumpForce;
+    fighter.onGround = false;
+    fighter.coyoteTimer = 0;
+    fighter.jumpBufferTimer = 0;
+    fighter.wjReady = false;
+    fighter.wjTimer = 0;
+    if (isPlayer) {
+      playTone(340, 'sine', 0.12, 0.06, 160);
+      spawnParticles(fighter.x, fighter.y + fighter.h / 2, '#94a3b8', 6, 90);
+    }
+    return true;
+  }
+
+  if (fighter.wjReady && fighter.wjTimer > 0) {
+    const side = fighter.wjWallSide || fighter.onWall || fighter.facing;
+    fighter.vy = -PHYSICS.wjJumpVy;
+    fighter.vx = -side * PHYSICS.wjPushVx;
+    fighter.facing = -side;
+    fighter.wjReady = false;
+    fighter.wjTimer = 0;
+    fighter.jumpBufferTimer = 0;
+    if (isPlayer) {
+      playTone(500, 'triangle', 0.13, 0.075, 240);
+      spawnParticles(fighter.x + side * (fighter.w / 2), fighter.y, '#38bdf8', 10, 130);
+      addFloatingText(fighter.x, fighter.y - 22, 'WJ!', '#38bdf8');
+    }
+    return true;
+  }
+  return false;
+}
+
+function triggerDash(fighter, dirX, dirY, isPlayer = true) {
+  if (fighter.dashCooldown > 0 || fighter.dashTimer > 0) return;
+  fighter.dashCooldown = PHYSICS.dashCooldown;
+  fighter.dashTimer = PHYSICS.dashDuration;
+
+  let dx = dirX, dy = dirY;
+  if (dx === 0 && dy === 0) dx = fighter.facing;
+  const len = Math.hypot(dx, dy) || 1;
+  fighter.dashDirX = dx / len;
+  fighter.dashDirY = dy / len;
+
+  if (isPlayer) {
+    playTone(460, 'sine', 0.14, 0.08, 220);
+    spawnParticles(fighter.x, fighter.y, currentSkin.body, 12, 140);
+  }
+}
+
+function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+function finishRoundByFall(fallenIsPlayer) {
+  if (roundPaused || matchFinished || gameMode !== 'match') return;
+  roundPaused = true;
+  camera.shake = 10;
+
+  playTone(150, 'sawtooth', 0.28, 0.09, -90);
+  spawnParticles(player.x, Math.min(player.y, currentArena.abyssY - 6), '#ef4444', 26, 200);
+
+  if (fallenIsPlayer) rivalRoundWins++;
+  else playerRoundWins++;
+  updateHUD();
+
+  const roundsPlayed = playerRoundWins + rivalRoundWins;
+  const winsTarget = getWinsNeeded(roomConfig.totalRounds);
+  const reachedTarget = playerRoundWins >= winsTarget || rivalRoundWins >= winsTarget;
+  const reachedMaxRounds = roundsPlayed >= roomConfig.totalRounds && playerRoundWins !== rivalRoundWins;
+
+  if (reachedTarget || reachedMaxRounds) {
+    matchFinished = true;
+    const playerWonMatch = playerRoundWins > rivalRoundWins;
+    if (playerWonMatch) {
+      player.matchWins++;
+      showBanner('VITÓRIA NA PARTIDA!', `Placar final: ${playerRoundWins} x ${rivalRoundWins}. Voltando ao Quarto...`, 1800);
+    } else {
+      rival.matchWins++;
+      showBanner('DERROTA NA PARTIDA', `${rival.name} venceu ${rivalRoundWins} x ${playerRoundWins}. Voltando ao Quarto...`, 1800);
+    }
+    syncInterfaceForMode();
+    updateHUD();
+
+    setTimeout(() => {
+      if (gameMode === 'match') {
+        sendSocket({ type: 'leaveRoom' });
+        enterLobbyRoom(false);
+      }
+    }, 1900);
+    return;
+  }
+
+  const isSuddenDeath = roundsPlayed >= roomConfig.totalRounds && playerRoundWins === rivalRoundWins;
+  const nextLabel = isSuddenDeath
+    ? 'ROUND DECISIVO!'
+    : `ROUND ${roundNumber + 1} / ${roomConfig.totalRounds}`;
+
+  showBanner(
+    fallenIsPlayer ? `${rival.name} venceu o round!` : `${playerDisplayName} venceu o round!`,
+    `${nextLabel} — Placar: ${playerRoundWins} - ${rivalRoundWins}`,
+    1400
+  );
+
+  setTimeout(() => {
+    if (gameMode !== 'match' || matchFinished) return;
+    roundNumber++;
+    resetPositionsForRound();
+    roundPaused = false;
+    updateHUD();
+  }, 1450);
+}
+
+function stepFighter(fighter, moveInput, dt, isPlayer) {
+  if (roundPaused || matchFinished) return;
+
+  fighter.coyoteTimer = Math.max(0, fighter.coyoteTimer - dt);
+  fighter.jumpBufferTimer = Math.max(0, fighter.jumpBufferTimer - dt);
+  fighter.dashCooldown = Math.max(0, fighter.dashCooldown - dt);
+  fighter.wjTimer = Math.max(0, fighter.wjTimer - dt);
+  fighter.bounceCooldown = Math.max(0, fighter.bounceCooldown - dt);
+  if (fighter.wjTimer <= 0) fighter.wjReady = false;
+
+  const spdCap = PHYSICS.maxRunSpeed;
+
+  if (moveInput !== 0 && fighter.dashTimer <= 0) {
+    fighter.facing = moveInput > 0 ? 1 : -1;
+  }
+
+  if (fighter.dashTimer > 0) {
+    fighter.dashTimer -= dt;
+    fighter.vx = fighter.dashDirX * PHYSICS.dashSpeed;
+    fighter.vy = fighter.dashDirY * PHYSICS.dashSpeed * 0.78;
+    if (isPlayer && Math.random() < 0.6) {
+      spawnParticles(fighter.x, fighter.y, currentSkin.body, 1, 40);
+    }
+  } else {
+    const accel = fighter.onGround ? PHYSICS.moveAccel : PHYSICS.airAccel;
+    if (moveInput !== 0) {
+      fighter.vx += moveInput * accel * dt;
+      if (Math.abs(fighter.vx) > spdCap) fighter.vx = Math.sign(fighter.vx) * spdCap;
+    } else {
+      const decel = PHYSICS.friction * dt;
+      if (Math.abs(fighter.vx) <= decel) fighter.vx = 0;
+      else fighter.vx -= Math.sign(fighter.vx) * decel;
+    }
+
+    fighter.vy += PHYSICS.gravity * dt;
+    if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.wallSlideMaxSpeed) {
+      fighter.vy = PHYSICS.wallSlideMaxSpeed;
+    }
+  }
+
+  if (fighter.jumpBufferTimer > 0) {
+    executeJump(fighter, isPlayer);
+  }
+
+  const prevVy = fighter.vy;
+  fighter.x += fighter.vx * dt;
+  fighter.onWall = 0;
+
+  for (const p of activePlatforms) {
+    if (p.type === 'startFloor' || p.type === 'roomFloor' || p.type === 'upperFloor') continue;
+    if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
+      if (fighter.vx > 0) {
+        fighter.x = p.x - fighter.w / 2;
+        fighter.vx = 0;
+        fighter.onWall = 1;
+        if (!fighter.onGround && prevVy > PHYSICS.minFallForWj) {
+          fighter.wjReady = true; fighter.wjWallSide = 1; fighter.wjTimer = PHYSICS.wjChargeWindow;
+        }
+      } else if (fighter.vx < 0) {
+        fighter.x = p.x + p.w + fighter.w / 2;
+        fighter.vx = 0;
+        fighter.onWall = -1;
+        if (!fighter.onGround && prevVy > PHYSICS.minFallForWj) {
+          fighter.wjReady = true; fighter.wjWallSide = -1; fighter.wjTimer = PHYSICS.wjChargeWindow;
+        }
+      }
+    }
+  }
+
+  if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.minFallForWj) {
+    fighter.wjReady = true;
+    fighter.wjWallSide = fighter.onWall;
+    fighter.wjTimer = Math.max(fighter.wjTimer, PHYSICS.wjChargeWindow);
+  }
+
+  const prevBottom = fighter.y + fighter.h / 2;
+  const wasGround = fighter.onGround;
+  fighter.y += fighter.vy * dt;
+  fighter.onGround = false;
+
+  for (const p of activePlatforms) {
+    if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
+      if (p.type === 'startFloor' || p.type === 'roomFloor' || p.type === 'upperFloor') {
+        if (fighter.vy >= 0 && prevBottom <= p.y + 14) {
+          fighter.y = p.y - fighter.h / 2;
+          fighter.vy = 0;
+          fighter.onGround = true;
+          fighter.wjReady = false;
+          fighter.wjTimer = 0;
+          fighter.coyoteTimer = PHYSICS.coyoteTime;
+        }
+      } else if (fighter.vy < 0) {
+        fighter.y = p.y + p.h + fighter.h / 2;
+        fighter.vy = 0;
+      }
+    }
+  }
+
+  if (wasGround && !fighter.onGround && fighter.vy >= 0) {
+    fighter.coyoteTimer = PHYSICS.coyoteTime;
+  }
+
+  if (gameMode === 'match' && fighter.y + fighter.h / 2 >= currentArena.abyssY) {
+    finishRoundByFall(isPlayer);
+  }
+}
+
+function checkAirHeadBounce() {
+  if (gameMode !== 'match' || roundPaused || matchFinished) return;
+  if (player.bounceCooldown > 0 || remotePeers.length === 0) return;
+
+  const peer = remotePeers[0];
+  const dx = Math.abs(player.x - peer.x);
+  const dy = peer.y - player.y;
+
+  if (dx < 26 && dy > 10 && dy < 34 && player.vy >= -40) {
+    player.vy = -PHYSICS.headBounceVy;
+    player.onGround = false;
+    player.dashCooldown = Math.max(0, player.dashCooldown - 0.35);
+    player.bounceCooldown = 0.22;
+    player.bounces++;
+
+    playTone(620, 'triangle', 0.14, 0.08, 220);
+    spawnParticles(player.x, player.y + player.h / 2, '#38bdf8', 12, 150);
+    addFloatingText(player.x, player.y - 24, 'QUICOU!', '#38bdf8');
+  }
+}
+
+/* ================= CONTROLES ================= */
+const keys = {};
+const touchInput = { left: false, right: false };
+
+window.addEventListener('keydown', e => {
+  if (!isLoggedIn || document.activeElement === chatInputEl || document.activeElement === roomSearchInputEl) return;
+  markUserInteraction();
+  const k = e.key.toLowerCase();
+  if (!e.repeat && !keys[k]) {
+    if (k === 'w' || k === 'arrowup' || e.code === 'Space') {
+      e.preventDefault();
+      requestJump();
+    }
+    if (k === 'shift' || k === 'k') {
+      e.preventDefault();
+      const dx = (keys['a'] || keys['arrowleft']) ? -1 : ((keys['d'] || keys['arrowright']) ? 1 : player.facing);
+      const dy = (keys['w'] || keys['arrowup']) ? -0.55 : -0.25;
+      triggerDash(player, dx, dy, true);
+    }
+    if (k === 'e' && gameMode === 'lobby') {
+      if (Math.abs(player.x - LOBBY_ROOM.roomMenuX) < 65) {
+        lobbyMenuVisible = true;
+        syncInterfaceForMode();
+      } else if (Math.abs(player.x - LOBBY_ROOM.portalX) < 65) {
+        isRoomHost = true;
+        sendSocket({
+          type: 'createRoom',
+          title: `Sala de ${playerDisplayName}`,
+          mapIdx: roomConfig.mapIdx,
+          rounds: roomConfig.totalRounds
+        });
+      }
+    }
+  }
+  keys[k] = true;
+});
+
+window.addEventListener('keyup', e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function bindHold(id, prop) {
+  const el = document.getElementById(id);
+  const start = e => { if (!isLoggedIn) return; markUserInteraction(); e.preventDefault(); touchInput[prop] = true; el.classList.add('pressed'); };
+  const end = e => { e.preventDefault(); touchInput[prop] = false; el.classList.remove('pressed'); };
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerleave', end);
+}
+bindHold('btn-left', 'left');
+bindHold('btn-right', 'right');
+
+function bindPulse(id, fn) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => {
+    if (!isLoggedIn) return;
+    markUserInteraction();
+    e.preventDefault();
+    el.classList.add('pressed');
+    fn();
+  });
+  const clear = () => el.classList.remove('pressed');
+  el.addEventListener('pointerup', clear);
+  el.addEventListener('pointercancel', clear);
+  el.addEventListener('pointerleave', clear);
+}
+
+bindPulse('btn-jump', requestJump);
+bindPulse('btn-dash', () => {
+  const dx = touchInput.left ? -1 : (touchInput.right ? 1 : player.facing);
+  triggerDash(player, dx, -0.45, true);
+});
+
+/* ================= HUD ================= */
+function updateHUD() {
+  const dashPct = Math.max(0, Math.min(100, (1 - player.dashCooldown / PHYSICS.dashCooldown) * 100));
+  document.getElementById('dash-fill').style.width = `${dashPct}%`;
+  document.getElementById('ui-dash-txt').textContent = player.dashCooldown <= 0 ? 'Pronto' : `${player.dashCooldown.toFixed(1)}s`;
+  document.getElementById('ui-player-name').textContent = playerDisplayName;
+
+  const badge = document.getElementById('ui-mode-badge');
+  if (gameMode === 'lobby') {
+    badge.textContent = 'Quarto / Lobby';
+    badge.classList.add('lobby');
+    document.getElementById('ui-room-cfg').textContent = `${ARENAS[roomConfig.mapIdx].name} • ${roomConfig.totalRounds}R`;
+  } else {
+    badge.textContent = roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`;
+    badge.classList.remove('lobby');
+    document.getElementById('ui-room-cfg').textContent = `${currentArena.name} • ${roomConfig.totalRounds}R`;
+  }
+
+  document.getElementById('ui-bounces').textContent = player.bounces;
+  document.getElementById('ui-rival-name').textContent = rival.name;
+  document.getElementById('ui-score').textContent = `${playerRoundWins} - ${rivalRoundWins}`;
+  document.getElementById('ui-match-wins').textContent = player.matchWins;
+}
+
+/* ================= LOOP & RENDERIZAÇÃO ================= */
+let lastTime = performance.now();
+
+function update(dt, now) {
+  portalCooldown = Math.max(0, portalCooldown - dt);
+
+  let moveInput = 0;
+  if (isLoggedIn && document.activeElement !== chatInputEl && document.activeElement !== roomSearchInputEl) {
+    if (keys['a'] || keys['arrowleft'] || touchInput.left) moveInput -= 1;
+    if (keys['d'] || keys['arrowright'] || touchInput.right) moveInput += 1;
+  }
+
+  if (isLoggedIn && gameMode === 'lobby') {
+    stepFighter(player, moveInput, dt, true);
+    if (portalCooldown <= 0 && Math.abs(player.x - LOBBY_ROOM.portalX) < 34) {
+      isRoomHost = true;
+      sendSocket({
+        type: 'createRoom',
+        title: `Sala de ${playerDisplayName}`,
+        mapIdx: roomConfig.mapIdx,
+        rounds: roomConfig.totalRounds
+      });
+      portalCooldown = 1.2;
+    }
+  } else if (isLoggedIn && !roundPaused && !matchFinished) {
+    stepFighter(player, moveInput, dt, true);
+    checkAirHeadBounce();
+  }
+
+  if (isLoggedIn && now - lastStateSentAt >= 45) {
+    lastStateSentAt = now;
+    sendSocket({
+      type: 'state',
+      x: Math.round(player.x),
+      y: Math.round(player.y),
+      vx: Math.round(player.vx),
+      vy: Math.round(player.vy),
+      facing: player.facing,
+      mode: gameMode
+    });
+  }
+
+  if (gameMode === 'match' && currentArena.petals) {
+    for (const pt of currentArena.petals) {
+      pt.y += pt.speedY * dt;
+      pt.x += pt.drift * dt;
+      if (pt.y > currentArena.abyssY) { pt.y = 40; pt.x = Math.random() * currentArena.width; }
+      if (pt.x < 32) pt.x = currentArena.width - 40;
+      if (pt.x > currentArena.width - 32) pt.x = 40;
+    }
+  }
+
+  updateCamera(dt, false);
+  camera.shake = Math.max(0, camera.shake - 24 * dt);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 30 * dt; ft.life -= dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  updateHUD();
+}
+
+function drawLobbyRoom() {
+  const grad = ctx.createLinearGradient(0, 0, 0, LOBBY_ROOM.height);
+  grad.addColorStop(0, '#070d1b');
+  grad.addColorStop(0.65, '#0d1b33');
+  grad.addColorStop(1, '#122442');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, LOBBY_ROOM.width, LOBBY_ROOM.height);
+
+  ctx.save();
+  drawRoundedRect(ctx, 470, 110, 120, 130, 12);
+  ctx.fillStyle = '#060a14';
+  ctx.fill();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(545, 152, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#172846';
+  ctx.fillRect(140, 210, 95, 14);
+  ctx.fillStyle = '#38bdf8';
+  ctx.globalAlpha = 0.5;
+  ctx.fillRect(156, 186, 22, 24);
+  ctx.fillStyle = '#f472b6';
+  ctx.fillRect(186, 190, 24, 20);
+  ctx.restore();
+
+  ctx.save();
+  const mx = LOBBY_ROOM.roomMenuX;
+  const my = LOBBY_ROOM.floorY;
+  ctx.fillStyle = '#162642';
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, mx - 24, my - 52, 48, 52, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('SALAS [E]', mx, my - 62);
+  ctx.restore();
+
+  ctx.save();
+  const px = LOBBY_ROOM.portalX;
+  const py = LOBBY_ROOM.floorY;
+  const pulse = 0.75 + Math.sin(performance.now() * 0.006) * 0.25;
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 3;
+  drawRoundedRect(ctx, px - 30, py - 84, 60, 84, 30);
+  ctx.stroke();
+
+  ctx.fillStyle = `rgba(52, 211, 153, ${0.18 * pulse})`;
+  ctx.fill();
+
+  ctx.fillStyle = '#6ee7b7';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('PORTAL LUTA', px, py - 94);
+  ctx.restore();
+}
+
+function drawArenaBackdrop() {
+  if (currentArena.theme === 'forest') {
+    for (const t of currentArena.trees) {
+      ctx.save();
+      ctx.fillStyle = '#17253b';
+      ctx.fillRect(t.x - t.trunkW / 2, t.baseY - t.h, t.trunkW, t.h);
+
+      ctx.beginPath();
+      ctx.arc(t.x, t.baseY - t.h, t.canopyR, 0, Math.PI * 2);
+      ctx.fillStyle = t.hue;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = t.glow;
+      ctx.globalAlpha = 0.25;
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(t.x - t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, Math.PI * 2);
+      ctx.arc(t.x + t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (currentArena.theme === 'sakura') {
+    for (const g of currentArena.toriis) {
+      ctx.save();
+      ctx.strokeStyle = g.color;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(g.x - g.w * 0.36, g.y + g.h);
+      ctx.lineTo(g.x - g.w * 0.36, g.y);
+      ctx.moveTo(g.x + g.w * 0.36, g.y + g.h);
+      ctx.lineTo(g.x + g.w * 0.36, g.y);
+      ctx.stroke();
+
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(g.x - g.w * 0.56, g.y - 6);
+      ctx.quadraticCurveTo(g.x, g.y + 8, g.x + g.w * 0.56, g.y - 6);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const pt of currentArena.petals) {
+      ctx.save();
+      ctx.fillStyle = '#f9a8d4';
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, pt.r * 1.4, pt.r * 0.8, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (currentArena.theme === 'mushrooms') {
+    for (const m of currentArena.mushrooms) {
+      ctx.save();
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(m.x - 9, m.baseY - m.stemH, 18, m.stemH);
+
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.baseY - m.stemH, m.capRx, m.capRy, 0, Math.PI, Math.PI * 2);
+      ctx.fillStyle = m.color;
+      ctx.globalAlpha = 0.42;
+      ctx.fill();
+
+      ctx.globalAlpha = 0.7;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(m.x - m.capRx * 0.35, m.baseY - m.stemH - m.capRy * 0.35, 4, 0, Math.PI * 2);
+      ctx.arc(m.x + m.capRx * 0.25, m.baseY - m.stemH - m.capRy * 0.45, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (currentArena.theme === 'dojo') {
+    for (const l of currentArena.lanterns) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(l.x, 32);
+      ctx.lineTo(l.x, l.y - 12);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, 12, 0, Math.PI * 2);
+      ctx.fillStyle = l.color;
+      ctx.globalAlpha = 0.55;
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (currentArena.theme === 'starcliff') {
+    const nowSec = performance.now() * 0.003;
+    for (const st of currentArena.stars) {
+      ctx.save();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(nowSec + st.phase));
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.fillStyle = '#fef08a';
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.arc(920, 125, 28, 0, Math.PI * 2);
+    ctx.fill();
+    for (const pil of currentArena.pillars) {
+      ctx.fillStyle = '#112038';
+      ctx.fillRect(pil.x, pil.y, pil.w, pil.h);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pil.x, pil.y, pil.w, pil.h);
+    }
+    ctx.restore();
+  } else if (currentArena.theme === 'crystals') {
+    for (const cr of currentArena.crystals) {
+      ctx.save();
+      ctx.fillStyle = cr.color;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(cr.x - cr.w * 0.5, cr.baseY);
+      ctx.lineTo(cr.x - cr.w * 0.22, cr.baseY - cr.h);
+      ctx.lineTo(cr.x + cr.w * 0.22, cr.baseY - cr.h);
+      ctx.lineTo(cr.x + cr.w * 0.5, cr.baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = cr.color;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+function drawFighter(f, body, ear, label, isMe) {
+  ctx.save();
+  ctx.translate(f.x, f.y);
+
+  if (isMe && f.wjReady) {
+    ctx.beginPath();
+    ctx.arc(0, 0, f.w * 0.85, 0, Math.PI * 2);
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.fillStyle = ear;
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(-8, -16, 5.5, 0, Math.PI * 2);
+  ctx.arc(8, -16, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = body;
+  drawRoundedRect(ctx, -f.w / 2, -f.h / 2, f.w, f.h, 8);
+  ctx.fill();
+  ctx.lineWidth = isMe ? 2.5 : 1.8;
+  ctx.strokeStyle = isMe ? '#ffffff' : '#0f172a';
+  ctx.stroke();
+
+  const ex = (f.facing || 1) * 4;
+  ctx.fillStyle = '#090d16';
+  ctx.beginPath();
+  ctx.arc(ex - 3.5, -3, 2.6, 0, Math.PI * 2);
+  ctx.arc(ex + 3.5, -3, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = isMe ? '#f8fafc' : '#cbd5e1';
+  ctx.font = isMe ? 'bold 11px sans-serif' : '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, 0, -f.h / 2 - 14);
+
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const sx = (Math.random() - 0.5) * camera.shake;
+  const sy = (Math.random() - 0.5) * camera.shake;
+
+  ctx.save();
+  ctx.translate(-camera.x + sx, -camera.y + sy);
+
+  if (gameMode === 'lobby') {
+    drawLobbyRoom();
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, 0, currentArena.height);
+    grad.addColorStop(0, '#060a14');
+    grad.addColorStop(0.55, '#0b162a');
+    grad.addColorStop(1, '#10213b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, currentArena.width, currentArena.height);
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < currentArena.width; x += 60) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, currentArena.height); ctx.stroke();
+    }
+    for (let y = 0; y < currentArena.height; y += 60) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(currentArena.width, y); ctx.stroke();
+    }
+
+    drawArenaBackdrop();
+
+    const abGrad = ctx.createLinearGradient(0, currentArena.abyssY - 12, 0, currentArena.height);
+    abGrad.addColorStop(0, 'rgba(239, 68, 68, 0.25)');
+    abGrad.addColorStop(1, 'rgba(127, 29, 29, 0.72)');
+    ctx.fillStyle = abGrad;
+    ctx.fillRect(0, currentArena.abyssY, currentArena.width, currentArena.height - currentArena.abyssY);
+
+    ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(0, currentArena.abyssY);
+    ctx.lineTo(currentArena.width, currentArena.abyssY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  for (const p of activePlatforms) {
+    if (p.type === 'upperFloor') {
+      ctx.save();
+      ctx.fillStyle = '#0d1f38';
+      ctx.strokeStyle = p.color || '#38bdf8';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = p.type === 'roomFloor' ? '#0f233d' : (p.type === 'startFloor' ? '#0f2942' : '#1e293b');
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = (p.type === 'startFloor' || p.type === 'roomFloor') ? 2 : 1.5;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    }
+  }
+
+  for (const peer of remotePeers) {
+    const sk = getSkinById(peer.skinId);
+    drawFighter(
+      { x: peer.x, y: peer.y, w: 28, h: 30, facing: peer.facing || 1, wjReady: false },
+      sk.body,
+      sk.ear,
+      peer.name || 'Jogador',
+      false
+    );
+  }
+
+  drawFighter(player, currentSkin.body, currentSkin.ear, playerDisplayName, true);
+
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  for (const ft of floatingTexts) {
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.fillStyle = ft.color;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt, now);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+enterLobbyRoom(false);
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

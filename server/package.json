@@ -1,0 +1,12 @@
+{
+  "name": "aetherbounce-local-server",
+  "version": "1.0.0",
+  "description": "Servidor local em Node.js com WebSockets para o AetherBounce",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
