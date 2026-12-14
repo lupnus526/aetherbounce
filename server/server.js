@@ -12,10 +12,23 @@ const INDEX_PATH = path.join(ROOT_DIR, 'index.html');
 const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_troque_no_render';
 
+if (!process.env.JWT_SECRET) {
+  console.warn('Aviso: JWT_SECRET não definido no ambiente; usando fallback de desenvolvimento.');
+}
+
+function shouldUseSsl(connectionString) {
+  if (!connectionString) return false;
+  if (/sslmode=disable/i.test(connectionString)) return false;
+  if (/localhost|127\.0\.0\.1/i.test(connectionString) && !/sslmode=require/i.test(connectionString)) {
+    return false;
+  }
+  return true;
+}
+
 const pool = DATABASE_URL
   ? new Pool({
       connectionString: DATABASE_URL,
-      ssl: { rejectUnauthorized: false }
+      ssl: shouldUseSsl(DATABASE_URL) ? { rejectUnauthorized: false } : false
     })
   : null;
 
@@ -30,11 +43,18 @@ async function initDatabase() {
       id SERIAL PRIMARY KEY,
       username VARCHAR(20) UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
-      skin_id VARCHAR(40) NOT NULL DEFAULT 'cyan',
+      skin_id VARCHAR(40) NOT NULL DEFAULT 'cyan_rat',
+      has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE,
       match_wins INTEGER NOT NULL DEFAULT 0,
       updated_at TIMESTAMP DEFAULT NOW()
     );
   `);
+
+  await pool.query(`
+    ALTER TABLE players
+    ADD COLUMN IF NOT EXISTS has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE;
+  `);
+
   console.log('Banco PostgreSQL conectado e tabela players pronta.');
 }
 
@@ -54,6 +74,37 @@ const MIME_TYPES = {
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg'
 };
+
+function parseOptionalBoolean(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') {
+    if (value === 1) return true;
+    if (value === 0) return false;
+    return null;
+  }
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1' || normalized === 't' || normalized === 'yes') {
+      return true;
+    }
+    if (normalized === 'false' || normalized === '0' || normalized === 'f' || normalized === 'no') {
+      return false;
+    }
+  }
+  return null;
+}
+
+function formatPlayerPayload(row) {
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.username,
+    skinId: row.skin_id,
+    hasConicalHat: Boolean(row.has_conical_hat),
+    matchWins: Number(row.match_wins) || 0
+  };
+}
 
 function sendJsonHttp(res, statusCode, data) {
   res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -126,6 +177,35 @@ function sendFile(res, filePath) {
   });
 }
 
+async function persistPlayerProgress(playerId, { skinId, hasConicalHat, matchWins } = {}) {
+  if (!pool || !playerId) return null;
+
+  const cleanSkin =
+    typeof skinId === 'string' && skinId.trim()
+      ? skinId.trim().slice(0, 40)
+      : null;
+
+  const parsedHat = parseOptionalBoolean(hasConicalHat);
+
+  const parsedWins =
+    matchWins !== undefined && matchWins !== null && Number.isFinite(Number(matchWins))
+      ? Math.max(0, Math.floor(Number(matchWins)))
+      : null;
+
+  const updated = await pool.query(
+    `UPDATE players
+     SET skin_id = COALESCE($1, skin_id),
+         has_conical_hat = COALESCE($2, has_conical_hat),
+         match_wins = GREATEST(match_wins, COALESCE($3, match_wins)),
+         updated_at = NOW()
+     WHERE id = $4
+     RETURNING id, username, skin_id, has_conical_hat, match_wins`,
+    [cleanSkin, parsedHat, parsedWins, playerId]
+  );
+
+  return updated.rows[0] || null;
+}
+
 async function handleApiRequest(req, res, urlPath) {
   if (!pool) {
     return sendJsonHttp(res, 503, { error: 'Banco de dados não configurado no servidor.' });
@@ -158,23 +238,18 @@ async function handleApiRequest(req, res, urlPath) {
 
       const passwordHash = await bcrypt.hash(rawPass, 10);
       const inserted = await pool.query(
-        `INSERT INTO players (username, password_hash, skin_id, match_wins)
-         VALUES ($1, $2, 'cyan', 0)
-         RETURNING id, username, skin_id, match_wins`,
+        `INSERT INTO players (username, password_hash, skin_id, has_conical_hat, match_wins)
+         VALUES ($1, $2, 'cyan_rat', TRUE, 0)
+         RETURNING id, username, skin_id, has_conical_hat, match_wins`,
         [cleanUser, passwordHash]
       );
 
-      const player = inserted.rows[0];
-      const token = signPlayerToken(player);
+      const playerRow = inserted.rows[0];
+      const token = signPlayerToken(playerRow);
 
       return sendJsonHttp(res, 201, {
         token,
-        player: {
-          id: player.id,
-          username: player.username,
-          skinId: player.skin_id,
-          matchWins: player.match_wins
-        }
+        player: formatPlayerPayload(playerRow)
       });
     }
 
@@ -188,28 +263,23 @@ async function handleApiRequest(req, res, urlPath) {
       }
 
       const result = await pool.query(
-        'SELECT id, username, password_hash, skin_id, match_wins FROM players WHERE LOWER(username) = LOWER($1)',
+        'SELECT id, username, password_hash, skin_id, has_conical_hat, match_wins FROM players WHERE LOWER(username) = LOWER($1)',
         [cleanUser]
       );
       if (result.rows.length === 0) {
         return sendJsonHttp(res, 401, { error: 'Usuário ou senha inválidos.' });
       }
 
-      const player = result.rows[0];
-      const ok = await bcrypt.compare(rawPass, player.password_hash);
+      const playerRow = result.rows[0];
+      const ok = await bcrypt.compare(rawPass, playerRow.password_hash);
       if (!ok) {
         return sendJsonHttp(res, 401, { error: 'Usuário ou senha inválidos.' });
       }
 
-      const token = signPlayerToken(player);
+      const token = signPlayerToken(playerRow);
       return sendJsonHttp(res, 200, {
         token,
-        player: {
-          id: player.id,
-          username: player.username,
-          skinId: player.skin_id,
-          matchWins: player.match_wins
-        }
+        player: formatPlayerPayload(playerRow)
       });
     }
 
@@ -220,56 +290,37 @@ async function handleApiRequest(req, res, urlPath) {
       }
 
       const result = await pool.query(
-        'SELECT id, username, skin_id, match_wins FROM players WHERE id = $1',
+        'SELECT id, username, skin_id, has_conical_hat, match_wins FROM players WHERE id = $1',
         [auth.playerId]
       );
       if (result.rows.length === 0) {
         return sendJsonHttp(res, 404, { error: 'Conta não encontrada.' });
       }
 
-      const player = result.rows[0];
       return sendJsonHttp(res, 200, {
-        player: {
-          id: player.id,
-          username: player.username,
-          skinId: player.skin_id,
-          matchWins: player.match_wins
-        }
+        player: formatPlayerPayload(result.rows[0])
       });
     }
 
-    if (req.method === 'POST' && urlPath === '/api/save-progress') {
+    const isProgressRoute =
+      urlPath === '/api/progress' || urlPath === '/api/save-progress';
+    const isProgressMethod =
+      req.method === 'POST' || (req.method === 'PUT' && urlPath === '/api/progress');
+
+    if (isProgressMethod && isProgressRoute) {
       const auth = getAuthPlayer(req);
       if (!auth) {
         return sendJsonHttp(res, 401, { error: 'Faça login para salvar o progresso.' });
       }
 
-      const { skinId, matchWins } = await readJsonBody(req);
-      const cleanSkin = String(skinId || '').trim().slice(0, 40);
-      const parsedWins = matchWins !== undefined ? Math.max(0, Math.floor(Number(matchWins) || 0)) : null;
-
-      const updated = await pool.query(
-        `UPDATE players
-         SET skin_id = COALESCE(NULLIF($1, ''), skin_id),
-             match_wins = GREATEST(match_wins, COALESCE($2, match_wins)),
-             updated_at = NOW()
-         WHERE id = $3
-         RETURNING id, username, skin_id, match_wins`,
-        [cleanSkin, parsedWins, auth.playerId]
-      );
-
-      if (updated.rows.length === 0) {
+      const body = await readJsonBody(req);
+      const updatedRow = await persistPlayerProgress(auth.playerId, body);
+      if (!updatedRow) {
         return sendJsonHttp(res, 404, { error: 'Conta não encontrada.' });
       }
 
-      const player = updated.rows[0];
       return sendJsonHttp(res, 200, {
-        player: {
-          id: player.id,
-          username: player.username,
-          skinId: player.skin_id,
-          matchWins: player.match_wins
-        }
+        player: formatPlayerPayload(updatedRow)
       });
     }
 
@@ -293,7 +344,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Bloqueia acesso a pastas sensíveis como /server ou fora da raiz
   const relativePath = urlPath.replace(/^\/+/, '');
   if (relativePath === 'server' || relativePath.startsWith('server/')) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -383,7 +433,6 @@ function bindAccountSession(ws, sessionKey) {
   const me = clients.get(ws);
   if (!me || !sessionKey) return;
 
-  // Se este socket já estava vinculado a outra chave anterior, limpa
   if (me.sessionKey && me.sessionKey !== sessionKey && activeSessions.get(me.sessionKey) === ws) {
     activeSessions.delete(me.sessionKey);
   }
@@ -419,8 +468,10 @@ wss.on('connection', (ws) => {
   const id = 'p_' + (nextId++);
   clients.set(ws, {
     id,
+    playerId: null,
     name: 'Jogador',
-    skinId: 'cyan',
+    skinId: 'cyan_rat',
+    hasConicalHat: true,
     matchWins: 0,
     mode: 'lobby',
     roomId: null,
@@ -451,18 +502,42 @@ wss.on('connection', (ws) => {
 
     if (data.type === 'hello') {
       const tokenPayload = verifyPlayerToken(data.token);
+      if (tokenPayload && tokenPayload.playerId) {
+        me.playerId = tokenPayload.playerId;
+      }
+
       const rawName = tokenPayload && tokenPayload.username
         ? String(tokenPayload.username)
         : String(data.name || 'Jogador');
 
       me.name = rawName.trim().slice(0, 16) || 'Jogador';
-      me.skinId = String(data.skinId || 'cyan');
-      me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
+      if (data.skinId) me.skinId = String(data.skinId).slice(0, 40);
+      const parsedHat = parseOptionalBoolean(data.hasConicalHat);
+      if (parsedHat !== null) me.hasConicalHat = parsedHat;
+      if (data.matchWins !== undefined) {
+        me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
+      }
 
       const sessionKey = getSessionKey(me, tokenPayload);
       bindAccountSession(ws, sessionKey);
 
       sendJson(ws, { type: 'rooms', rooms: getRoomList() });
+    }
+
+    if (data.type === 'saveProgress') {
+      const tokenPayload = verifyPlayerToken(data.token) || (me.playerId ? { playerId: me.playerId } : null);
+      if (tokenPayload && tokenPayload.playerId) {
+        if (data.skinId) me.skinId = String(data.skinId).slice(0, 40);
+        const parsedHat = parseOptionalBoolean(data.hasConicalHat);
+        if (parsedHat !== null) me.hasConicalHat = parsedHat;
+        if (data.matchWins !== undefined) {
+          me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
+        }
+
+        persistPlayerProgress(tokenPayload.playerId, data).catch(err => {
+          console.error('Erro ao salvar progresso via socket:', err.message);
+        });
+      }
     }
 
     if (data.type === 'state') {
@@ -472,6 +547,10 @@ wss.on('connection', (ws) => {
       me.vy = Number(data.vy) || 0;
       me.facing = data.facing === -1 ? -1 : 1;
       me.mode = data.mode === 'match' ? 'match' : 'lobby';
+      const parsedHat = parseOptionalBoolean(data.hasConicalHat);
+      if (parsedHat !== null) {
+        me.hasConicalHat = parsedHat;
+      }
 
       const peers = [];
       for (const [sock, p] of clients.entries()) {
@@ -486,6 +565,23 @@ wss.on('connection', (ws) => {
       sendJson(ws, { type: 'peers', peers });
     }
 
+    if (data.type === 'dashHit' || data.type === 'doubleJumpHit') {
+      if (!me.roomId) return;
+      for (const [sock, p] of clients.entries()) {
+        if (sock !== ws && sock.readyState === WebSocket.OPEN && p.roomId === me.roomId) {
+          if (!data.targetId || p.id === data.targetId) {
+            sendJson(sock, {
+              type: data.type,
+              targetId: p.id,
+              kbX: Number(data.kbX) || 0,
+              kbY: Number(data.kbY) || -280,
+              isDouble: Boolean(data.isDouble || data.type === 'doubleJumpHit')
+            });
+          }
+        }
+      }
+    }
+
     if (data.type === 'createRoom') {
       leaveCurrentRoom(ws, id);
 
@@ -494,7 +590,7 @@ wss.on('connection', (ws) => {
         id: roomId,
         title: String(data.title || `Sala de ${me.name}`).trim().slice(0, 24) || `Sala de ${me.name}`,
         host: me.name,
-        mapIdx: Math.max(0, Math.min(5, Number(data.mapIdx) || 0)),
+        mapIdx: Math.max(0, Math.min(6, Number(data.mapIdx) || 0)),
         rounds: Math.max(1, Math.min(8, Number(data.rounds) || 4)),
         players: [id]
       };
