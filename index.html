@@ -1632,6 +1632,7 @@ const AUTH_TOKEN_KEY = 'eldash_auth_token';
 let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
 let authMode = 'login';
 let saveProgressTimer = null;
+let forcedLogoutPending = false;
 
 function getServerHttpBase() {
   const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
@@ -1744,6 +1745,7 @@ async function savePlayerProgress(immediate = false) {
 }
 
 function enterAuthenticatedLobby() {
+  forcedLogoutPending = false;
   startScreenEl.classList.add('hidden');
   lobbyReady = true;
   document.body.classList.add('ready-in-lobby');
@@ -1758,8 +1760,41 @@ function enterAuthenticatedLobby() {
   } catch (err) {}
 }
 
+function handleForceLogout(reason = 'Sua conta foi conectada em outro dispositivo.') {
+  forcedLogoutPending = true;
+  authToken = '';
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  remotePeers = [];
+  clearTouchInputs();
+
+  lobbyReady = false;
+  gameMode = 'lobby';
+  activePlatforms = [];
+  roundPaused = false;
+  matchFinished = false;
+  player.trail = [];
+
+  closeRoomsModal();
+  closeSkinShopModal();
+  document.body.classList.remove('ready-in-lobby', 'in-match');
+  lobbyShowcaseEl.classList.remove('active');
+  startPassInputEl.value = '';
+  setAuthMode('login');
+  setAuthFeedback(reason, false);
+  showBanner('DESCONECTADO', reason, 2200);
+  pushChat('Sistema', reason, 'sys');
+  setChatStatus('Desconectado', false);
+  startScreenEl.classList.remove('hidden');
+
+  if (ws) {
+    try { ws.close(4001, 'Logged in from another device'); } catch (e) {}
+    ws = null;
+  }
+}
+
 function logoutAccount() {
   markUserInteraction();
+  forcedLogoutPending = false;
   authToken = '';
   localStorage.removeItem(AUTH_TOKEN_KEY);
   sendSocket({ type: 'leaveRoom' });
@@ -1779,7 +1814,7 @@ function logoutAccount() {
 document.getElementById('btn-logout').addEventListener('click', logoutAccount);
 
 async function tryAutoLoginWithSavedToken() {
-  if (!authToken) return;
+  if (!authToken || forcedLogoutPending) return;
   setAuthFeedback('Restaurando sessão salva...', true);
   btnPlayStartEl.disabled = true;
 
@@ -1791,13 +1826,14 @@ async function tryAutoLoginWithSavedToken() {
       throw new Error('Sessão expirada');
     }
     const data = await res.json();
+    if (forcedLogoutPending) return;
     hydratePlayerFromServer(data.user || data.player || data);
     setAuthFeedback('');
     enterAuthenticatedLobby();
   } catch (err) {
     authToken = '';
     localStorage.removeItem(AUTH_TOKEN_KEY);
-    setAuthFeedback('');
+    if (!forcedLogoutPending) setAuthFeedback('');
   } finally {
     btnPlayStartEl.disabled = false;
   }
@@ -2202,6 +2238,7 @@ window.equipSkinFromShop = function(id) {
   playTone(540, 'sine', 0.09, 0.05, 140);
   sendSocket({
     type: 'hello',
+    token: authToken,
     name: playerDisplayName,
     skinId: currentSkin.id,
     hasConicalHat
@@ -2216,6 +2253,7 @@ function toggleConicalHat() {
   playTone(hasConicalHat ? 620 : 380, 'triangle', 0.09, 0.055, hasConicalHat ? 150 : -110);
   sendSocket({
     type: 'hello',
+    token: authToken,
     name: playerDisplayName,
     skinId: currentSkin.id,
     hasConicalHat
@@ -2265,6 +2303,7 @@ function applyPlayerName(rawName, persist = true) {
   if (lobbyReady) {
     sendSocket({
       type: 'hello',
+      token: authToken,
       name: playerDisplayName,
       skinId: currentSkin.id,
       hasConicalHat
@@ -2390,6 +2429,7 @@ function mergeRemotePeers(incomingPeers) {
 }
 
 function connectSocket() {
+  if (forcedLogoutPending) return;
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
     return;
   }
@@ -2418,6 +2458,11 @@ function connectSocket() {
     try {
       data = JSON.parse(event.data);
     } catch {
+      return;
+    }
+
+    if (data.type === 'force_logout') {
+      handleForceLogout(data.reason || 'Sua conta foi conectada em outro dispositivo.');
       return;
     }
 
@@ -2467,8 +2512,12 @@ function connectSocket() {
     }
   });
 
-  ws.addEventListener('close', () => {
+  ws.addEventListener('close', (event) => {
     remotePeers = [];
+    if (event && event.code === 4001 && !forcedLogoutPending) {
+      handleForceLogout('Sua conta foi conectada em outro dispositivo.');
+      return;
+    }
     setChatStatus('Offline', false);
   });
 
@@ -3047,6 +3096,7 @@ roomSearchInputEl.addEventListener('input', renderPublicRooms);
 document.getElementById('btn-refresh-rooms').onclick = () => {
   sendSocket({
     type: 'hello',
+    token: authToken,
     name: playerDisplayName,
     skinId: currentSkin.id,
     hasConicalHat
