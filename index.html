@@ -147,14 +147,14 @@
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
   }
 
-  /* ================= 2. LOBBY LIMPO FOCADO NO PERSONAGEM ================= */
+  /* ================= 2. LOBBY MOBILE FULL-STAGE ================= */
   #lobby-showcase-ui {
     position: fixed;
     inset: 0;
     display: none;
     flex-direction: column;
     justify-content: space-between;
-    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     z-index: 22;
     pointer-events: none;
   }
@@ -169,40 +169,42 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 8px;
+    z-index: 3;
   }
   .lobby-player-pill {
     display: flex;
     align-items: center;
-    gap: 10px;
-    background: rgba(9, 18, 36, 0.88);
-    border: 1.5px solid rgba(125, 211, 252, 0.38);
-    border-radius: 16px;
-    padding: 6px 12px 6px 8px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    gap: 8px;
+    background: rgba(8, 16, 34, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(125, 211, 252, 0.34);
+    border-radius: 14px;
+    padding: 4px 10px 4px 5px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   }
   .lobby-top-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 11px;
-    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(255, 255, 255, 0.32);
     background: #0a1426;
     flex-shrink: 0;
   }
   .lobby-name-edit-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
   #lobby-name-input {
-    width: 128px;
-    background: rgba(15, 23, 42, 0.78);
-    border: 1px solid rgba(125, 211, 252, 0.35);
-    border-radius: 8px;
-    padding: 3px 8px;
+    width: 112px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.32);
+    border-radius: 7px;
+    padding: 2px 7px;
     color: #ffffff;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 800;
     outline: none;
     user-select: text;
@@ -213,193 +215,206 @@
     border-color: #fde047;
   }
   .lobby-sub-tag {
-    font-size: 10.5px;
+    font-size: 9.5px;
     color: #93c5fd;
     font-weight: 700;
+    margin-top: 1px;
   }
 
   .lobby-top-stats {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
   .stat-chip {
-    background: rgba(9, 18, 36, 0.88);
+    background: rgba(8, 16, 34, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(250, 204, 21, 0.42);
-    border-radius: 12px;
-    padding: 6px 11px;
-    font-size: 11.5px;
-    font-weight: 800;
+    border-radius: 11px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 900;
     color: #fef08a;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
   }
 
-  .lobby-center-wrap {
+  .lobby-stage-layout {
     flex: 1;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(150px, 195px) 1fr minmax(155px, 205px);
     align-items: center;
-    justify-content: center;
-    min-height: 0;
-    padding: 8px 0;
-  }
-  .hero-stage-card {
-    width: 100%;
-    max-width: 580px;
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-    background: linear-gradient(160deg, rgba(11, 23, 46, 0.82), rgba(7, 14, 28, 0.68));
-    border: 1.5px solid rgba(125, 211, 252, 0.36);
-    border-radius: 22px;
-    padding: 14px 18px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
-    overflow-y: auto;
-  }
-  .hero-top-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .hero-kicker {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: 0.7px;
-    text-transform: uppercase;
-    color: #fde047;
-    background: rgba(250, 204, 21, 0.14);
-    border: 1px solid rgba(253, 224, 71, 0.38);
-    padding: 2px 8px;
-    border-radius: 999px;
-    margin-bottom: 4px;
-  }
-  .hero-title-display {
-    font-size: 22px;
-    font-weight: 900;
-    color: #ffffff;
-    letter-spacing: 0.5px;
-  }
-  .hero-skin-caption {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #7dd3fc;
-  }
-
-  .hero-center-stage {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2px 0;
-  }
-  #hero-preview-canvas {
-    width: 148px;
-    height: 148px;
-  }
-  .hero-pedestal {
-    width: 170px;
-    height: 22px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.54) 0%, rgba(14, 116, 144, 0.18) 65%, transparent 100%);
-    border: 1px solid rgba(186, 230, 253, 0.38);
-    margin-top: -10px;
-  }
-
-  .skin-section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 8px;
-    margin-bottom: 7px;
+    min-height: 0;
+    pointer-events: none;
   }
-  .skin-strip-label {
-    font-size: 10px;
-    font-weight: 800;
+
+  .lobby-left-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: rgba(8, 17, 36, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    border-radius: 16px;
+    padding: 9px 10px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+  }
+  .dock-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .dock-label {
+    font-size: 9.5px;
+    font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.45px;
-    color: #cbd5e1;
+    color: #93c5fd;
+  }
+  .lobby-skin-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .lobby-skin-swatch {
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1.5px solid rgba(148, 163, 184, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.65;
+  }
+  .lobby-skin-swatch.equipped {
+    border-color: #fde047;
+    background: rgba(2, 132, 199, 0.36);
+    opacity: 1;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.3);
+  }
+  .color-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
   }
   .btn-open-skin-shop {
-    background: linear-gradient(135deg, rgba(2, 132, 199, 0.36), rgba(56, 189, 248, 0.22));
+    width: 100%;
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.42), rgba(56, 189, 248, 0.24));
     color: #fef08a;
-    border: 1px solid rgba(253, 224, 71, 0.65);
-    border-radius: 9px;
-    padding: 4px 10px;
+    border: 1px solid rgba(253, 224, 71, 0.6);
+    border-radius: 10px;
+    padding: 6px 8px;
     font-size: 10.5px;
     font-weight: 900;
     letter-spacing: 0.4px;
     text-transform: uppercase;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   }
-  .btn-open-skin-shop:hover {
-    border-color: #fde047;
-    background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(56, 189, 248, 0.26));
+  .btn-open-skin-shop:active {
+    transform: scale(0.96);
   }
 
-  .lobby-skin-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+  .hero-open-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
   }
-  .lobby-skin-card {
-    background: rgba(15, 23, 42, 0.62);
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    border-radius: 10px;
-    padding: 6px 8px;
-    color: #94a3b8;
+  .hero-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #fde047;
+    background: rgba(9, 18, 36, 0.72);
+    border: 1px solid rgba(253, 224, 71, 0.36);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 2px;
+  }
+  .hero-title-display {
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+    letter-spacing: 0.4px;
+  }
+  .hero-skin-caption {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #7dd3fc;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  }
+  #hero-preview-canvas {
+    width: 168px;
+    height: 168px;
+    margin: -4px 0 -14px;
+  }
+  .hero-pedestal {
+    width: 175px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.6) 0%, rgba(14, 116, 144, 0.2) 65%, transparent 100%);
+    border: 1px solid rgba(186, 230, 253, 0.42);
+    box-shadow: 0 8px 22px rgba(2, 132, 199, 0.35);
+  }
+
+  .lobby-right-dock {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .map-pill-card {
+    background: rgba(8, 17, 36, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    border-radius: 14px;
+    padding: 8px 10px;
+    text-align: right;
+  }
+  .map-pill-kicker {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #93c5fd;
+  }
+  .map-pill-name {
     font-size: 11px;
     font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    text-align: left;
-    opacity: 0.72;
-    cursor: not-allowed;
+    color: #f8fafc;
+    margin-top: 2px;
+    line-height: 1.25;
   }
-  .lobby-skin-card-left {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-  .lobby-skin-card.equipped {
-    background: rgba(2, 132, 199, 0.34);
-    border-color: #38bdf8;
-    color: #ffffff;
-    opacity: 1;
-  }
-  .skin-lock-tag {
-    font-size: 9px;
+  .btn-play-lobby {
+    background: linear-gradient(135deg, #facc15, #fde047);
+    border: 2px solid #fef9c3;
+    border-radius: 16px;
+    padding: 13px 14px;
+    color: #090d16;
+    font-size: 13px;
     font-weight: 900;
+    letter-spacing: 0.5px;
     text-transform: uppercase;
-    padding: 1px 5px;
-    border-radius: 6px;
-    background: rgba(250, 204, 21, 0.16);
-    color: #fde047;
-    flex-shrink: 0;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(250, 204, 21, 0.32), 0 4px 12px rgba(0, 0, 0, 0.45);
   }
-  .lobby-skin-card.equipped .skin-lock-tag {
-    background: rgba(56, 189, 248, 0.22);
-    color: #7dd3fc;
-  }
-  .color-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .lobby-footer {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    flex-wrap: wrap;
+  .btn-play-lobby:active {
+    transform: scale(0.96);
   }
 
   /* ================= MODAIS (SALAS & LOJA DE SKINS) ================= */
@@ -419,7 +434,7 @@
   .modal-card {
     width: 100%;
     max-width: 490px;
-    max-height: calc(100vh - 36px);
+    max-height: calc(100vh - 28px);
     display: flex;
     flex-direction: column;
     background: linear-gradient(160deg, rgba(12, 24, 48, 0.98), rgba(7, 14, 29, 0.99));
@@ -574,7 +589,6 @@
     white-space: nowrap;
   }
 
-  /* Loja de Skins & Meus Itens */
   .shop-top-preview {
     display: flex;
     align-items: center;
@@ -630,57 +644,10 @@
     border-radius: 7px;
     background: rgba(250, 204, 21, 0.18);
     color: #fde047;
-    white-space: nowrap;
   }
   .shop-skin-item.equipped .shop-skin-badge {
     background: #fde047;
     color: #090d16;
-  }
-
-  .my-item-card {
-    background: #101c34;
-    border: 1.5px solid rgba(56, 189, 248, 0.32);
-    border-radius: 14px;
-    padding: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .my-item-card.equipped {
-    background: rgba(2, 132, 199, 0.28);
-    border-color: #fde047;
-  }
-  .my-item-info {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .my-item-title {
-    font-size: 13px;
-    font-weight: 900;
-    color: #ffffff;
-  }
-  .my-item-desc {
-    font-size: 11px;
-    color: #94a3b8;
-    font-weight: 600;
-  }
-  .btn-toggle-item {
-    border: none;
-    border-radius: 9px;
-    padding: 8px 13px;
-    font-size: 11px;
-    font-weight: 900;
-    text-transform: uppercase;
-    cursor: pointer;
-    white-space: nowrap;
-    background: linear-gradient(135deg, #10b981, #34d399);
-    color: #052e16;
-  }
-  .btn-toggle-item.remove {
-    background: linear-gradient(135deg, #ef4444, #f87171);
-    color: #ffffff;
   }
 
   /* ================= HUD DURANTE A BATALHA ================= */
@@ -842,13 +809,13 @@
 
   #duel-banner {
     position: fixed;
-    top: 22%;
+    top: 18%;
     left: 50%;
     transform: translate(-50%, -50%) scale(0.95);
-    background: rgba(9, 14, 28, 0.96);
+    background: rgba(9, 14, 28, 0.95);
     border: 2px solid #fde047;
-    border-radius: 16px;
-    padding: 11px 20px;
+    border-radius: 14px;
+    padding: 9px 18px;
     text-align: center;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
     opacity: 0;
@@ -857,15 +824,17 @@
     z-index: 65;
   }
   #duel-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  #duel-banner h2 { font-size: 16px; color: #fde047; margin-bottom: 2px; }
-  #duel-banner p { font-size: 11.5px; color: #cbd5e1; }
+  #duel-banner h2 { font-size: 15px; color: #fde047; margin-bottom: 2px; }
+  #duel-banner p { font-size: 11px; color: #cbd5e1; }
 
   #chat-dock {
     position: fixed;
-    bottom: 92px;
-    right: max(14px, env(safe-area-inset-right));
-    width: min(295px, calc(100% - 28px));
-    background: rgba(8, 15, 30, 0.92);
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(14px, env(safe-area-inset-left));
+    width: min(260px, 42vw);
+    background: rgba(8, 15, 30, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(56, 189, 248, 0.36);
     border-radius: 13px;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
@@ -876,9 +845,14 @@
   body.ready-in-lobby #chat-dock {
     display: block;
   }
+  body.in-match #chat-dock {
+    left: auto;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: 86px;
+  }
   #chat-dock.minimized {
     width: auto;
-    min-width: 142px;
+    min-width: 132px;
     border-radius: 10px;
   }
   #chat-dock.minimized #chat-messages,
@@ -918,20 +892,20 @@
     cursor: pointer;
   }
   #chat-messages {
-    max-height: 68px;
+    max-height: 56px;
     overflow-y: auto;
-    padding: 6px 9px;
-    font-size: 10.5px;
-    line-height: 1.35;
+    padding: 5px 8px;
+    font-size: 10px;
+    line-height: 1.32;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
   }
   .chat-line {
     color: #e2e8f0;
     word-break: break-word;
     background: rgba(15, 23, 42, 0.72);
-    padding: 3px 7px;
+    padding: 2px 6px;
     border-radius: 6px;
   }
   .chat-line .tag-sys { color: #38bdf8; font-weight: 800; }
@@ -940,8 +914,8 @@
   #chat-form {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 6px 4px 9px;
+    gap: 5px;
+    padding: 4px 6px 4px 8px;
     border-top: 1px solid rgba(56, 189, 248, 0.18);
     background: #0c1426;
   }
@@ -951,8 +925,8 @@
     border: none;
     outline: none;
     color: #f8fafc;
-    padding: 4px;
-    font-size: 11px;
+    padding: 3px;
+    font-size: 10.5px;
     user-select: text;
     -webkit-user-select: text;
     touch-action: manipulation;
@@ -963,8 +937,8 @@
     color: #061021;
     border: none;
     border-radius: 7px;
-    padding: 5px 10px;
-    font-size: 10.5px;
+    padding: 4px 9px;
+    font-size: 10px;
     font-weight: 800;
     cursor: pointer;
   }
@@ -1078,29 +1052,36 @@
       padding: 9px 14px;
       font-size: 12.5px;
     }
-    .hero-stage-card {
-      max-width: 480px;
-      padding: 10px 14px;
+    .lobby-stage-layout {
+      grid-template-columns: 152px 1fr 164px;
       gap: 6px;
-      border-radius: 16px;
     }
     #hero-preview-canvas {
-      width: 108px;
-      height: 108px;
+      width: 138px;
+      height: 138px;
     }
-    .hero-title-display { font-size: 18px; }
-    .lobby-skin-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .hero-pedestal {
+      width: 145px;
+      height: 18px;
+    }
+    .hero-title-display { font-size: 17px; }
+    .hero-skin-caption { font-size: 9.5px; }
+    .btn-play-lobby {
+      padding: 10px 10px;
+      font-size: 11.5px;
+      border-radius: 13px;
+    }
     .shop-skins-grid { grid-template-columns: 1fr; }
     .duel-card { min-width: 175px; padding: 6px 9px; }
     .rival-box { min-width: 158px; padding: 6px 9px; }
     .avatar-canvas { width: 26px; height: 26px; }
     .player-name, .rival-name { font-size: 11.5px; }
     .touch-btn { width: 58px; height: 58px; border-radius: 16px; font-size: 14px; }
-    #chat-dock {
+    body.in-match #chat-dock {
       bottom: 84px;
-      width: min(240px, calc(100% - 190px));
+      width: min(230px, calc(100% - 190px));
     }
-    #chat-messages { max-height: 54px; font-size: 10px; }
+    #chat-messages { max-height: 44px; font-size: 9.5px; }
   }
 </style>
 </head>
@@ -1128,60 +1109,52 @@
         <div class="lobby-name-edit-row">
           <input id="lobby-name-input" type="text" maxlength="16" value="Jogador" aria-label="Nome do personagem" />
         </div>
-        <div class="lobby-sub-tag" id="lobby-room-summary">Quarto • Fenda da Floresta (2 Pisos) (4 Rounds)</div>
+        <div class="lobby-sub-tag" id="lobby-room-summary">Quarto • Fenda da Floresta (4R)</div>
       </div>
     </div>
 
     <div class="lobby-top-stats">
       <div class="stat-chip" id="lobby-wins-chip">Vitórias: 0</div>
-      <button type="button" class="ui-btn" id="lobby-toggle-sound">Som: Ligado</button>
+      <button type="button" class="ui-btn" id="lobby-toggle-sound">Som: On</button>
     </div>
   </div>
 
-  <div class="lobby-center-wrap">
-    <div class="hero-stage-card">
-      <div class="hero-top-row">
-        <div>
-          <span class="hero-kicker">Personagem • Rato Básico</span>
-          <div class="hero-title-display" id="hero-title-name">Jogador</div>
-          <div class="hero-skin-caption" id="hero-skin-label">Aether Ciano • Rato Básico</div>
-        </div>
-        <button type="button" class="ui-btn primary" id="btn-open-rooms-modal">
-          Criar / Procurar Sala
-        </button>
+  <div class="lobby-stage-layout">
+    <aside class="lobby-left-dock">
+      <div class="dock-header-row">
+        <span class="dock-label">Estilos</span>
+        <span class="dock-label" style="color:#fde047;" id="lobby-skin-count">6</span>
       </div>
+      <div class="lobby-skin-grid" id="lobby-skin-grid"></div>
+      <button type="button" class="btn-open-skin-shop" id="btn-open-skin-shop">
+        Loja de Skins
+      </button>
+    </aside>
 
-      <div class="hero-center-stage">
-        <canvas id="hero-preview-canvas" width="240" height="240"></canvas>
-        <div class="hero-pedestal"></div>
-      </div>
-
-      <div>
-        <div class="skin-section-header">
-          <span class="skin-strip-label">Estilo Visual</span>
-          <button type="button" class="btn-open-skin-shop" id="btn-open-skin-shop">
-            Loja de Skins & Itens
-          </button>
-        </div>
-        <div class="lobby-skin-grid" id="lobby-skin-grid"></div>
-      </div>
+    <div class="hero-open-stage">
+      <span class="hero-badge-pill">Rato Básico</span>
+      <div class="hero-title-display" id="hero-title-name">Jogador</div>
+      <div class="hero-skin-caption" id="hero-skin-label">Aether Ciano • Chapéu Cônico &amp; Bambu</div>
+      <canvas id="hero-preview-canvas" width="240" height="240"></canvas>
+      <div class="hero-pedestal"></div>
     </div>
-  </div>
 
-  <div class="lobby-footer">
-    <span style="font-size:11px;color:#cbd5e1;font-weight:700;" id="lobby-selected-info">
-      Selecionado: Fenda da Floresta (2 Pisos) • 4 Rounds
-    </span>
+    <aside class="lobby-right-dock">
+      <div class="map-pill-card">
+        <div class="map-pill-kicker">Arena Atual</div>
+        <div class="map-pill-name" id="lobby-selected-info">Fenda da Floresta • 4R</div>
+      </div>
+      <button type="button" class="btn-play-lobby" id="btn-open-rooms-modal">
+        Jogar / Salas
+      </button>
+    </aside>
   </div>
 </section>
 
-<div id="skin-shop-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Loja de Skins e Meus Itens">
+<div id="skin-shop-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Loja de Skins">
   <div class="modal-card">
     <div class="modal-header">
-      <div class="lobby-tabs">
-        <button type="button" class="lobby-tab active" id="tab-shop-skins">Loja de Skins</button>
-        <button type="button" class="lobby-tab" id="tab-my-items">Meus Itens</button>
-      </div>
+      <span class="modal-title">Loja de Skins • Estilo Oriental</span>
       <button type="button" class="ui-btn" id="btn-close-skin-shop">Fechar</button>
     </div>
     <div class="hub-scroll-body">
@@ -1189,22 +1162,15 @@
         <canvas id="shop-preview-avatar" width="96" height="96"></canvas>
         <div>
           <div style="font-size:13px;font-weight:900;color:#ffffff;" id="shop-active-skin-title">Aether Ciano</div>
-          <div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-top:2px;" id="shop-hat-status-caption">
-            Chapéu Cônico + Orelhas: Equipado
+          <div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-top:2px;">
+            Chapéu Cônico + Bambu Oriental incluídos
           </div>
           <div style="font-size:10.5px;color:#cbd5e1;margin-top:4px;">
-            Use a aba "Meus Itens" para tirar ou colocar o chapéu com orelhas.
+            Alterações de skin só podem ser feitas aqui na loja.
           </div>
         </div>
       </div>
-
-      <div id="panel-shop-skins">
-        <div class="shop-skins-grid" id="shop-skins-grid"></div>
-      </div>
-
-      <div id="panel-my-items" style="display:none;">
-        <div id="my-items-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
+      <div class="shop-skins-grid" id="shop-skins-grid"></div>
     </div>
   </div>
 </div>
@@ -1315,7 +1281,7 @@
 
 <div id="chat-dock">
   <div class="chat-header">
-    <span>Chat da Sala</span>
+    <span>Chat</span>
     <div class="chat-header-right">
       <span id="ui-chat-status">Conectando...</span>
       <button type="button" id="btn-toggle-chat" title="Fechar / recolher chat">—</button>
@@ -1323,8 +1289,8 @@
   </div>
   <div id="chat-messages"></div>
   <form id="chat-form">
-    <input id="chat-input" type="text" maxlength="140" placeholder="Mensagem ou /limpar..." autocomplete="off" />
-    <button id="chat-send" type="submit">Enviar</button>
+    <input id="chat-input" type="text" maxlength="140" placeholder="Mensagem..." autocomplete="off" />
+    <button id="chat-send" type="submit">OK</button>
   </form>
 </div>
 
@@ -1352,7 +1318,8 @@ const player = {
   dashTimer: 0, dashCooldown: 0, dashSpeedActive: 710, isDoubleDashActive: false,
   doubleDashCooldown: 0, dashDirX: 1, dashDirY: 0,
   staggerTimer: 0,
-  bounceCooldown: 0, bounces: 0, matchWins: 0
+  bounceCooldown: 0, bounces: 0, matchWins: 0,
+  trail: []
 };
 
 function isMobileDevice() {
@@ -1362,18 +1329,18 @@ function isMobileDevice() {
 
 function rebuildBackgroundCache() {
   cachedBgLobby = ctx.createLinearGradient(0, 0, W, H);
-  cachedBgLobby.addColorStop(0, '#07142b');
-  cachedBgLobby.addColorStop(0.55, '#0c2447');
-  cachedBgLobby.addColorStop(1, '#13345e');
+  cachedBgLobby.addColorStop(0, '#061126');
+  cachedBgLobby.addColorStop(0.5, '#0b2244');
+  cachedBgLobby.addColorStop(1, '#12335e');
 
   cachedBgMatch = ctx.createLinearGradient(0, 0, 0, H);
-  cachedBgMatch.addColorStop(0, '#060a14');
-  cachedBgMatch.addColorStop(0.55, '#0b162a');
-  cachedBgMatch.addColorStop(1, '#10213b');
+  cachedBgMatch.addColorStop(0, '#081024');
+  cachedBgMatch.addColorStop(0.55, '#0e1f3d');
+  cachedBgMatch.addColorStop(1, '#152d54');
 }
 
 function updateCamera(dt, snap = false) {
-  if (typeof gameMode === 'undefined' || gameMode !== 'match' || !currentArena) return;
+  if (gameMode !== 'match' || !currentArena) return;
   const worldW = currentArena.width;
   const worldH = currentArena.height;
 
@@ -1461,6 +1428,20 @@ let soundEnabled = true;
 let userInteracted = false;
 let audioCtx = null;
 
+function syncSoundButtons() {
+  const txt = soundEnabled ? 'Som: On' : 'Som: Off';
+  const lobbyBtn = document.getElementById('lobby-toggle-sound');
+  const hudBtn = document.getElementById('hud-toggle-sound');
+  if (lobbyBtn) lobbyBtn.textContent = txt;
+  if (hudBtn) hudBtn.textContent = soundEnabled ? 'Som: On' : 'Som: Off';
+}
+
+function toggleSound() {
+  markUserInteraction();
+  soundEnabled = !soundEnabled;
+  syncSoundButtons();
+}
+
 function markUserInteraction() {
   userInteracted = true;
   if (soundEnabled && !audioCtx) {
@@ -1492,7 +1473,7 @@ function playTone(freq, type, duration, vol = 0.07, slide = 0) {
   } catch (e) {}
 }
 
-/* ================= ESTILOS BÁSICOS + INVENTÁRIO DE ITENS ================= */
+/* ================= ESTILOS BÁSICOS + ACESSÓRIO ORIENTAL ================= */
 const SKINS = [
   { id: 'cyan_rat', name: 'Aether Ciano', animal: 'rat', animalLabel: 'Rato Básico', body: '#38bdf8', ear: '#bae6fd', hat: '#eab308', hatShade: '#ca8a04' },
   { id: 'sakura_rat', name: 'Rato Sakura', animal: 'rat', animalLabel: 'Rato Básico', body: '#f472b6', ear: '#fbcfe8', hat: '#f59e0b', hatShade: '#d97706' },
@@ -1503,8 +1484,6 @@ const SKINS = [
 ];
 
 let currentSkin = SKINS[0];
-let hasConicalHatEquipped = true;
-let shopActiveTab = 'skins';
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 
@@ -1514,8 +1493,8 @@ const startNameInputEl = document.getElementById('start-name-input');
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
+const lobbySkinCountEl = document.getElementById('lobby-skin-count');
 const shopSkinsGridEl = document.getElementById('shop-skins-grid');
-const myItemsListEl = document.getElementById('my-items-list');
 const heroTitleNameEl = document.getElementById('hero-title-name');
 const heroSkinLabelEl = document.getElementById('hero-skin-label');
 const lobbyRoomSummaryEl = document.getElementById('lobby-room-summary');
@@ -1523,6 +1502,8 @@ const lobbyWinsChipEl = document.getElementById('lobby-wins-chip');
 const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
 const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
+
+if (lobbySkinCountEl) lobbySkinCountEl.textContent = String(SKINS.length);
 
 function getSkinById(id) {
   return SKINS.find(s => s.id === id) || SKINS[0];
@@ -1591,7 +1572,6 @@ function drawAnimalEars(context, ear, airLift = 0) {
 
   const baseLift = airLift * 0.65;
 
-  // Orelha esquerda passando por dentro do chapéu e saindo em cima dele
   context.save();
   context.translate(-7.2, -18.5 - baseLift);
   context.rotate(-0.28);
@@ -1606,7 +1586,6 @@ function drawAnimalEars(context, ear, airLift = 0) {
   context.fill();
   context.restore();
 
-  // Orelha direita passando por dentro do chapéu e saindo em cima dele
   context.save();
   context.translate(7.2, -18.5 - baseLift);
   context.rotate(0.28);
@@ -1652,7 +1631,6 @@ function drawConicalHat(context, skinObj, airLift = 0) {
   context.fill();
   context.stroke();
 
-  // Linhas estruturais do chapéu cônico
   context.strokeStyle = 'rgba(15, 23, 42, 0.38)';
   context.lineWidth = 1;
   context.beginPath();
@@ -1673,34 +1651,35 @@ function drawCharacterSprite(context, skinObj, options = {}) {
     strokeColor = '#ffffff',
     lineWidth = 2.1,
     showTail = false,
-    tailWave = 0,
-    showHatAndEars = true
+    tailWave = 0
   } = options;
 
   if (showTail) {
+    const tDir = facing === 0 ? 1 : facing;
     context.save();
     context.strokeStyle = skinObj.ear;
-    context.lineWidth = 2.4;
+    context.lineWidth = 2.3;
     context.lineCap = 'round';
     context.beginPath();
-    context.moveTo(-12, 8);
-    context.quadraticCurveTo(-22, 5 + tailWave, -24, -4);
+    context.moveTo(-tDir * 12, 8);
+    context.quadraticCurveTo(-tDir * 21, 5 + tailWave, -tDir * 23, -4);
     context.stroke();
     context.restore();
   }
 
-  // 1. Bambu atrás do personagem
   drawBambooBack(context, bambooSway);
 
-  // 2. Corpo do personagem
-  context.fillStyle = skinObj.body;
+  const bodyGrad = context.createLinearGradient(0, -13, 0, 13);
+  bodyGrad.addColorStop(0, '#ffffff');
+  bodyGrad.addColorStop(0.18, skinObj.body);
+  bodyGrad.addColorStop(1, skinObj.body);
+  context.fillStyle = bodyGrad;
   drawRoundedRect(context, -13, -13, 26, 26, 8);
   context.fill();
   context.lineWidth = lineWidth;
   context.strokeStyle = strokeColor;
   context.stroke();
 
-  // 3. Olhos
   const ex = facing * 4;
   context.fillStyle = '#090d16';
   context.beginPath();
@@ -1714,14 +1693,11 @@ function drawCharacterSprite(context, skinObj, options = {}) {
   context.arc(ex + 2.7, -0.3, 0.85, 0, 6.283185);
   context.fill();
 
-  // 4 & 5. Skin do Chapéu Cônico com Orelhas (somente quando equipado)
-  if (showHatAndEars) {
-    drawConicalHat(context, skinObj, earLift);
-    drawAnimalEars(context, skinObj.ear, earLift);
-  }
+  drawConicalHat(context, skinObj, earLift);
+  drawAnimalEars(context, skinObj.ear, earLift);
 }
 
-function drawAvatarPortrait(targetCanvas, skinObj, showHatAndEars = true) {
+function drawAvatarPortrait(targetCanvas, skinObj) {
   if (!targetCanvas) return;
   const actx = targetCanvas.getContext('2d');
   const cw = targetCanvas.width;
@@ -1735,7 +1711,7 @@ function drawAvatarPortrait(targetCanvas, skinObj, showHatAndEars = true) {
   actx.fillRect(0, 0, cw, ch);
 
   actx.save();
-  actx.translate(cw * 0.52, showHatAndEars ? ch * 0.66 : ch * 0.56);
+  actx.translate(cw * 0.52, ch * 0.66);
   const sc = Math.min(cw, ch) / 66;
   actx.scale(sc, sc);
   drawCharacterSprite(actx, skinObj, {
@@ -1743,18 +1719,12 @@ function drawAvatarPortrait(targetCanvas, skinObj, showHatAndEars = true) {
     bambooSway: 0,
     facing: 0,
     strokeColor: '#ffffff',
-    lineWidth: 1.9,
-    showHatAndEars
+    lineWidth: 1.9
   });
   actx.restore();
 }
 
-let lastHeroPreviewDraw = 0;
 function drawHeroShowcaseCanvas(nowSec) {
-  const nowMs = nowSec * 1000;
-  if (nowMs - lastHeroPreviewDraw < 33) return;
-  lastHeroPreviewDraw = nowMs;
-
   const heroCanvas = document.getElementById('hero-preview-canvas');
   if (!heroCanvas) return;
   const hctx = heroCanvas.getContext('2d');
@@ -1768,7 +1738,7 @@ function drawHeroShowcaseCanvas(nowSec) {
 
   hctx.save();
   hctx.translate(cw * 0.52, ch * 0.60 + bob);
-  hctx.scale(2.35, 2.35);
+  hctx.scale(2.55, 2.55);
 
   drawCharacterSprite(hctx, currentSkin, {
     earLift: earWiggle * 0.6,
@@ -1777,78 +1747,31 @@ function drawHeroShowcaseCanvas(nowSec) {
     strokeColor: '#ffffff',
     lineWidth: 2.1,
     showTail: true,
-    tailWave: Math.sin(nowSec * 4) * 3,
-    showHatAndEars: hasConicalHatEquipped
+    tailWave: Math.sin(nowSec * 4) * 3
   });
 
   hctx.restore();
-}
-
-function sendPlayerProfileSync() {
-  sendSocket({
-    type: 'hello',
-    name: playerDisplayName,
-    skinId: currentSkin.id,
-    hasConicalHat: hasConicalHatEquipped
-  });
 }
 
 function renderLobbySkins() {
   lobbySkinGridEl.innerHTML = SKINS.map(s => {
     const isEquipped = s.id === currentSkin.id;
     return `
-      <div class="lobby-skin-card ${isEquipped ? 'equipped' : ''}" title="Abra a Loja de Skins para alterar">
-        <div class="lobby-skin-card-left">
-          <span class="color-dot" style="background:${s.body}"></span>
-          <span>${s.name}</span>
-        </div>
-        <span class="skin-lock-tag">${isEquipped ? 'Atual' : 'Loja'}</span>
+      <div class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${s.name} (Alterável na Loja)">
+        <span class="color-dot" style="background:${s.body}"></span>
       </div>
     `;
   }).join('');
 
-  const hatLabel = hasConicalHatEquipped ? ' + Chapéu Cônico & Orelhas' : ' • Sem Chapéu';
-  heroSkinLabelEl.textContent = `${currentSkin.name} • ${currentSkin.animalLabel}${hatLabel}`;
-  drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasConicalHatEquipped);
-  drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasConicalHatEquipped);
+  heroSkinLabelEl.textContent = `${currentSkin.name} • Chapéu Cônico & Bambu`;
+  drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin);
+  drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin);
   renderSkinShopModal();
-}
-
-function setShopModalTab(tab) {
-  shopActiveTab = tab;
-  document.getElementById('tab-shop-skins').classList.toggle('active', tab === 'skins');
-  document.getElementById('tab-my-items').classList.toggle('active', tab === 'items');
-  document.getElementById('panel-shop-skins').style.display = tab === 'skins' ? 'block' : 'none';
-  document.getElementById('panel-my-items').style.display = tab === 'items' ? 'block' : 'none';
-}
-
-document.getElementById('tab-shop-skins').addEventListener('click', () => setShopModalTab('skins'));
-document.getElementById('tab-my-items').addEventListener('click', () => setShopModalTab('items'));
-
-function renderMyItemsPanel() {
-  if (!myItemsListEl) return;
-  myItemsListEl.innerHTML = `
-    <div class="my-item-card ${hasConicalHatEquipped ? 'equipped' : ''}">
-      <div class="my-item-info">
-        <div class="my-item-title">Chapéu Cônico + Orelhas</div>
-        <div class="my-item-desc">
-          Skin de cabeça oriental com orelhas integradas. Estado: <b>${hasConicalHatEquipped ? 'Equipado' : 'Guardado'}</b>
-        </div>
-      </div>
-      <button type="button" class="btn-toggle-item ${hasConicalHatEquipped ? 'remove' : ''}" onclick="toggleConicalHatItem()">
-        ${hasConicalHatEquipped ? 'Tirar' : 'Colocar'}
-      </button>
-    </div>
-  `;
 }
 
 function renderSkinShopModal() {
   document.getElementById('shop-active-skin-title').textContent = `${currentSkin.name} • ${currentSkin.animalLabel}`;
-  document.getElementById('shop-hat-status-caption').textContent = hasConicalHatEquipped
-    ? 'Chapéu Cônico + Orelhas: Equipado'
-    : 'Chapéu Cônico + Orelhas: Removido';
-
-  drawAvatarPortrait(document.getElementById('shop-preview-avatar'), currentSkin, hasConicalHatEquipped);
+  drawAvatarPortrait(document.getElementById('shop-preview-avatar'), currentSkin);
 
   shopSkinsGridEl.innerHTML = SKINS.map(s => {
     const isEquipped = s.id === currentSkin.id;
@@ -1862,29 +1785,18 @@ function renderSkinShopModal() {
       </button>
     `;
   }).join('');
-
-  renderMyItemsPanel();
 }
-
-window.toggleConicalHatItem = function() {
-  markUserInteraction();
-  hasConicalHatEquipped = !hasConicalHatEquipped;
-  renderLobbySkins();
-  playTone(hasConicalHatEquipped ? 620 : 380, 'sine', 0.1, 0.06, hasConicalHatEquipped ? 160 : -110);
-  sendPlayerProfileSync();
-};
 
 window.equipSkinFromShop = function(id) {
   markUserInteraction();
   currentSkin = getSkinById(id);
   renderLobbySkins();
   playTone(540, 'sine', 0.09, 0.05, 140);
-  sendPlayerProfileSync();
+  sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
 };
 
-function openSkinShopModal(defaultTab = 'skins') {
+function openSkinShopModal() {
   markUserInteraction();
-  setShopModalTab(defaultTab);
   renderSkinShopModal();
   skinShopModalBackdropEl.classList.add('open');
 }
@@ -1893,7 +1805,7 @@ function closeSkinShopModal() {
   skinShopModalBackdropEl.classList.remove('open');
 }
 
-document.getElementById('btn-open-skin-shop').addEventListener('click', () => openSkinShopModal('skins'));
+document.getElementById('btn-open-skin-shop').addEventListener('click', openSkinShopModal);
 document.getElementById('btn-close-skin-shop').addEventListener('click', closeSkinShopModal);
 skinShopModalBackdropEl.addEventListener('click', e => {
   if (e.target === skinShopModalBackdropEl) closeSkinShopModal();
@@ -1907,7 +1819,7 @@ function applyPlayerName(rawName) {
   heroTitleNameEl.textContent = clean;
   document.getElementById('ui-player-name').textContent = clean;
   if (lobbyReady) {
-    sendPlayerProfileSync();
+    sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
   }
 }
 
@@ -1947,11 +1859,7 @@ lobbyNameInputEl.addEventListener('input', () => {
   document.getElementById('ui-player-name').textContent = val;
 });
 
-document.getElementById('lobby-toggle-sound').addEventListener('click', () => {
-  markUserInteraction();
-  soundEnabled = !soundEnabled;
-  document.getElementById('lobby-toggle-sound').textContent = soundEnabled ? 'Som: Ligado' : 'Som: Mudo';
-});
+document.getElementById('lobby-toggle-sound').addEventListener('click', toggleSound);
 
 function openRoomsModal(defaultTab = 'create') {
   markUserInteraction();
@@ -2014,14 +1922,10 @@ function mergeRemotePeers(incomingPeers) {
     const targetVx = Number.isFinite(Number(raw.vx)) ? Number(raw.vx) : 0;
     const targetVy = Number.isFinite(Number(raw.vy)) ? Number(raw.vy) : 0;
     const facing = raw.facing === -1 ? -1 : 1;
-    const peerHasHat = raw.hasConicalHat !== undefined
-      ? Boolean(raw.hasConicalHat)
-      : (prev && prev.hasConicalHat !== undefined ? prev.hasConicalHat : true);
 
     if (!prev) {
       return {
         ...raw,
-        hasConicalHat: peerHasHat,
         x: targetX,
         y: targetY,
         targetX,
@@ -2040,7 +1944,6 @@ function mergeRemotePeers(incomingPeers) {
     return {
       ...prev,
       ...raw,
-      hasConicalHat: peerHasHat,
       x: snapFar ? targetX : prev.x,
       y: snapFar ? targetY : prev.y,
       targetX,
@@ -2069,7 +1972,7 @@ function connectSocket() {
   ws.addEventListener('open', () => {
     setChatStatus('Online', true);
     pushChat('Sistema', `Conectado ao servidor (${WS_URL}).`, 'sys');
-    sendPlayerProfileSync();
+    sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
   });
 
   ws.addEventListener('message', (event) => {
@@ -2130,12 +2033,20 @@ function connectSocket() {
     remotePeers = [];
     setChatStatus('Offline', false);
   });
+
+  ws.addEventListener('error', () => {
+    setChatStatus('Offline', false);
+  });
 }
 
 function sendSocket(payload) {
   if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify(payload));
-    return true;
+    try {
+      ws.send(JSON.stringify(payload));
+      return true;
+    } catch {
+      return false;
+    }
   }
   return false;
 }
@@ -2158,7 +2069,7 @@ function pushChat(sender, text, role = 'sys') {
 }
 
 function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, c => ({
+  return String(str).replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 }
@@ -2235,9 +2146,9 @@ const ARENAS = [
       { x: 740, y: 345, w: 230, h: 14, color: '#2dd4bf' }
     ],
     trees: [
-      { x: 145, baseY: 595, h: 255, trunkW: 22, canopyR: 68, hue: '#0f2942', glow: '#38bdf8' },
-      { x: 570, baseY: 595, h: 295, trunkW: 26, canopyR: 78, hue: '#0b1f34', glow: '#38bdf8' },
-      { x: 995, baseY: 595, h: 265, trunkW: 22, canopyR: 68, hue: '#0f2942', glow: '#38bdf8' }
+      { x: 145, baseY: 595, h: 255, trunkW: 22, canopyR: 68, hue: '#14532d', glow: '#4ade80' },
+      { x: 570, baseY: 595, h: 295, trunkW: 26, canopyR: 78, hue: '#0f766e', glow: '#2dd4bf' },
+      { x: 995, baseY: 595, h: 265, trunkW: 22, canopyR: 68, hue: '#14532d', glow: '#4ade80' }
     ]
   },
   {
@@ -2273,14 +2184,14 @@ const ARENAS = [
       { x: 730, y: 330, w: 220, h: 14, color: '#f9a8d4' }
     ],
     toriis: [
-      { x: 580, y: 290, w: 190, h: 220, color: '#f472b6' },
+      { x: 580, y: 290, w: 190, h: 220, color: '#fb7185' },
       { x: 230, y: 365, w: 120, h: 145, color: '#38bdf8' },
       { x: 930, y: 365, w: 120, h: 145, color: '#38bdf8' }
     ],
     petals: Array.from({ length: 16 }, (_, i) => ({
       x: (i * 67) % 1160,
       y: (i * 41) % 560,
-      r: 2.5 + (i % 3),
+      r: 2.6 + (i % 3),
       speedY: 18 + (i % 4) * 7,
       drift: (i % 2 === 0 ? 1 : -1) * (10 + (i % 3) * 6)
     }))
@@ -2304,7 +2215,7 @@ const ARENAS = [
     ],
     mushrooms: [
       { x: 165, baseY: 595, stemH: 130, capRx: 56, capRy: 28, color: '#22d3ee' },
-      { x: 575, baseY: 595, stemH: 165, capRx: 72, capRy: 34, color: '#818cf8' },
+      { x: 575, baseY: 595, stemH: 165, capRx: 72, capRy: 34, color: '#a855f7' },
       { x: 985, baseY: 595, stemH: 140, capRx: 60, capRy: 28, color: '#38bdf8' }
     ]
   },
@@ -2350,10 +2261,10 @@ const ARENAS = [
       { x: 220, y: 315, w: 215, h: 14, color: '#7dd3fc' },
       { x: 725, y: 315, w: 215, h: 14, color: '#fde047' }
     ],
-    stars: Array.from({ length: 28 }, (_, i) => ({
+    stars: Array.from({ length: 32 }, (_, i) => ({
       x: (i * 71 + 40) % 1100,
       y: (i * 43 + 50) % 410,
-      r: 1.2 + (i % 3) * 0.8,
+      r: 1.4 + (i % 3) * 0.85,
       phase: i * 0.7
     })),
     pillars: [
@@ -2423,7 +2334,6 @@ let doubleJumpHitCooldown = 0;
 const rival = {
   name: 'Aguardando',
   skinId: 'sakura_rat',
-  hasConicalHat: true,
   body: '#f472b6',
   ear: '#fbcfe8',
   hat: '#f59e0b',
@@ -2439,7 +2349,6 @@ function syncRivalFromPeers() {
     const sk = getSkinById(peer.skinId);
     rival.name = peer.name || 'Oponente';
     rival.skinId = sk.id;
-    rival.hasConicalHat = peer.hasConicalHat !== undefined ? Boolean(peer.hasConicalHat) : true;
     rival.body = sk.body;
     rival.ear = sk.ear;
     rival.hat = sk.hat;
@@ -2452,7 +2361,7 @@ function syncRivalFromPeers() {
     ear: rival.ear || '#fbcfe8',
     hat: rival.hat || '#f59e0b',
     hatShade: rival.hatShade || '#d97706'
-  }, rival.hasConicalHat);
+  });
   updateHUD(true);
 }
 
@@ -2488,8 +2397,8 @@ function showBanner(title, sub, durationMs = 1500) {
   document.getElementById('banner-title').textContent = title;
   document.getElementById('banner-sub').textContent = sub;
   b.classList.add('show');
+  clearTimeout(showBanner._t);
   if (durationMs > 0) {
-    clearTimeout(showBanner._t);
     showBanner._t = setTimeout(() => b.classList.remove('show'), durationMs);
   }
 }
@@ -2513,8 +2422,10 @@ function enterLobbyMode(showWelcome = true) {
   matchFinished = false;
   dashHitCooldown = 0;
   doubleJumpHitCooldown = 0;
+  player.trail = [];
 
   lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+  syncSoundButtons();
   renderLobbySkins();
   renderCreateRoomOptions();
   renderPublicRooms();
@@ -2522,7 +2433,7 @@ function enterLobbyMode(showWelcome = true) {
   updateHUD(true);
 
   if (showWelcome) {
-    showBanner('QUARTO / LOBBY', 'Abra a Loja de Skins para trocar seu visual ou gerenciar seus itens.', 1350);
+    showBanner('LOBBY PRONTO', 'Escolha sua skin na loja ou entre em uma sala.', 1200);
   }
 }
 
@@ -2554,7 +2465,8 @@ function resetPositionsForRound() {
     isDoubleDashActive: false,
     doubleDashCooldown: 0,
     staggerTimer: 0,
-    bounceCooldown: 0
+    bounceCooldown: 0,
+    trail: []
   });
 }
 
@@ -2585,8 +2497,7 @@ function applyServerRoomMatch(room) {
     vx: 0,
     vy: 0,
     facing: player.facing,
-    mode: gameMode,
-    hasConicalHat: hasConicalHatEquipped
+    mode: gameMode
   });
   syncRivalFromPeers();
   updateCamera(1, true);
@@ -2625,9 +2536,10 @@ document.getElementById('tab-find-room').onclick = () => setLobbyTab('find');
 
 function updateLobbySelectionTexts() {
   const arena = ARENAS[roomConfig.mapIdx] || ARENAS[0];
-  const rLabel = `${roomConfig.totalRounds} ${roomConfig.totalRounds === 1 ? 'Round' : 'Rounds'}`;
-  lobbySelectedInfoEl.textContent = `Selecionado: ${arena.name} • ${rLabel}`;
-  lobbyRoomSummaryEl.textContent = `Quarto • ${arena.name} (${rLabel})`;
+  const shortName = arena.name.replace(/\s*\(.*?\)/g, '');
+  const rLabel = `${roomConfig.totalRounds}R`;
+  lobbySelectedInfoEl.textContent = `${shortName} • ${rLabel}`;
+  lobbyRoomSummaryEl.textContent = `Quarto • ${shortName} (${rLabel})`;
 }
 
 function renderCreateRoomOptions() {
@@ -2691,7 +2603,7 @@ function renderPublicRooms() {
 
 roomSearchInputEl.addEventListener('input', renderPublicRooms);
 document.getElementById('btn-refresh-rooms').onclick = () => {
-  sendPlayerProfileSync();
+  sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
   renderPublicRooms();
 };
 
@@ -2731,17 +2643,14 @@ document.getElementById('btn-start-room-fight').onclick = createRoomAction;
 /* ================= BOTÕES DO HUD DE BATALHA ================= */
 document.getElementById('hud-buttons').innerHTML = `
   <button type="button" class="ui-btn" id="hud-leave-room">Voltar ao Lobby</button>
-  <button type="button" class="ui-btn" id="hud-toggle-sound">Som</button>
+  <button type="button" class="ui-btn" id="hud-toggle-sound">Som: On</button>
 `;
 document.getElementById('hud-leave-room').onclick = () => {
   markUserInteraction();
   sendSocket({ type: 'leaveRoom' });
   enterLobbyMode(true);
 };
-document.getElementById('hud-toggle-sound').onclick = () => {
-  markUserInteraction();
-  soundEnabled = !soundEnabled;
-};
+document.getElementById('hud-toggle-sound').onclick = toggleSound;
 
 /* ================= AÇÕES DE MOVIMENTO E COMBATE ================= */
 function requestJump() {
@@ -3008,6 +2917,15 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     const spd = fighter.dashSpeedActive || PHYSICS.dashSpeed;
     fighter.vx = fighter.dashDirX * spd;
     fighter.vy = fighter.dashDirY * spd * 0.78;
+    if (isPlayer) {
+      fighter.trail.push({
+        x: fighter.x,
+        y: fighter.y,
+        alpha: 0.5,
+        color: fighter.isDoubleDashActive ? '#fde047' : currentSkin.body
+      });
+      if (fighter.trail.length > 5) fighter.trail.shift();
+    }
     if (fighter.dashTimer <= 0) fighter.isDoubleDashActive = false;
     if (isPlayer && Math.random() < 0.45) {
       spawnParticles(
@@ -3034,6 +2952,13 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     fighter.vy += PHYSICS.gravity * dt;
     if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.wallSlideMaxSpeed) {
       fighter.vy = PHYSICS.wallSlideMaxSpeed;
+    }
+  }
+
+  if (isPlayer && Array.isArray(fighter.trail)) {
+    for (let i = fighter.trail.length - 1; i >= 0; i--) {
+      fighter.trail[i].alpha -= dt * 3.4;
+      if (fighter.trail[i].alpha <= 0) fighter.trail.splice(i, 1);
     }
   }
 
@@ -3357,8 +3282,7 @@ function update(dt, now) {
         vx: Math.round(player.vx),
         vy: Math.round(player.vy),
         facing: player.facing,
-        mode: gameMode,
-        hasConicalHat: hasConicalHatEquipped
+        mode: gameMode
       });
     }
 
@@ -3375,8 +3299,6 @@ function update(dt, now) {
     updateCamera(dt, false);
     camera.shake = Math.max(0, camera.shake - 24 * dt);
     updateHUD(false);
-  } else {
-    drawHeroShowcaseCanvas(now * 0.001);
   }
 
   for (let i = particles.length - 1; i >= 0; i--) {
@@ -3392,9 +3314,17 @@ function update(dt, now) {
 }
 
 function drawArenaBackdrop() {
+  const cx = currentArena.width * 0.5;
+  const cy = currentArena.height * 0.42;
+  const aura = ctx.createRadialGradient(cx, cy, 30, cx, cy, 520);
+  aura.addColorStop(0, currentArena.hardcore ? 'rgba(250, 204, 21, 0.12)' : 'rgba(56, 189, 248, 0.14)');
+  aura.addColorStop(1, 'rgba(8, 16, 36, 0)');
+  ctx.fillStyle = aura;
+  ctx.fillRect(0, 0, currentArena.width, currentArena.height);
+
   if (currentArena.theme === 'hardcore') {
     ctx.save();
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.14)';
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.25)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 8]);
     ctx.beginPath();
@@ -3402,24 +3332,25 @@ function drawArenaBackdrop() {
     ctx.lineTo(570, currentArena.abyssY);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
-    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.72)';
+    ctx.font = 'bold 11.5px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('HARDCORE • PISO ÚNICO CENTRAL', 570, 435);
     ctx.restore();
   } else if (currentArena.theme === 'forest') {
     for (const t of currentArena.trees) {
-      ctx.fillStyle = '#17253b';
+      ctx.fillStyle = '#334155';
       ctx.fillRect(t.x - t.trunkW * 0.5, t.baseY - t.h, t.trunkW, t.h);
       ctx.beginPath();
       ctx.arc(t.x, t.baseY - t.h, t.canopyR, 0, 6.283185);
       ctx.fillStyle = t.hue;
+      ctx.globalAlpha = 0.85;
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = t.glow;
-      ctx.globalAlpha = 0.25;
+      ctx.globalAlpha = 0.52;
       ctx.stroke();
-      ctx.globalAlpha = 0.75;
+      ctx.globalAlpha = 0.9;
       ctx.beginPath();
       ctx.arc(t.x - t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, 6.283185);
       ctx.arc(t.x + t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, 6.283185);
@@ -3427,7 +3358,7 @@ function drawArenaBackdrop() {
       ctx.globalAlpha = 1;
     }
   } else if (currentArena.theme === 'sakura') {
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.72;
     ctx.lineWidth = 8;
     for (const g of currentArena.toriis) {
       ctx.strokeStyle = g.color;
@@ -3440,8 +3371,8 @@ function drawArenaBackdrop() {
       ctx.quadraticCurveTo(g.x, g.y + 8, g.x + g.w * 0.56, g.y - 6);
       ctx.stroke();
     }
-    ctx.fillStyle = '#f9a8d4';
-    ctx.globalAlpha = 0.65;
+    ctx.fillStyle = '#fbcfe8';
+    ctx.globalAlpha = 0.85;
     for (const pt of currentArena.petals) {
       ctx.beginPath();
       ctx.ellipse(pt.x, pt.y, pt.r * 1.4, pt.r * 0.8, 0.5, 0, 6.283185);
@@ -3450,54 +3381,70 @@ function drawArenaBackdrop() {
     ctx.globalAlpha = 1;
   } else if (currentArena.theme === 'mushrooms') {
     for (const m of currentArena.mushrooms) {
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = '#475569';
       ctx.fillRect(m.x - 9, m.baseY - m.stemH, 18, m.stemH);
       ctx.beginPath();
       ctx.ellipse(m.x, m.baseY - m.stemH, m.capRx, m.capRy, 0, Math.PI, 6.283185);
       ctx.fillStyle = m.color;
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = 0.78;
       ctx.fill();
-      ctx.globalAlpha = 0.7;
-      ctx.fillStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(m.x - m.capRx * 0.35, m.baseY - m.stemH - m.capRy * 0.35, 4, 0, 6.283185);
-      ctx.arc(m.x + m.capRx * 0.25, m.baseY - m.stemH - m.capRy * 0.45, 3, 0, 6.283185);
+      ctx.arc(m.x - m.capRx * 0.35, m.baseY - m.stemH - m.capRy * 0.35, 4.2, 0, 6.283185);
+      ctx.arc(m.x + m.capRx * 0.25, m.baseY - m.stemH - m.capRy * 0.45, 3.2, 0, 6.283185);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
   } else if (currentArena.theme === 'dojo') {
     for (const l of currentArena.lanterns) {
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(l.x, 32);
       ctx.lineTo(l.x, l.y - 12);
       ctx.stroke();
+
+      const glow = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, 32);
+      glow.addColorStop(0, l.color);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, 32, 0, 6.283185);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.92;
       ctx.beginPath();
       ctx.arc(l.x, l.y, 12, 0, 6.283185);
       ctx.fillStyle = l.color;
-      ctx.globalAlpha = 0.55;
       ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
       ctx.globalAlpha = 1;
     }
   } else if (currentArena.theme === 'starcliff') {
     const nowSec = performance.now() * 0.003;
-    ctx.fillStyle = '#e0f2fe';
+    ctx.fillStyle = '#f0f9ff';
     for (const st of currentArena.stars) {
-      ctx.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(nowSec + st.phase));
+      ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(nowSec + st.phase));
       ctx.beginPath();
       ctx.arc(st.x, st.y, st.r, 0, 6.283185);
       ctx.fill();
     }
     ctx.fillStyle = '#fef08a';
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.9;
     ctx.beginPath();
     ctx.arc(920, 125, 28, 0, 6.283185);
     ctx.fill();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#112038';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = '#1e3557';
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.5)';
+    ctx.lineWidth = 1.6;
     for (const pil of currentArena.pillars) {
       ctx.fillRect(pil.x, pil.y, pil.w, pil.h);
       ctx.strokeRect(pil.x, pil.y, pil.w, pil.h);
@@ -3506,8 +3453,8 @@ function drawArenaBackdrop() {
     ctx.lineWidth = 2;
     for (const cr of currentArena.crystals) {
       ctx.fillStyle = cr.color;
-      ctx.strokeStyle = cr.color;
-      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.globalAlpha = 0.68;
       ctx.beginPath();
       ctx.moveTo(cr.x - cr.w * 0.5, cr.baseY);
       ctx.lineTo(cr.x - cr.w * 0.22, cr.baseY - cr.h);
@@ -3515,15 +3462,49 @@ function drawArenaBackdrop() {
       ctx.lineTo(cr.x + cr.w * 0.5, cr.baseY);
       ctx.closePath();
       ctx.fill();
-      ctx.globalAlpha = 0.65;
+      ctx.globalAlpha = 0.85;
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
 }
 
+function drawGroundShadow(f) {
+  let nearestY = null;
+  for (const p of activePlatforms) {
+    if (p.type === 'wall') continue;
+    if (f.x >= p.x - 6 && f.x <= p.x + p.w + 6 && p.y >= f.y + f.h * 0.5 - 4) {
+      if (nearestY === null || p.y < nearestY) {
+        nearestY = p.y;
+      }
+    }
+  }
+  if (nearestY === null) return;
+  const dist = Math.max(0, nearestY - (f.y + f.h * 0.5));
+  if (dist > 140) return;
+  const factor = 1 - dist / 140;
+  ctx.save();
+  ctx.fillStyle = `rgba(2, 6, 23, ${0.48 * factor})`;
+  ctx.beginPath();
+  ctx.ellipse(f.x, nearestY + 1, (f.w * 0.55) * (0.5 + 0.5 * factor), 3.5 * factor, 0, 0, 6.283185);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
-  const showHatAndEars = f.showHatAndEars !== undefined ? Boolean(f.showHatAndEars) : true;
+  drawGroundShadow(f);
+
+  if (Array.isArray(f.trail)) {
+    for (const tr of f.trail) {
+      ctx.save();
+      ctx.translate(tr.x, tr.y);
+      ctx.globalAlpha = Math.max(0, tr.alpha * 0.55);
+      ctx.fillStyle = tr.color || skinObj.body;
+      drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
 
   ctx.save();
   ctx.translate(f.x, f.y);
@@ -3579,33 +3560,41 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
     facing: f.facing || 1,
     strokeColor: f.staggerTimer > 0 ? '#facc15' : (isMe && f.isDoubleDashActive ? '#fde047' : (isMe ? '#ffffff' : '#0f172a')),
     lineWidth: isMe ? 2.3 : 1.8,
-    showHatAndEars
+    showTail: true,
+    tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5
   });
 
   ctx.restore();
 
-  ctx.fillStyle = isMe ? '#f8fafc' : '#cbd5e1';
-  ctx.font = isMe ? 'bold 11px sans-serif' : '11px sans-serif';
+  ctx.fillStyle = isMe ? '#f8fafc' : '#e2e8f0';
+  ctx.font = isMe ? 'bold 11.5px sans-serif' : 'bold 11px sans-serif';
   ctx.textAlign = 'center';
-  const nameOffsetY = showHatAndEars ? 22 : 11;
-  ctx.fillText(label, f.x, f.y - f.h * 0.5 - nameOffsetY);
+  ctx.fillText(label, f.x, f.y - f.h * 0.5 - 22);
 }
 
-let lastLobbyCanvasDraw = 0;
 function draw(now = performance.now()) {
-  if (gameMode !== 'match') {
-    if (now - lastLobbyCanvasDraw < 50) return;
-    lastLobbyCanvasDraw = now;
+  const nowSec = now * 0.001;
 
+  if (gameMode !== 'match') {
     ctx.fillStyle = cachedBgLobby;
     ctx.fillRect(0, 0, W, H);
 
-    const glowGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.58);
-    glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
-    glowGrad.addColorStop(0.55, 'rgba(250, 204, 21, 0.05)');
+    const glowGrad = ctx.createRadialGradient(W * 0.5, H * 0.52, 16, W * 0.5, H * 0.52, Math.max(W, H) * 0.45);
+    glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+    glowGrad.addColorStop(0.45, 'rgba(250, 204, 21, 0.07)');
     glowGrad.addColorStop(1, 'rgba(6, 10, 20, 0)');
     ctx.fillStyle = glowGrad;
     ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.55, Math.min(W, H) * 0.34, 0, 6.283185);
+    ctx.stroke();
+
+    if (lobbyReady) {
+      drawHeroShowcaseCanvas(nowSec);
+    }
     return;
   }
 
@@ -3616,7 +3605,7 @@ function draw(now = performance.now()) {
   ctx.fillRect(0, 0, W, H);
 
   if (!isMobileDevice()) {
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.055)';
     ctx.lineWidth = 1;
     const gridSize = 60 * camera.zoom;
     const offsetX = -((camera.x * camera.zoom) % gridSize);
@@ -3643,10 +3632,10 @@ function draw(now = performance.now()) {
   const abyssWidth = Math.max(viewW + 160, currentArena.width + 160);
   const abyssHeight = Math.max(180, (camera.y + viewH) - currentArena.abyssY + 120);
 
-  ctx.fillStyle = 'rgba(185, 28, 28, 0.34)';
+  ctx.fillStyle = 'rgba(185, 28, 28, 0.36)';
   ctx.fillRect(abyssLeft, currentArena.abyssY, abyssWidth, abyssHeight);
 
-  ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
+  ctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
   ctx.lineWidth = 2;
   ctx.setLineDash([8, 6]);
   ctx.beginPath();
@@ -3658,30 +3647,46 @@ function draw(now = performance.now()) {
   for (const p of activePlatforms) {
     if (p.type === 'wall') continue;
     if (p.type === 'upperFloor') {
-      ctx.fillStyle = '#0d1f38';
+      const uGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      uGrad.addColorStop(0, '#1e3a5f');
+      uGrad.addColorStop(1, '#0d1f38');
+      ctx.fillStyle = uGrad;
       ctx.strokeStyle = p.color || '#38bdf8';
       ctx.lineWidth = 2;
       drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2);
     } else if (p.hardcore) {
-      ctx.fillStyle = '#271a0a';
+      const hGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      hGrad.addColorStop(0, '#452b0d');
+      hGrad.addColorStop(1, '#271a0a');
+      ctx.fillStyle = hGrad;
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 2.5;
       drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2);
     } else {
-      ctx.fillStyle = '#0f2942';
+      const fGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      fGrad.addColorStop(0, '#193b63');
+      fGrad.addColorStop(1, '#0f2942');
+      ctx.fillStyle = fGrad;
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.42)';
+      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2.5);
     }
   }
-
-  const nowSec = now * 0.001;
 
   for (const peer of remotePeers) {
     if (peer.mode && peer.mode !== 'match') continue;
@@ -3699,8 +3704,7 @@ function draw(now = performance.now()) {
         facing: peer.facing || 1,
         wjReady: false,
         staggerTimer: peer.staggerTimer || 0,
-        tilt: peer.staggerTilt || 0,
-        showHatAndEars: peer.hasConicalHat !== undefined ? Boolean(peer.hasConicalHat) : true
+        tilt: peer.staggerTilt || 0
       },
       sk,
       peer.name || 'Jogador',
@@ -3710,11 +3714,7 @@ function draw(now = performance.now()) {
   }
 
   drawFighter(
-    {
-      ...player,
-      tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0,
-      showHatAndEars: hasConicalHatEquipped
-    },
+    { ...player, tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0 },
     currentSkin,
     playerDisplayName,
     true,
@@ -3748,6 +3748,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+syncSoundButtons();
 renderLobbySkins();
 renderCreateRoomOptions();
 renderPublicRooms();
