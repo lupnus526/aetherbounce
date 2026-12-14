@@ -71,12 +71,12 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.38); border-radius: 999px; }
 
-  /* ================= 1. TELA DE INÍCIO DO JOGO ================= */
+  /* ================= 1. TELA DE INÍCIO & AUTENTICAÇÃO ================= */
   #start-screen {
     position: fixed;
     inset: 0;
     background:
-      linear-gradient(180deg, rgba(5, 11, 24, 0.14) 0%, rgba(5, 11, 24, 0.42) 100%),
+      linear-gradient(180deg, rgba(5, 11, 24, 0.22) 0%, rgba(5, 11, 24, 0.56) 100%),
       var(--start-bg-image),
       radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.22), transparent 55%),
       linear-gradient(155deg, #050c1a 0%, #0b1e3e 52%, #061024 100%);
@@ -86,7 +86,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding: 28px 20px max(34px, env(safe-area-inset-bottom));
+    padding: 24px 20px max(28px, env(safe-area-inset-bottom));
     z-index: 130;
     opacity: 1;
     visibility: visible;
@@ -101,50 +101,96 @@
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 320px;
+    max-width: 340px;
+    background: rgba(8, 17, 36, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(125, 211, 252, 0.38);
+    border-radius: 18px;
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
   }
-  #start-name-input {
+  .auth-mode-tabs {
     width: 100%;
-    background: rgba(10, 22, 46, 0.42);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1.5px solid rgba(125, 211, 252, 0.45);
-    border-radius: 14px;
-    padding: 11px 16px;
-    color: #ffffff;
-    font-size: 15px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    background: rgba(6, 12, 26, 0.85);
+    padding: 3px;
+    border-radius: 11px;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+  .auth-mode-tab {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 11.5px;
     font-weight: 800;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .auth-mode-tab.active {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #061021;
+  }
+  .auth-input {
+    width: 100%;
+    background: rgba(10, 22, 46, 0.65);
+    border: 1.5px solid rgba(125, 211, 252, 0.42);
+    border-radius: 12px;
+    padding: 9px 14px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
     text-align: center;
     outline: none;
     user-select: text;
     -webkit-user-select: text;
     touch-action: manipulation;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
-  #start-name-input::placeholder {
-    color: rgba(226, 232, 240, 0.72);
-    font-weight: 700;
+  .auth-input::placeholder {
+    color: rgba(226, 232, 240, 0.68);
+    font-weight: 600;
   }
-  #start-name-input:focus {
-    background: rgba(12, 26, 54, 0.56);
+  .auth-input:focus {
+    background: rgba(12, 26, 54, 0.85);
     border-color: #fde047;
+  }
+  .auth-feedback {
+    width: 100%;
+    min-height: 15px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    color: #fca5a5;
+  }
+  .auth-feedback.ok {
+    color: #6ee7b7;
   }
   #btn-play-start {
     width: 100%;
-    padding: 11px 16px;
+    padding: 10px 16px;
     font-size: 13.5px;
     font-weight: 900;
     letter-spacing: 0.8px;
     text-transform: uppercase;
-    border-radius: 14px;
-    background: linear-gradient(135deg, rgba(250, 204, 21, 0.92), rgba(253, 224, 71, 0.94));
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.94), rgba(253, 224, 71, 0.96));
     border: 1.5px solid rgba(254, 240, 138, 0.85);
     color: #090d16;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+  }
+  #btn-play-start:disabled {
+    opacity: 0.65;
+    cursor: wait;
   }
 
   /* ================= 2. LOBBY MOBILE FULL-STAGE ================= */
@@ -877,6 +923,10 @@
     color: #090d16;
     font-weight: 900;
   }
+  .ui-btn.danger {
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fecaca;
+  }
 
   #duel-banner {
     position: fixed;
@@ -1108,20 +1158,21 @@
 
   @media (max-width: 900px) {
     #start-screen {
-      padding: 16px;
-      padding-bottom: max(18px, env(safe-area-inset-bottom));
+      padding: 12px 16px;
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
     }
     .start-minimal-box {
-      max-width: 280px;
-      gap: 8px;
+      max-width: 310px;
+      padding: 10px 12px;
+      gap: 6px;
     }
-    #start-name-input {
-      padding: 9px 14px;
-      font-size: 14px;
+    .auth-input {
+      padding: 8px 12px;
+      font-size: 13px;
     }
     #btn-play-start {
-      padding: 9px 14px;
-      font-size: 12.5px;
+      padding: 8px 14px;
+      font-size: 12px;
     }
     .lobby-stage-layout {
       grid-template-columns: 152px 1fr 164px;
@@ -1165,10 +1216,16 @@
   <button type="button" class="ui-btn primary" id="btn-force-landscape">Continuar Mesmo Assim</button>
 </div>
 
-<section id="start-screen" aria-label="Tela de Início">
+<section id="start-screen" aria-label="Tela de Login e Cadastro">
   <form class="start-minimal-box" id="start-form">
-    <input id="start-name-input" type="text" maxlength="16" value="Jogador" placeholder="Digite seu nome..." aria-label="Seu nome" autocomplete="off" />
-    <button type="submit" class="ui-btn primary" id="btn-play-start">Jogar</button>
+    <div class="auth-mode-tabs">
+      <button type="button" class="auth-mode-tab active" id="tab-auth-login">Entrar</button>
+      <button type="button" class="auth-mode-tab" id="tab-auth-register">Criar Conta</button>
+    </div>
+    <input id="start-name-input" class="auth-input" type="text" maxlength="20" placeholder="Usuário / Nickname..." aria-label="Usuário" autocomplete="username" />
+    <input id="start-pass-input" class="auth-input" type="password" maxlength="64" placeholder="Senha..." aria-label="Senha" autocomplete="current-password" />
+    <div class="auth-feedback" id="auth-feedback"></div>
+    <button type="submit" class="ui-btn primary" id="btn-play-start">Entrar no Jogo</button>
   </form>
 </section>
 
@@ -1187,6 +1244,7 @@
     <div class="lobby-top-stats">
       <div class="stat-chip" id="lobby-wins-chip">Vitórias: 0</div>
       <button type="button" class="ui-btn" id="lobby-toggle-sound">Som: On</button>
+      <button type="button" class="ui-btn danger" id="btn-logout">Sair</button>
     </div>
   </div>
 
@@ -1569,6 +1627,230 @@ function playTone(freq, type, duration, vol = 0.07, slide = 0) {
   } catch (e) {}
 }
 
+/* ================= AUTENTICAÇÃO & PERSISTÊNCIA NO POSTGRESQL ================= */
+const AUTH_TOKEN_KEY = 'eldash_auth_token';
+let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
+let authMode = 'login';
+let saveProgressTimer = null;
+
+function getServerHttpBase() {
+  const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
+  const host = window.location.hostname || 'localhost';
+  const port = window.location.protocol === 'https:' ? '' : ':3000';
+  return `${proto}//${host}${port}`;
+}
+
+const API_BASE = getServerHttpBase();
+
+const startScreenEl = document.getElementById('start-screen');
+const startFormEl = document.getElementById('start-form');
+const startNameInputEl = document.getElementById('start-name-input');
+const startPassInputEl = document.getElementById('start-pass-input');
+const authFeedbackEl = document.getElementById('auth-feedback');
+const btnPlayStartEl = document.getElementById('btn-play-start');
+const tabAuthLoginEl = document.getElementById('tab-auth-login');
+const tabAuthRegisterEl = document.getElementById('tab-auth-register');
+
+function setAuthFeedback(message, isOk = false) {
+  if (!authFeedbackEl) return;
+  authFeedbackEl.textContent = message || '';
+  authFeedbackEl.classList.toggle('ok', Boolean(isOk));
+}
+
+function setAuthMode(mode) {
+  authMode = mode === 'register' ? 'register' : 'login';
+  tabAuthLoginEl.classList.toggle('active', authMode === 'login');
+  tabAuthRegisterEl.classList.toggle('active', authMode === 'register');
+  btnPlayStartEl.textContent = authMode === 'login' ? 'Entrar no Jogo' : 'Criar Conta e Jogar';
+  startPassInputEl.setAttribute('autocomplete', authMode === 'login' ? 'current-password' : 'new-password');
+  setAuthFeedback('');
+}
+
+tabAuthLoginEl.addEventListener('click', () => {
+  markUserInteraction();
+  setAuthMode('login');
+});
+tabAuthRegisterEl.addEventListener('click', () => {
+  markUserInteraction();
+  setAuthMode('register');
+});
+
+function hydratePlayerFromServer(profile) {
+  if (!profile) return;
+  const loadedName = String(profile.displayName || profile.username || playerDisplayName || 'Jogador').trim().slice(0, 16) || 'Jogador';
+  playerDisplayName = loadedName;
+  startNameInputEl.value = loadedName;
+  lobbyNameInputEl.value = loadedName;
+  heroTitleNameEl.textContent = loadedName;
+  document.getElementById('ui-player-name').textContent = loadedName;
+
+  if (profile.skinId) {
+    currentSkin = getSkinById(profile.skinId);
+  }
+  if (profile.hasConicalHat !== undefined) {
+    hasConicalHat = Boolean(profile.hasConicalHat);
+  }
+  if (Number.isFinite(Number(profile.matchWins))) {
+    player.matchWins = Math.max(0, Math.floor(Number(profile.matchWins)));
+  }
+
+  lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+  renderLobbySkins();
+  updateHUD(true);
+}
+
+async function savePlayerProgress(immediate = false) {
+  if (!authToken) return;
+
+  const doSave = async () => {
+    const payload = {
+      displayName: playerDisplayName,
+      skinId: currentSkin.id,
+      hasConicalHat: Boolean(hasConicalHat),
+      matchWins: Math.max(0, Math.floor(Number(player.matchWins) || 0))
+    };
+
+    try {
+      let res = await fetch(`${API_BASE}/api/progress`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.status === 404 || res.status === 405) {
+        res = await fetch(`${API_BASE}/api/progress`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: JSON.stringify(payload)
+        });
+      }
+    } catch (err) {
+      sendSocket({ type: 'saveProgress', token: authToken, ...payload });
+    }
+  };
+
+  clearTimeout(saveProgressTimer);
+  if (immediate) {
+    await doSave();
+  } else {
+    saveProgressTimer = setTimeout(doSave, 450);
+  }
+}
+
+function enterAuthenticatedLobby() {
+  startScreenEl.classList.add('hidden');
+  lobbyReady = true;
+  document.body.classList.add('ready-in-lobby');
+  enterLobbyMode(true);
+
+  try {
+    lockLandscapeAndFullscreen();
+  } catch (err) {}
+
+  try {
+    connectSocket();
+  } catch (err) {}
+}
+
+function logoutAccount() {
+  markUserInteraction();
+  authToken = '';
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  sendSocket({ type: 'leaveRoom' });
+  if (ws) {
+    try { ws.close(); } catch (e) {}
+    ws = null;
+  }
+  lobbyReady = false;
+  gameMode = 'lobby';
+  document.body.classList.remove('ready-in-lobby', 'in-match');
+  lobbyShowcaseEl.classList.remove('active');
+  startPassInputEl.value = '';
+  setAuthFeedback('Sessão encerrada.', true);
+  startScreenEl.classList.remove('hidden');
+}
+
+document.getElementById('btn-logout').addEventListener('click', logoutAccount);
+
+async function tryAutoLoginWithSavedToken() {
+  if (!authToken) return;
+  setAuthFeedback('Restaurando sessão salva...', true);
+  btnPlayStartEl.disabled = true;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/me`, {
+      headers: { 'Authorization': `Bearer ${authToken}` }
+    });
+    if (!res.ok) {
+      throw new Error('Sessão expirada');
+    }
+    const data = await res.json();
+    hydratePlayerFromServer(data.user || data.player || data);
+    setAuthFeedback('');
+    enterAuthenticatedLobby();
+  } catch (err) {
+    authToken = '';
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    setAuthFeedback('');
+  } finally {
+    btnPlayStartEl.disabled = false;
+  }
+}
+
+async function handleAuthSubmit(e) {
+  if (e) e.preventDefault();
+  if (startScreenEl.classList.contains('hidden')) return;
+
+  markUserInteraction();
+  const username = String(startNameInputEl.value || '').trim();
+  const password = String(startPassInputEl.value || '');
+
+  if (username.length < 3) {
+    setAuthFeedback('O usuário precisa ter pelo menos 3 caracteres.');
+    return;
+  }
+  if (password.length < 4) {
+    setAuthFeedback('A senha precisa ter pelo menos 4 caracteres.');
+    return;
+  }
+
+  btnPlayStartEl.disabled = true;
+  setAuthFeedback(authMode === 'login' ? 'Entrando...' : 'Criando conta...', true);
+
+  try {
+    const endpoint = authMode === 'login' ? '/api/login' : '/api/register';
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.token) {
+      setAuthFeedback(data.error || data.message || 'Usuário ou senha inválidos.');
+      return;
+    }
+
+    authToken = data.token;
+    localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+    hydratePlayerFromServer(data.user || data.player || { username });
+    setAuthFeedback('');
+    enterAuthenticatedLobby();
+  } catch (err) {
+    setAuthFeedback('Erro de conexão com o servidor. Tente novamente.');
+  } finally {
+    btnPlayStartEl.disabled = false;
+  }
+}
+
+startFormEl.addEventListener('submit', handleAuthSubmit);
+
 /* ================= ESTILOS BÁSICOS + ACESSÓRIO CONICAL HAT ================= */
 const SKINS = [
   { id: 'cyan_rat', name: 'Aether Ciano', animal: 'rat', animalLabel: 'Rato Básico', body: '#38bdf8', ear: '#bae6fd', hat: '#eab308', hatShade: '#ca8a04' },
@@ -1584,9 +1866,6 @@ let hasConicalHat = true;
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 
-const startScreenEl = document.getElementById('start-screen');
-const startFormEl = document.getElementById('start-form');
-const startNameInputEl = document.getElementById('start-name-input');
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
@@ -1927,6 +2206,7 @@ window.equipSkinFromShop = function(id) {
     skinId: currentSkin.id,
     hasConicalHat
   });
+  savePlayerProgress(false);
 };
 
 function toggleConicalHat() {
@@ -1940,6 +2220,7 @@ function toggleConicalHat() {
     skinId: currentSkin.id,
     hasConicalHat
   });
+  savePlayerProgress(false);
   if (gameMode === 'match') {
     sendSocket({
       type: 'state',
@@ -1974,10 +2255,10 @@ skinShopModalBackdropEl.addEventListener('click', e => {
   if (e.target === skinShopModalBackdropEl) closeSkinShopModal();
 });
 
-function applyPlayerName(rawName) {
+function applyPlayerName(rawName, persist = true) {
   const clean = String(rawName || '').trim().slice(0, 16) || 'Jogador';
+  const changed = clean !== playerDisplayName;
   playerDisplayName = clean;
-  startNameInputEl.value = clean;
   lobbyNameInputEl.value = clean;
   heroTitleNameEl.textContent = clean;
   document.getElementById('ui-player-name').textContent = clean;
@@ -1988,41 +2269,19 @@ function applyPlayerName(rawName) {
       skinId: currentSkin.id,
       hasConicalHat
     });
+    if (persist && changed) {
+      savePlayerProgress(false);
+    }
   }
 }
 
 function syncPlayerNameFromLobbyInput() {
-  applyPlayerName(lobbyNameInputEl.value);
+  applyPlayerName(lobbyNameInputEl.value, true);
 }
-
-function handleStartGame(e) {
-  if (e) e.preventDefault();
-  if (startScreenEl.classList.contains('hidden')) return;
-
-  markUserInteraction();
-  applyPlayerName(startNameInputEl.value);
-
-  startScreenEl.classList.add('hidden');
-  lobbyReady = true;
-  document.body.classList.add('ready-in-lobby');
-  enterLobbyMode(true);
-
-  try {
-    lockLandscapeAndFullscreen();
-  } catch (err) {}
-
-  try {
-    connectSocket();
-  } catch (err) {}
-}
-
-startFormEl.addEventListener('submit', handleStartGame);
-document.getElementById('btn-play-start').addEventListener('click', handleStartGame);
 
 lobbyNameInputEl.addEventListener('change', syncPlayerNameFromLobbyInput);
 lobbyNameInputEl.addEventListener('input', () => {
   const val = lobbyNameInputEl.value.trim() || 'Jogador';
-  startNameInputEl.value = lobbyNameInputEl.value;
   heroTitleNameEl.textContent = val;
   document.getElementById('ui-player-name').textContent = val;
 });
@@ -2144,9 +2403,10 @@ function connectSocket() {
 
   ws.addEventListener('open', () => {
     setChatStatus('Online', true);
-    pushChat('Sistema', `Conectado ao servidor (${WS_URL}).`, 'sys');
+    pushChat('Sistema', `Conectado como ${playerDisplayName}.`, 'sys');
     sendSocket({
       type: 'hello',
+      token: authToken,
       name: playerDisplayName,
       skinId: currentSkin.id,
       hasConicalHat
@@ -2954,6 +3214,7 @@ function finishRoundByFall(fallenIsPlayer) {
     const playerWonMatch = playerRoundWins > rivalRoundWins;
     if (playerWonMatch) {
       player.matchWins++;
+      savePlayerProgress(true);
       showBanner('VITÓRIA NA PARTIDA!', `Placar final: ${playerRoundWins} x ${rivalRoundWins}. Voltando ao Lobby...`, 1800);
     } else {
       rival.matchWins++;
@@ -3942,6 +4203,7 @@ syncSoundButtons();
 renderLobbySkins();
 renderCreateRoomOptions();
 renderPublicRooms();
+tryAutoLoginWithSavedToken();
 requestAnimationFrame(loop);
 </script>
 </body>
