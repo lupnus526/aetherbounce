@@ -433,7 +433,7 @@
   }
   .modal-card {
     width: 100%;
-    max-width: 490px;
+    max-width: 510px;
     max-height: calc(100vh - 28px);
     display: flex;
     flex-direction: column;
@@ -589,15 +589,23 @@
     white-space: nowrap;
   }
 
+  /* Loja de Skins + Minhas Skins + Conical Hat */
   .shop-top-preview {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
-    background: rgba(15, 23, 42, 0.85);
+    background: rgba(15, 23, 42, 0.88);
     border: 1px solid rgba(56, 189, 248, 0.35);
     border-radius: 14px;
     padding: 10px 12px;
     margin-bottom: 10px;
+  }
+  .shop-preview-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
   }
   #shop-preview-avatar {
     width: 68px;
@@ -606,6 +614,69 @@
     border: 1.5px solid rgba(253, 224, 71, 0.55);
     background: #081224;
     flex-shrink: 0;
+  }
+  .shop-section-box {
+    background: rgba(10, 19, 38, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .shop-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: #93c5fd;
+    margin-bottom: 8px;
+  }
+  .conical-hat-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(135deg, rgba(24, 38, 68, 0.92), rgba(14, 24, 46, 0.95));
+    border: 1.5px solid rgba(250, 204, 21, 0.45);
+    border-radius: 12px;
+    padding: 9px 11px;
+  }
+  .conical-hat-info-title {
+    font-size: 12px;
+    font-weight: 900;
+    color: #fef08a;
+  }
+  .conical-hat-info-sub {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+  .btn-toggle-hat {
+    border: none;
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 10.5px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease;
+  }
+  .btn-toggle-hat:active {
+    transform: scale(0.95);
+  }
+  .btn-toggle-hat.equipped {
+    background: linear-gradient(135deg, #fde047, #facc15);
+    color: #090d16;
+    box-shadow: 0 4px 12px rgba(250, 204, 21, 0.28);
+  }
+  .btn-toggle-hat.unequipped {
+    background: rgba(30, 41, 59, 0.95);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.45);
   }
   .shop-skins-grid {
     display: grid;
@@ -1122,7 +1193,7 @@
   <div class="lobby-stage-layout">
     <aside class="lobby-left-dock">
       <div class="dock-header-row">
-        <span class="dock-label">Estilos</span>
+        <span class="dock-label">Minhas Skins</span>
         <span class="dock-label" style="color:#fde047;" id="lobby-skin-count">6</span>
       </div>
       <div class="lobby-skin-grid" id="lobby-skin-grid"></div>
@@ -1134,7 +1205,7 @@
     <div class="hero-open-stage">
       <span class="hero-badge-pill">Rato Básico</span>
       <div class="hero-title-display" id="hero-title-name">Jogador</div>
-      <div class="hero-skin-caption" id="hero-skin-label">Aether Ciano • Chapéu Cônico &amp; Bambu</div>
+      <div class="hero-skin-caption" id="hero-skin-label">Aether Ciano • Conical Hat Equipado</div>
       <canvas id="hero-preview-canvas" width="240" height="240"></canvas>
       <div class="hero-pedestal"></div>
     </div>
@@ -1154,23 +1225,48 @@
 <div id="skin-shop-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Loja de Skins">
   <div class="modal-card">
     <div class="modal-header">
-      <span class="modal-title">Loja de Skins • Estilo Oriental</span>
+      <span class="modal-title">Loja de Skins • Minhas Skins</span>
       <button type="button" class="ui-btn" id="btn-close-skin-shop">Fechar</button>
     </div>
     <div class="hub-scroll-body">
       <div class="shop-top-preview">
-        <canvas id="shop-preview-avatar" width="96" height="96"></canvas>
-        <div>
-          <div style="font-size:13px;font-weight:900;color:#ffffff;" id="shop-active-skin-title">Aether Ciano</div>
-          <div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-top:2px;">
-            Chapéu Cônico + Bambu Oriental incluídos
-          </div>
-          <div style="font-size:10.5px;color:#cbd5e1;margin-top:4px;">
-            Alterações de skin só podem ser feitas aqui na loja.
+        <div class="shop-preview-left">
+          <canvas id="shop-preview-avatar" width="96" height="96"></canvas>
+          <div>
+            <div style="font-size:13px;font-weight:900;color:#ffffff;" id="shop-active-skin-title">Aether Ciano</div>
+            <div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-top:2px;" id="shop-hat-status-caption">
+              Conical Hat: Equipado
+            </div>
+            <div style="font-size:10.5px;color:#cbd5e1;margin-top:4px;">
+              Gerencie suas skins e o Conical Hat aqui.
+            </div>
           </div>
         </div>
       </div>
-      <div class="shop-skins-grid" id="shop-skins-grid"></div>
+
+      <div class="shop-section-box">
+        <div class="shop-section-title">
+          <span>Acessório de Cabeça</span>
+          <span style="color:#fde047;" id="shop-hat-badge">Ativo</span>
+        </div>
+        <div class="conical-hat-card">
+          <div>
+            <div class="conical-hat-info-title">Conical Hat (Chapéu Cônico)</div>
+            <div class="conical-hat-info-sub">Equipe ou desequipe o chapéu cônico no seu personagem.</div>
+          </div>
+          <button type="button" class="btn-toggle-hat equipped" id="btn-toggle-conical-hat">
+            Desequipar
+          </button>
+        </div>
+      </div>
+
+      <div class="shop-section-box">
+        <div class="shop-section-title">
+          <span>Minhas Skins</span>
+          <span style="color:#fde047;" id="shop-my-skins-count">6 Skins</span>
+        </div>
+        <div class="shop-skins-grid" id="shop-skins-grid"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1433,7 +1529,7 @@ function syncSoundButtons() {
   const lobbyBtn = document.getElementById('lobby-toggle-sound');
   const hudBtn = document.getElementById('hud-toggle-sound');
   if (lobbyBtn) lobbyBtn.textContent = txt;
-  if (hudBtn) hudBtn.textContent = soundEnabled ? 'Som: On' : 'Som: Off';
+  if (hudBtn) hudBtn.textContent = txt;
 }
 
 function toggleSound() {
@@ -1473,7 +1569,7 @@ function playTone(freq, type, duration, vol = 0.07, slide = 0) {
   } catch (e) {}
 }
 
-/* ================= ESTILOS BÁSICOS + ACESSÓRIO ORIENTAL ================= */
+/* ================= ESTILOS BÁSICOS + ACESSÓRIO CONICAL HAT ================= */
 const SKINS = [
   { id: 'cyan_rat', name: 'Aether Ciano', animal: 'rat', animalLabel: 'Rato Básico', body: '#38bdf8', ear: '#bae6fd', hat: '#eab308', hatShade: '#ca8a04' },
   { id: 'sakura_rat', name: 'Rato Sakura', animal: 'rat', animalLabel: 'Rato Básico', body: '#f472b6', ear: '#fbcfe8', hat: '#f59e0b', hatShade: '#d97706' },
@@ -1484,6 +1580,7 @@ const SKINS = [
 ];
 
 let currentSkin = SKINS[0];
+let hasConicalHat = true;
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 
@@ -1495,6 +1592,7 @@ const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
 const lobbySkinCountEl = document.getElementById('lobby-skin-count');
 const shopSkinsGridEl = document.getElementById('shop-skins-grid');
+const shopMySkinsCountEl = document.getElementById('shop-my-skins-count');
 const heroTitleNameEl = document.getElementById('hero-title-name');
 const heroSkinLabelEl = document.getElementById('hero-skin-label');
 const lobbyRoomSummaryEl = document.getElementById('lobby-room-summary');
@@ -1502,8 +1600,12 @@ const lobbyWinsChipEl = document.getElementById('lobby-wins-chip');
 const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
 const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
+const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
+const shopHatStatusCaptionEl = document.getElementById('shop-hat-status-caption');
+const shopHatBadgeEl = document.getElementById('shop-hat-badge');
 
 if (lobbySkinCountEl) lobbySkinCountEl.textContent = String(SKINS.length);
+if (shopMySkinsCountEl) shopMySkinsCountEl.textContent = `${SKINS.length} Skins`;
 
 function getSkinById(id) {
   return SKINS.find(s => s.id === id) || SKINS[0];
@@ -1651,7 +1753,8 @@ function drawCharacterSprite(context, skinObj, options = {}) {
     strokeColor = '#ffffff',
     lineWidth = 2.1,
     showTail = false,
-    tailWave = 0
+    tailWave = 0,
+    conicalHat = true
   } = options;
 
   if (showTail) {
@@ -1693,11 +1796,13 @@ function drawCharacterSprite(context, skinObj, options = {}) {
   context.arc(ex + 2.7, -0.3, 0.85, 0, 6.283185);
   context.fill();
 
-  drawConicalHat(context, skinObj, earLift);
+  if (conicalHat) {
+    drawConicalHat(context, skinObj, earLift);
+  }
   drawAnimalEars(context, skinObj.ear, earLift);
 }
 
-function drawAvatarPortrait(targetCanvas, skinObj) {
+function drawAvatarPortrait(targetCanvas, skinObj, conicalHat = true) {
   if (!targetCanvas) return;
   const actx = targetCanvas.getContext('2d');
   const cw = targetCanvas.width;
@@ -1719,7 +1824,8 @@ function drawAvatarPortrait(targetCanvas, skinObj) {
     bambooSway: 0,
     facing: 0,
     strokeColor: '#ffffff',
-    lineWidth: 1.9
+    lineWidth: 1.9,
+    conicalHat
   });
   actx.restore();
 }
@@ -1747,31 +1853,54 @@ function drawHeroShowcaseCanvas(nowSec) {
     strokeColor: '#ffffff',
     lineWidth: 2.1,
     showTail: true,
-    tailWave: Math.sin(nowSec * 4) * 3
+    tailWave: Math.sin(nowSec * 4) * 3,
+    conicalHat: hasConicalHat
   });
 
   hctx.restore();
+}
+
+function syncConicalHatUI() {
+  if (btnToggleConicalHatEl) {
+    btnToggleConicalHatEl.textContent = hasConicalHat ? 'Desequipar' : 'Equipar';
+    btnToggleConicalHatEl.classList.toggle('equipped', hasConicalHat);
+    btnToggleConicalHatEl.classList.toggle('unequipped', !hasConicalHat);
+  }
+  if (shopHatStatusCaptionEl) {
+    shopHatStatusCaptionEl.textContent = hasConicalHat
+      ? 'Conical Hat: Equipado'
+      : 'Conical Hat: Desequipado';
+  }
+  if (shopHatBadgeEl) {
+    shopHatBadgeEl.textContent = hasConicalHat ? 'Equipado' : 'Desequipado';
+  }
+  if (heroSkinLabelEl) {
+    heroSkinLabelEl.textContent = hasConicalHat
+      ? `${currentSkin.name} • Conical Hat Equipado`
+      : `${currentSkin.name} • Sem Conical Hat`;
+  }
 }
 
 function renderLobbySkins() {
   lobbySkinGridEl.innerHTML = SKINS.map(s => {
     const isEquipped = s.id === currentSkin.id;
     return `
-      <div class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${s.name} (Alterável na Loja)">
+      <div class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${s.name} (Minhas Skins)">
         <span class="color-dot" style="background:${s.body}"></span>
       </div>
     `;
   }).join('');
 
-  heroSkinLabelEl.textContent = `${currentSkin.name} • Chapéu Cônico & Bambu`;
-  drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin);
-  drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin);
+  syncConicalHatUI();
+  drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasConicalHat);
+  drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasConicalHat);
   renderSkinShopModal();
 }
 
 function renderSkinShopModal() {
   document.getElementById('shop-active-skin-title').textContent = `${currentSkin.name} • ${currentSkin.animalLabel}`;
-  drawAvatarPortrait(document.getElementById('shop-preview-avatar'), currentSkin);
+  syncConicalHatUI();
+  drawAvatarPortrait(document.getElementById('shop-preview-avatar'), currentSkin, hasConicalHat);
 
   shopSkinsGridEl.innerHTML = SKINS.map(s => {
     const isEquipped = s.id === currentSkin.id;
@@ -1792,8 +1921,42 @@ window.equipSkinFromShop = function(id) {
   currentSkin = getSkinById(id);
   renderLobbySkins();
   playTone(540, 'sine', 0.09, 0.05, 140);
-  sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
+  sendSocket({
+    type: 'hello',
+    name: playerDisplayName,
+    skinId: currentSkin.id,
+    hasConicalHat
+  });
 };
+
+function toggleConicalHat() {
+  markUserInteraction();
+  hasConicalHat = !hasConicalHat;
+  renderLobbySkins();
+  playTone(hasConicalHat ? 620 : 380, 'triangle', 0.09, 0.055, hasConicalHat ? 150 : -110);
+  sendSocket({
+    type: 'hello',
+    name: playerDisplayName,
+    skinId: currentSkin.id,
+    hasConicalHat
+  });
+  if (gameMode === 'match') {
+    sendSocket({
+      type: 'state',
+      x: Math.round(player.x),
+      y: Math.round(player.y),
+      vx: Math.round(player.vx),
+      vy: Math.round(player.vy),
+      facing: player.facing,
+      mode: gameMode,
+      hasConicalHat
+    });
+  }
+}
+
+if (btnToggleConicalHatEl) {
+  btnToggleConicalHatEl.addEventListener('click', toggleConicalHat);
+}
 
 function openSkinShopModal() {
   markUserInteraction();
@@ -1819,7 +1982,12 @@ function applyPlayerName(rawName) {
   heroTitleNameEl.textContent = clean;
   document.getElementById('ui-player-name').textContent = clean;
   if (lobbyReady) {
-    sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
+    sendSocket({
+      type: 'hello',
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasConicalHat
+    });
   }
 }
 
@@ -1922,10 +2090,14 @@ function mergeRemotePeers(incomingPeers) {
     const targetVx = Number.isFinite(Number(raw.vx)) ? Number(raw.vx) : 0;
     const targetVy = Number.isFinite(Number(raw.vy)) ? Number(raw.vy) : 0;
     const facing = raw.facing === -1 ? -1 : 1;
+    const peerHasHat = raw.hasConicalHat !== undefined
+      ? Boolean(raw.hasConicalHat)
+      : (prev && prev.hasConicalHat !== undefined ? Boolean(prev.hasConicalHat) : true);
 
     if (!prev) {
       return {
         ...raw,
+        hasConicalHat: peerHasHat,
         x: targetX,
         y: targetY,
         targetX,
@@ -1944,6 +2116,7 @@ function mergeRemotePeers(incomingPeers) {
     return {
       ...prev,
       ...raw,
+      hasConicalHat: peerHasHat,
       x: snapFar ? targetX : prev.x,
       y: snapFar ? targetY : prev.y,
       targetX,
@@ -1972,7 +2145,12 @@ function connectSocket() {
   ws.addEventListener('open', () => {
     setChatStatus('Online', true);
     pushChat('Sistema', `Conectado ao servidor (${WS_URL}).`, 'sys');
-    sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
+    sendSocket({
+      type: 'hello',
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasConicalHat
+    });
   });
 
   ws.addEventListener('message', (event) => {
@@ -2334,6 +2512,7 @@ let doubleJumpHitCooldown = 0;
 const rival = {
   name: 'Aguardando',
   skinId: 'sakura_rat',
+  hasConicalHat: true,
   body: '#f472b6',
   ear: '#fbcfe8',
   hat: '#f59e0b',
@@ -2349,19 +2528,21 @@ function syncRivalFromPeers() {
     const sk = getSkinById(peer.skinId);
     rival.name = peer.name || 'Oponente';
     rival.skinId = sk.id;
+    rival.hasConicalHat = peer.hasConicalHat !== undefined ? Boolean(peer.hasConicalHat) : true;
     rival.body = sk.body;
     rival.ear = sk.ear;
     rival.hat = sk.hat;
     rival.hatShade = sk.hatShade;
   } else if (gameMode === 'match') {
     rival.name = 'Aguardando...';
+    rival.hasConicalHat = true;
   }
   drawAvatarPortrait(document.getElementById('ui-rival-avatar'), {
     body: rival.body || '#f472b6',
     ear: rival.ear || '#fbcfe8',
     hat: rival.hat || '#f59e0b',
     hatShade: rival.hatShade || '#d97706'
-  });
+  }, rival.hasConicalHat);
   updateHUD(true);
 }
 
@@ -2433,7 +2614,7 @@ function enterLobbyMode(showWelcome = true) {
   updateHUD(true);
 
   if (showWelcome) {
-    showBanner('LOBBY PRONTO', 'Escolha sua skin na loja ou entre em uma sala.', 1200);
+    showBanner('LOBBY PRONTO', 'Gerencie suas skins e o Conical Hat ou entre em uma sala.', 1200);
   }
 }
 
@@ -2497,7 +2678,8 @@ function applyServerRoomMatch(room) {
     vx: 0,
     vy: 0,
     facing: player.facing,
-    mode: gameMode
+    mode: gameMode,
+    hasConicalHat
   });
   syncRivalFromPeers();
   updateCamera(1, true);
@@ -2603,7 +2785,12 @@ function renderPublicRooms() {
 
 roomSearchInputEl.addEventListener('input', renderPublicRooms);
 document.getElementById('btn-refresh-rooms').onclick = () => {
-  sendSocket({ type: 'hello', name: playerDisplayName, skinId: currentSkin.id });
+  sendSocket({
+    type: 'hello',
+    name: playerDisplayName,
+    skinId: currentSkin.id,
+    hasConicalHat
+  });
   renderPublicRooms();
 };
 
@@ -3282,7 +3469,8 @@ function update(dt, now) {
         vx: Math.round(player.vx),
         vy: Math.round(player.vy),
         facing: player.facing,
-        mode: gameMode
+        mode: gameMode,
+        hasConicalHat
       });
     }
 
@@ -3561,7 +3749,8 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
     strokeColor: f.staggerTimer > 0 ? '#facc15' : (isMe && f.isDoubleDashActive ? '#fde047' : (isMe ? '#ffffff' : '#0f172a')),
     lineWidth: isMe ? 2.3 : 1.8,
     showTail: true,
-    tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5
+    tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5,
+    conicalHat: f.hasConicalHat !== undefined ? Boolean(f.hasConicalHat) : true
   });
 
   ctx.restore();
@@ -3704,7 +3893,8 @@ function draw(now = performance.now()) {
         facing: peer.facing || 1,
         wjReady: false,
         staggerTimer: peer.staggerTimer || 0,
-        tilt: peer.staggerTilt || 0
+        tilt: peer.staggerTilt || 0,
+        hasConicalHat: peer.hasConicalHat !== undefined ? Boolean(peer.hasConicalHat) : true
       },
       sk,
       peer.name || 'Jogador',
@@ -3714,7 +3904,7 @@ function draw(now = performance.now()) {
   }
 
   drawFighter(
-    { ...player, tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0 },
+    { ...player, tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0, hasConicalHat },
     currentSkin,
     playerDisplayName,
     true,
