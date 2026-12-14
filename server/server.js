@@ -82,15 +82,19 @@ function readJsonBody(req) {
   });
 }
 
-function getAuthPlayer(req) {
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
+function verifyPlayerToken(token) {
+  if (!token || typeof token !== 'string') return null;
   try {
-    return jwt.verify(token, JWT_SECRET);
+    return jwt.verify(token.trim(), JWT_SECRET);
   } catch {
     return null;
   }
+}
+
+function getAuthPlayer(req) {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) return null;
+  return verifyPlayerToken(authHeader.slice(7));
 }
 
 function signPlayerToken(player) {
@@ -318,8 +322,9 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocket.Server({ server });
 
 let nextId = 1;
-const clients = new Map(); // ws -> estado do jogador
-const rooms = new Map();   // roomId -> { id, title, host, mapIdx, rounds, players: [] }
+const clients = new Map();        // ws -> estado do jogador
+const activeSessions = new Map(); // sessionKey -> ws (garante apenas 1 sessão por conta)
+const rooms = new Map();          // roomId -> { id, title, host, mapIdx, rounds, players: [] }
 
 function sendJson(ws, payload) {
   if (ws.readyState === WebSocket.OPEN) {
@@ -363,6 +368,53 @@ function leaveCurrentRoom(ws, id) {
   broadcast({ type: 'rooms', rooms: getRoomList() });
 }
 
+function getSessionKey(me, tokenPayload) {
+  if (tokenPayload && tokenPayload.playerId !== undefined && tokenPayload.playerId !== null) {
+    return `player:${tokenPayload.playerId}`;
+  }
+  const normalizedName = String(me.name || '').trim().toLowerCase();
+  if (normalizedName && normalizedName !== 'jogador') {
+    return `user:${normalizedName}`;
+  }
+  return null;
+}
+
+function bindAccountSession(ws, sessionKey) {
+  const me = clients.get(ws);
+  if (!me || !sessionKey) return;
+
+  // Se este socket já estava vinculado a outra chave anterior, limpa
+  if (me.sessionKey && me.sessionKey !== sessionKey && activeSessions.get(me.sessionKey) === ws) {
+    activeSessions.delete(me.sessionKey);
+  }
+
+  const existingWs = activeSessions.get(sessionKey);
+  if (existingWs && existingWs !== ws) {
+    const oldState = clients.get(existingWs);
+    const oldId = oldState ? oldState.id : null;
+
+    if (oldId) {
+      leaveCurrentRoom(existingWs, oldId);
+    }
+
+    if (existingWs.readyState === WebSocket.OPEN) {
+      sendJson(existingWs, {
+        type: 'force_logout',
+        reason: 'Sua conta foi conectada em outro dispositivo.'
+      });
+      existingWs.close(4001, 'Logged in from another device');
+    }
+
+    if (oldState) {
+      oldState.sessionKey = null;
+    }
+    clients.delete(existingWs);
+  }
+
+  me.sessionKey = sessionKey;
+  activeSessions.set(sessionKey, ws);
+}
+
 wss.on('connection', (ws) => {
   const id = 'p_' + (nextId++);
   clients.set(ws, {
@@ -372,6 +424,7 @@ wss.on('connection', (ws) => {
     matchWins: 0,
     mode: 'lobby',
     roomId: null,
+    sessionKey: null,
     x: 520,
     y: 470,
     vx: 0,
@@ -397,9 +450,18 @@ wss.on('connection', (ws) => {
     if (!me) return;
 
     if (data.type === 'hello') {
-      me.name = String(data.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
+      const tokenPayload = verifyPlayerToken(data.token);
+      const rawName = tokenPayload && tokenPayload.username
+        ? String(tokenPayload.username)
+        : String(data.name || 'Jogador');
+
+      me.name = rawName.trim().slice(0, 16) || 'Jogador';
       me.skinId = String(data.skinId || 'cyan');
       me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
+
+      const sessionKey = getSessionKey(me, tokenPayload);
+      bindAccountSession(ws, sessionKey);
+
       sendJson(ws, { type: 'rooms', rooms: getRoomList() });
     }
 
@@ -481,6 +543,10 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
+    const me = clients.get(ws);
+    if (me && me.sessionKey && activeSessions.get(me.sessionKey) === ws) {
+      activeSessions.delete(me.sessionKey);
+    }
     leaveCurrentRoom(ws, id);
     clients.delete(ws);
   });
