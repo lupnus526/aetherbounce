@@ -308,6 +308,38 @@
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
     pointer-events: auto;
   }
+
+  .btn-open-ranking-lobby {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(217, 130, 24, 0.22));
+    color: #fef08a;
+    border: 1.5px solid rgba(253, 224, 71, 0.72);
+    border-radius: 11px;
+    padding: 6px 8px;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34), 0 0 12px rgba(250, 204, 21, 0.18);
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .btn-open-ranking-lobby:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), 0 0 16px rgba(250, 204, 21, 0.34);
+  }
+  .btn-open-ranking-lobby:active {
+    transform: scale(0.96);
+  }
+  .lobby-trophy-svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
   .dock-header-row {
     display: flex;
     align-items: center;
@@ -463,7 +495,7 @@
     transform: scale(0.96);
   }
 
-  /* ================= MODAIS (SALAS & LOJA DE SKINS) ================= */
+  /* ================= MODAIS (RANKING, SALAS & LOJA DE SKINS) ================= */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -504,6 +536,79 @@
     letter-spacing: 0.4px;
     text-transform: uppercase;
   }
+
+  .ranking-list-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ranking-row-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(15, 25, 48, 0.9);
+    border: 1px solid rgba(125, 211, 252, 0.26);
+    border-radius: 13px;
+    padding: 8px 10px;
+  }
+  .ranking-row-card.rank-1 {
+    border-color: rgba(253, 224, 71, 0.85);
+    background: linear-gradient(135deg, rgba(66, 48, 12, 0.75), rgba(18, 28, 52, 0.92));
+  }
+  .ranking-row-card.rank-2 {
+    border-color: rgba(203, 213, 225, 0.65);
+  }
+  .ranking-row-card.rank-3 {
+    border-color: rgba(217, 130, 24, 0.65);
+  }
+  .ranking-left-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .ranking-pos-badge {
+    width: 28px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: #fde047;
+    flex-shrink: 0;
+  }
+  .ranking-char-photo {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(125, 211, 252, 0.45);
+    background: #081224;
+    flex-shrink: 0;
+  }
+  .ranking-player-name {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ranking-player-sub {
+    font-size: 10px;
+    color: #93c5fd;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+  .ranking-wins-badge {
+    background: rgba(250, 204, 21, 0.16);
+    border: 1px solid rgba(253, 224, 71, 0.5);
+    color: #fde047;
+    border-radius: 10px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
   .lobby-tabs {
     display: flex;
     gap: 4px;
@@ -1392,6 +1497,30 @@
 
   <div class="lobby-stage-layout">
     <aside class="lobby-left-dock">
+      <button type="button" class="btn-open-ranking-lobby" id="btn-open-ranking-lobby" title="Abrir Ranking Global">
+        <svg class="lobby-trophy-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="lobbyTrophyGold" x1="16" y1="10" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF3B0" />
+              <stop offset="50%" stop-color="#FFD166" />
+              <stop offset="100%" stop-color="#D98218" />
+            </linearGradient>
+            <linearGradient id="lobbyTrophyBase" x1="18" y1="48" x2="46" y2="57" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#475569" />
+              <stop offset="100%" stop-color="#1E293B" />
+            </linearGradient>
+          </defs>
+          <path d="M18 16H11C9.3 16 8 17.3 8 19V22C8 29.2 13.4 34 20.5 34.8" stroke="#0f172a" stroke-width="5.2" stroke-linecap="round" />
+          <path d="M18 16H11C9.3 16 8 17.3 8 19V22C8 29.2 13.4 34 20.5 34.8" stroke="url(#lobbyTrophyGold)" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M46 16H53C54.7 16 56 17.3 56 19V22C56 29.2 50.6 34 43.5 34.8" stroke="#0f172a" stroke-width="5.2" stroke-linecap="round" />
+          <path d="M46 16H53C54.7 16 56 17.3 56 19V22C56 29.2 50.6 34 43.5 34.8" stroke="url(#lobbyTrophyGold)" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M18 12H46V24C46 33.4 39.7 40 32 40C24.3 40 18 33.4 18 24V12Z" fill="url(#lobbyTrophyGold)" stroke="#0f172a" stroke-width="3.2" stroke-linejoin="round" />
+          <path d="M23 16.5V24.5C23 27.5 24.3 30.2 26.3 32" stroke="#FFFBEB" stroke-width="2.4" stroke-linecap="round" opacity="0.85" />
+          <path d="M28.5 39.5H35.5V48H28.5V39.5Z" fill="url(#lobbyTrophyGold)" stroke="#0f172a" stroke-width="3" stroke-linejoin="round" />
+          <rect x="18" y="48" width="28" height="8" rx="3" fill="url(#lobbyTrophyBase)" stroke="#0f172a" stroke-width="3" />
+        </svg>
+        <span>Ranking Global</span>
+      </button>
       <div class="dock-header-row">
         <span class="dock-label">Minhas Skins</span>
         <span class="dock-label" style="color:#fde047;" id="lobby-skin-count">6</span>
@@ -1421,6 +1550,28 @@
     </aside>
   </div>
 </section>
+
+<div id="ranking-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ranking Global">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <svg class="lobby-trophy-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 12H46V24C46 33.4 39.7 40 32 40C24.3 40 18 33.4 18 24V12Z" fill="#FFD166" stroke="#0f172a" stroke-width="3.2" />
+          <path d="M28.5 39.5H35.5V48H28.5V39.5Z" fill="#FFD166" stroke="#0f172a" stroke-width="3" />
+          <rect x="18" y="48" width="28" height="8" rx="3" fill="#475569" stroke="#0f172a" stroke-width="3" />
+        </svg>
+        <span class="modal-title">Ranking Global • Vitórias PvP</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="ui-btn" id="btn-refresh-ranking">Atualizar</button>
+        <button type="button" class="ui-btn" id="btn-close-ranking">Fechar</button>
+      </div>
+    </div>
+    <div class="hub-scroll-body">
+      <div class="ranking-list-wrap" id="ranking-list-container"></div>
+    </div>
+  </div>
+</div>
 
 <div id="skin-shop-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Loja de Skins">
   <div class="modal-card">
@@ -1482,7 +1633,6 @@
     </div>
 
     <div class="hub-scroll-body">
-      <!-- Painel de Sala de Espera (quando o jogador já está em uma sala em staging) -->
       <div id="panel-staging-room" class="staging-box" style="display:none;">
         <div class="staging-top-row">
           <div>
@@ -1882,6 +2032,7 @@ function hydratePlayerFromServer(profile) {
 
   lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
   renderLobbySkins();
+  renderGlobalRanking();
   updateHUD(true);
 }
 
@@ -1928,6 +2079,7 @@ async function savePlayerProgress(immediate = false) {
           hasConicalHat = parseClientBoolean(saved.hasConicalHat, hasConicalHat);
           renderLobbySkins();
         }
+        fetchGlobalRankingFromServer();
       }
     } catch (err) {}
   };
@@ -1946,6 +2098,7 @@ function enterAuthenticatedLobby() {
   lobbyReady = true;
   document.body.classList.add('ready-in-lobby');
   enterLobbyMode(true);
+  fetchGlobalRankingFromServer();
 
   try {
     lockLandscapeAndFullscreen();
@@ -1975,6 +2128,7 @@ function handleForceLogout(reason = 'Sua conta foi conectada em outro dispositiv
 
   closeRoomsModal();
   closeSkinShopModal();
+  closeRankingModal();
   document.body.classList.remove('ready-in-lobby', 'in-match');
   lobbyShowcaseEl.classList.remove('active');
   startPassInputEl.value = '';
@@ -2412,6 +2566,7 @@ function renderLobbySkins() {
   drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasConicalHat);
   drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasConicalHat);
   renderSkinShopModal();
+  renderGlobalRanking();
 }
 
 function renderSkinShopModal() {
@@ -2495,6 +2650,124 @@ skinShopModalBackdropEl.addEventListener('click', e => {
   if (e.target === skinShopModalBackdropEl) closeSkinShopModal();
 });
 
+/* ================= RANKING GLOBAL COM FOTO DO PERSONAGEM ================= */
+const rankingModalBackdropEl = document.getElementById('ranking-modal-backdrop');
+const rankingListContainerEl = document.getElementById('ranking-list-container');
+let globalRankingEntries = [];
+
+function normalizeRankingEntry(entry) {
+  const name = String(entry.displayName || entry.username || entry.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
+  const skinId = entry.skinId || 'cyan_rat';
+  const hat = entry.hasConicalHat !== undefined && entry.hasConicalHat !== null
+    ? parseClientBoolean(entry.hasConicalHat, true)
+    : true;
+  const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
+  return { name, skinId, hasConicalHat: hat, matchWins: wins };
+}
+
+function renderGlobalRanking() {
+  if (!rankingListContainerEl) return;
+
+  const mapByName = new Map();
+  for (const item of globalRankingEntries) {
+    const norm = normalizeRankingEntry(item);
+    mapByName.set(norm.name.toLowerCase(), norm);
+  }
+
+  for (const p of onlinePlayersList) {
+    const norm = normalizeRankingEntry(p);
+    const key = norm.name.toLowerCase();
+    const existing = mapByName.get(key);
+    mapByName.set(key, {
+      ...norm,
+      matchWins: Math.max(norm.matchWins, existing ? existing.matchWins : 0)
+    });
+  }
+
+  if (lobbyReady && playerDisplayName) {
+    const selfNorm = normalizeRankingEntry({
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasConicalHat: Boolean(hasConicalHat),
+      matchWins: player.matchWins
+    });
+    const selfKey = selfNorm.name.toLowerCase();
+    const existingSelf = mapByName.get(selfKey);
+    mapByName.set(selfKey, {
+      ...selfNorm,
+      matchWins: Math.max(selfNorm.matchWins, existingSelf ? existingSelf.matchWins : 0)
+    });
+  }
+
+  const sorted = Array.from(mapByName.values()).sort((a, b) => b.matchWins - a.matchWins || a.name.localeCompare(b.name));
+
+  if (sorted.length === 0) {
+    rankingListContainerEl.innerHTML = `<div class="ranking-row-card"><span class="ranking-player-sub">Nenhum jogador registrado no ranking ainda.</span></div>`;
+    return;
+  }
+
+  rankingListContainerEl.innerHTML = sorted.map((entry, idx) => {
+    const pos = idx + 1;
+    const rankClass = pos === 1 ? 'rank-1' : (pos === 2 ? 'rank-2' : (pos === 3 ? 'rank-3' : ''));
+    const canvasId = `rank-photo-${idx}-${pos}`;
+    const sk = getSkinById(entry.skinId);
+    return `
+      <div class="ranking-row-card ${rankClass}">
+        <div class="ranking-left-group">
+          <div class="ranking-pos-badge">#${pos}</div>
+          <canvas id="${canvasId}" class="ranking-char-photo" width="88" height="88"></canvas>
+          <div style="min-width:0;">
+            <div class="ranking-player-name">${escapeHtml(entry.name)}</div>
+            <div class="ranking-player-sub">${escapeHtml(sk.name)} • ${entry.hasConicalHat ? 'Conical Hat' : 'Sem Chapéu'}</div>
+          </div>
+        </div>
+        <div class="ranking-wins-badge">${entry.matchWins} ${entry.matchWins === 1 ? 'Vitória' : 'Vitórias'}</div>
+      </div>
+    `;
+  }).join('');
+
+  sorted.forEach((entry, idx) => {
+    const pos = idx + 1;
+    const c = document.getElementById(`rank-photo-${idx}-${pos}`);
+    if (c) {
+      drawAvatarPortrait(c, getSkinById(entry.skinId), entry.hasConicalHat);
+    }
+  });
+}
+
+async function fetchGlobalRankingFromServer() {
+  sendSocket({ type: 'getRanking' });
+  try {
+    const res = await fetch(`${API_BASE}/api/ranking`);
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      const list = data && (data.ranking || data.players || data.users);
+      if (Array.isArray(list)) {
+        globalRankingEntries = list;
+        renderGlobalRanking();
+      }
+    }
+  } catch (e) {}
+}
+
+function openRankingModal() {
+  markUserInteraction();
+  renderGlobalRanking();
+  fetchGlobalRankingFromServer();
+  rankingModalBackdropEl.classList.add('open');
+}
+
+function closeRankingModal() {
+  rankingModalBackdropEl.classList.remove('open');
+}
+
+document.getElementById('btn-open-ranking-lobby').addEventListener('click', openRankingModal);
+document.getElementById('btn-close-ranking').addEventListener('click', closeRankingModal);
+document.getElementById('btn-refresh-ranking').addEventListener('click', fetchGlobalRankingFromServer);
+rankingModalBackdropEl.addEventListener('click', e => {
+  if (e.target === rankingModalBackdropEl) closeRankingModal();
+});
+
 function applyPlayerName(rawName, persist = true) {
   const clean = String(rawName || '').trim().slice(0, 16) || 'Jogador';
   const changed = clean !== playerDisplayName;
@@ -2510,6 +2783,7 @@ function applyPlayerName(rawName, persist = true) {
       skinId: currentSkin.id,
       hasConicalHat: Boolean(hasConicalHat)
     });
+    renderGlobalRanking();
     if (persist && changed) {
       savePlayerProgress(false);
     }
@@ -2684,6 +2958,7 @@ function connectSocket() {
       skinId: currentSkin.id,
       hasConicalHat: Boolean(hasConicalHat)
     });
+    sendSocket({ type: 'getRanking' });
   });
 
   ws.addEventListener('message', (event) => {
@@ -2699,19 +2974,31 @@ function connectSocket() {
       return;
     }
 
+    if (data.type === 'ranking' || data.type === 'rankingUpdate') {
+      const list = data.ranking || data.players || data.users;
+      if (Array.isArray(list)) {
+        globalRankingEntries = list;
+        renderGlobalRanking();
+      }
+    }
+
     if (data.type === 'welcome') {
       mySocketId = data.id;
       if (Array.isArray(data.rooms)) serverRooms = data.rooms;
       if (Array.isArray(data.onlinePlayers)) onlinePlayersList = data.onlinePlayers;
+      if (Array.isArray(data.ranking)) globalRankingEntries = data.ranking;
       renderPublicRooms();
       renderStagingAndPresence();
+      renderGlobalRanking();
     }
 
     if (data.type === 'presence') {
       if (Array.isArray(data.rooms)) serverRooms = data.rooms;
       if (Array.isArray(data.onlinePlayers)) onlinePlayersList = data.onlinePlayers;
+      if (Array.isArray(data.ranking)) globalRankingEntries = data.ranking;
       renderPublicRooms();
       renderStagingAndPresence();
+      renderGlobalRanking();
     }
 
     if (data.type === 'rooms' && Array.isArray(data.rooms)) {
@@ -3179,6 +3466,7 @@ function syncBodyModeClasses() {
   if (gameMode !== 'lobby') {
     closeRoomsModal();
     closeSkinShopModal();
+    closeRankingModal();
   }
 }
 
@@ -3675,8 +3963,17 @@ function finishRoundByFall(fallenIsPlayer) {
     const playerWonMatch = playerRoundWins > rivalRoundWins;
     if (playerWonMatch) {
       player.matchWins++;
+      lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+      renderGlobalRanking();
+      sendSocket({
+        type: 'pvpWin',
+        token: authToken,
+        winnerName: playerDisplayName,
+        matchWins: player.matchWins
+      });
       savePlayerProgress(true);
-      showBanner('VITÓRIA NA PARTIDA!', `Placar final: ${playerRoundWins} x ${rivalRoundWins}. Voltando ao Lobby...`, 1800);
+      fetchGlobalRankingFromServer();
+      showBanner('VITÓRIA NA PARTIDA!', `Placar final: ${playerRoundWins} x ${rivalRoundWins}. +1 Vitória salva no ranking!`, 1800);
     } else {
       rival.matchWins++;
       showBanner('DERROTA NA PARTIDA', `${rival.name} venceu ${rivalRoundWins} x ${playerRoundWins}. Voltando ao Lobby...`, 1800);
@@ -4042,6 +4339,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeRoomsModal();
     closeSkinShopModal();
+    closeRankingModal();
   }
   if (gameMode !== 'match' || document.activeElement === chatInputEl || document.activeElement === roomSearchInputEl) return;
   markUserInteraction();
