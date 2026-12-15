@@ -44,7 +44,7 @@ const HAT_CONFIG = { type: 'kawaii', y: -2.5, color: '#322a2a' };
 
 const BACK_CONFIG = { type: 'bow', x: -10.5, rot: -0.4 };
 
-const BODY_RGB = { r: 0, g: 0, b: 0 }; // rgb(0, 0, 0)
+const BODY_RGB = { r: 0, g: 0, b: 0 };
 
 function rgbToHex(r, g, b) {
   return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -847,8 +847,3 @@ document.getElementById('btn-close-skin-shop').addEventListener('click', closeSk
 skinShopModalBackdropEl.addEventListener('click', e => {
   if (e.target === skinShopModalBackdropEl) closeSkinShopModal();
 });
-```[cite: 15, 16]
-
-Lembra-te de salvar esse conteúdo como **`skin.js`** na mesma pasta do `index.html`[cite: 13, 15, 16].
-
-<FollowUp label="Since you're customizing ELDASH skins from the bench, I can generate an updated skin.js file whenever you share new bench export values to help you keep your skins synced. Would you like me to schedule that?" query="Yes, schedule generate an updated skin.js file whenever you share new bench export values."/>
