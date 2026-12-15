@@ -537,6 +537,127 @@
     text-transform: uppercase;
   }
 
+  /* Estilo moderno exclusivo do Menu de Salas */
+  #rooms-modal-backdrop {
+    background: rgba(3, 8, 19, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  #rooms-modal-backdrop .modal-card {
+    max-width: 560px;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 58%),
+      linear-gradient(165deg, rgba(11, 23, 46, 0.96), rgba(6, 12, 26, 0.98));
+    border: 1.5px solid rgba(125, 211, 252, 0.48);
+    border-radius: 22px;
+    padding: 16px 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 28px rgba(56, 189, 248, 0.14);
+  }
+  #rooms-modal-backdrop .lobby-tabs {
+    background: rgba(6, 12, 26, 0.9);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid rgba(125, 211, 252, 0.3);
+  }
+  #rooms-modal-backdrop .lobby-tab {
+    border-radius: 9px;
+    padding: 6px 14px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  #rooms-modal-backdrop .lobby-tab.active {
+    background: linear-gradient(135deg, #facc15, #fde047);
+    color: #090d16;
+    box-shadow: 0 3px 12px rgba(250, 204, 21, 0.28);
+  }
+  #rooms-modal-backdrop .field-label {
+    color: #7dd3fc;
+    font-size: 10.5px;
+    letter-spacing: 0.65px;
+    margin-bottom: 7px;
+  }
+  #rooms-modal-backdrop .map-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+  #rooms-modal-backdrop .map-option {
+    background: linear-gradient(145deg, rgba(15, 29, 56, 0.88), rgba(10, 20, 40, 0.94));
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    border-radius: 11px;
+    padding: 9px 12px;
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+  #rooms-modal-backdrop .map-option:hover {
+    transform: translateY(-1px);
+    border-color: rgba(125, 211, 252, 0.55);
+    background: linear-gradient(145deg, rgba(20, 38, 72, 0.95), rgba(12, 24, 48, 0.96));
+  }
+  #rooms-modal-backdrop .map-option.selected {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.36), rgba(56, 189, 248, 0.18));
+    border-color: #38bdf8;
+    color: #e0f2fe;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.24);
+  }
+  #rooms-modal-backdrop .map-option.hardcore {
+    border-color: rgba(251, 191, 36, 0.42);
+  }
+  #rooms-modal-backdrop .map-option.hardcore.selected {
+    background: linear-gradient(135deg, rgba(180, 83, 9, 0.42), rgba(250, 204, 21, 0.2));
+    border-color: #fde047;
+    color: #fef08a;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+  }
+  #rooms-modal-backdrop .rounds-row {
+    gap: 6px;
+  }
+  #rooms-modal-backdrop .round-chip {
+    min-width: 36px;
+    height: 32px;
+    border-radius: 9px;
+    background: rgba(15, 29, 56, 0.88);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  #rooms-modal-backdrop .round-chip:hover {
+    border-color: rgba(125, 211, 252, 0.52);
+  }
+  #rooms-modal-backdrop .round-chip.selected {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    border-color: #bae6fd;
+    color: #051122;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.32);
+  }
+  #rooms-modal-backdrop #btn-start-room-fight {
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    letter-spacing: 0.4px;
+    box-shadow: 0 8px 22px rgba(250, 204, 21, 0.24);
+  }
+  #rooms-modal-backdrop .room-item {
+    background: linear-gradient(145deg, rgba(15, 29, 56, 0.88), rgba(10, 20, 40, 0.94));
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    border-radius: 11px;
+    padding: 8px 11px;
+  }
+  #rooms-modal-backdrop .staging-box {
+    background: linear-gradient(145deg, rgba(14, 28, 54, 0.92), rgba(9, 18, 36, 0.96));
+    border: 1.5px solid rgba(250, 204, 21, 0.48);
+    border-radius: 15px;
+  }
+  #rooms-modal-backdrop .online-players-box {
+    background: rgba(8, 16, 33, 0.86);
+    border: 1px solid rgba(125, 211, 252, 0.24);
+    border-radius: 13px;
+  }
+
   .ranking-list-wrap {
     display: flex;
     flex-direction: column;
@@ -3180,7 +3301,7 @@ const PHYSICS = {
 
 const ARENAS = [
   {
-    name: 'Fenda da Floresta (2 Pisos)',
+    name: 'Fenda da Floresta',
     theme: 'forest',
     width: 1140,
     height: 620,
@@ -3203,7 +3324,7 @@ const ARENAS = [
     ]
   },
   {
-    name: 'Hardcore: Piso Central (1 Piso)',
+    name: 'Hardcore: Piso Central',
     theme: 'hardcore',
     hardcore: true,
     width: 1140,
@@ -3218,7 +3339,7 @@ const ARENAS = [
     upperFloors: []
   },
   {
-    name: 'Abismo das Pétalas (2 Pisos)',
+    name: 'Abismo das Pétalas',
     theme: 'sakura',
     width: 1160,
     height: 630,
@@ -3248,7 +3369,7 @@ const ARENAS = [
     }))
   },
   {
-    name: 'Clavícula dos Cogumelos (2 Pisos)',
+    name: 'Clavícula dos Cogumelos',
     theme: 'mushrooms',
     width: 1150,
     height: 620,
@@ -3271,7 +3392,7 @@ const ARENAS = [
     ]
   },
   {
-    name: 'Fosso do Dojo (2 Pisos)',
+    name: 'Fosso do Dojo',
     theme: 'dojo',
     width: 1180,
     height: 640,
@@ -3296,7 +3417,7 @@ const ARENAS = [
     ]
   },
   {
-    name: 'Vazio Estrelado (2 Pisos)',
+    name: 'Vazio Estrelado',
     theme: 'starcliff',
     width: 1160,
     height: 630,
@@ -3324,7 +3445,7 @@ const ARENAS = [
     ]
   },
   {
-    name: 'Quebra de Cristais (2 Pisos)',
+    name: 'Quebra de Cristais',
     theme: 'crystals',
     width: 1160,
     height: 630,
@@ -3723,7 +3844,7 @@ if (btnLeaveStagingRoomEl) {
 
 function updateLobbySelectionTexts() {
   const arena = ARENAS[roomConfig.mapIdx] || ARENAS[0];
-  const shortName = arena.name.replace(/\s*\(.*?\)/g, '');
+  const shortName = arena.name;
   const rLabel = `${roomConfig.totalRounds}R`;
   lobbySelectedInfoEl.textContent = `${shortName} • ${rLabel}`;
   lobbyRoomSummaryEl.textContent = `Quarto • ${shortName} (${rLabel})`;
@@ -3820,7 +3941,7 @@ function createRoomAction() {
   isRoomHost = true;
   const isHardcore = Boolean(ARENAS[roomConfig.mapIdx]?.hardcore);
   const title = isHardcore
-    ? `Hardcore (1 Piso) • ${playerDisplayName}`
+    ? `Hardcore • ${playerDisplayName}`
     : `Sala de ${playerDisplayName}`;
   const sent = sendSocket({
     type: 'createRoom',
