@@ -1,4 +1,4 @@
-/* =============== ESTILOS BÁSICOS + LOJA COM PROVADOR E FUNDOS NO CANVAS =============== */
+/* =============== ESTILOS BÁSICOS + LOJA COM PROVADOR FLUTUANTE =============== */
 const SKINS = [
   {
     id: 'cyan_rat',
@@ -230,54 +230,6 @@ function buildBenchConfig(skinObj, conicalHat) {
     hatY: HAT_CONFIG.y,
     hatColor: HAT_CONFIG.color
   };
-}
-
-function drawItemBackgroundCanvas(targetCanvas, theme = 'cyan', t = 0) {
-  if (!targetCanvas) return;
-  const ctx = targetCanvas.getContext('2d');
-  const w = targetCanvas.width;
-  const h = targetCanvas.height;
-  ctx.clearRect(0, 0, w, h);
-
-  const palettes = {
-    cyan: ['#082f49', '#0369a1', '#22d3ee'],
-    sakura: ['#4a1535', '#9d174d', '#f472b6'],
-    emerald: ['#064e3b', '#047857', '#34d399'],
-    solar: ['#451a03', '#b45309', '#fbbf24'],
-    night: ['#1e1b4b', '#3730a3', '#818cf8'],
-    coral: ['#431407', '#c2410c', '#fb923c']
-  };
-  const [c1, c2, accent] = palettes[theme] || palettes.cyan;
-
-  const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, c1);
-  bg.addColorStop(0.6, c2);
-  bg.addColorStop(1, '#07101f');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-
-  const glow = ctx.createRadialGradient(w * 0.5, h * 0.45, 4, w * 0.5, h * 0.45, Math.max(w, h) * 0.65);
-  glow.addColorStop(0, `${accent}44`);
-  glow.addColorStop(1, 'rgba(7, 16, 31, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.save();
-  ctx.strokeStyle = `${accent}55`;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(w * 0.5, h * 0.48, Math.min(w, h) * 0.28 + Math.sin(t * 2) * 2, 0, 6.283185);
-  ctx.stroke();
-
-  for (let i = 0; i < 6; i++) {
-    const px = ((i * 37 + t * 14) % (w - 12)) + 6;
-    const py = ((i * 23 + Math.cos(t + i) * 6) % (h - 12)) + 6;
-    ctx.fillStyle = `${accent}88`;
-    ctx.beginPath();
-    ctx.arc(px, py, (i % 2) + 1.2, 0, 6.283185);
-    ctx.fill();
-  }
-  ctx.restore();
 }
 
 function drawBackPanel(context, sway = 0, t = 0, cfg = buildBenchConfig(previewSkin, previewConicalHat)) {
@@ -575,80 +527,6 @@ function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previe
     context.closePath();
     context.fill();
     context.stroke();
-
-    context.strokeStyle = 'rgba(15, 23, 42, 0.28)';
-    context.lineWidth = 0.9;
-    [-9, -4.5, 4.5, 9].forEach(nx => {
-      context.beginPath();
-      context.moveTo(0, peakY + 1.2);
-      context.quadraticCurveTo(nx * 0.7, (peakY + baseY) * 0.52, nx * 1.85, baseY + 0.5);
-      context.stroke();
-    });
-
-    context.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-    context.lineWidth = 1.2;
-    context.beginPath();
-    context.moveTo(0, peakY + 1.5);
-    context.quadraticCurveTo(-4.5, (peakY + baseY) * 0.45, -10.5, baseY - 1.5);
-    context.stroke();
-  } else if (cfg.hatType === 'wizard') {
-    const baseY = -12 - lift;
-    const coneGrad = context.createLinearGradient(-12, -30 - lift, 12, baseY);
-    coneGrad.addColorStop(0, shadeHex(cfg.hatColor, 42));
-    coneGrad.addColorStop(0.6, cfg.hatColor);
-    coneGrad.addColorStop(1, shadeHex(cfg.hatColor, -42));
-
-    context.fillStyle = coneGrad;
-    context.strokeStyle = '#07101f';
-    context.lineWidth = 1.85;
-    context.beginPath();
-    context.moveTo(0, -30.5 - lift);
-    context.bezierCurveTo(6.5, -24 - lift, 10.5, -16 - lift, 12.2, baseY);
-    context.lineTo(-12.2, baseY);
-    context.bezierCurveTo(-9.5, -17 - lift, -4, -24 - lift, 0, -30.5 - lift);
-    context.closePath();
-    context.fill();
-    context.stroke();
-
-    context.fillStyle = '#facc15';
-    context.beginPath();
-    context.moveTo(-11.8, baseY - 2.6);
-    context.lineTo(11.8, baseY - 2.6);
-    context.lineTo(12.2, baseY);
-    context.lineTo(-12.2, baseY);
-    context.closePath();
-    context.fill();
-
-    const brimGrad = context.createLinearGradient(0, baseY - 3, 0, baseY + 4);
-    brimGrad.addColorStop(0, shadeHex(cfg.hatColor, 20));
-    brimGrad.addColorStop(1, shadeHex(cfg.hatColor, -36));
-    context.fillStyle = brimGrad;
-    context.beginPath();
-    context.ellipse(0, baseY, 17.8, 3.9, 0, 0, 6.283185);
-    context.fill();
-    context.stroke();
-
-    const starY = -17.5 - lift;
-    const twinkle = 0.88 + Math.sin(t * 5) * 0.14;
-    context.save();
-    context.translate(0, starY);
-    context.scale(twinkle, twinkle);
-    context.fillStyle = '#fef08a';
-    context.strokeStyle = '#ca8a04';
-    context.lineWidth = 0.8;
-    context.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const rad = i % 2 === 0 ? 3.5 : 1.3;
-      const ang = (i * Math.PI) / 4;
-      const sx = Math.cos(ang) * rad;
-      const sy = Math.sin(ang) * rad;
-      if (i === 0) context.moveTo(sx, sy);
-      else context.lineTo(sx, sy);
-    }
-    context.closePath();
-    context.fill();
-    context.stroke();
-    context.restore();
   } else if (cfg.hatType === 'kawaii') {
     const baseY = -12 - lift;
     const hatGrad = context.createLinearGradient(0, baseY - 16, 0, baseY + 1);
@@ -684,12 +562,6 @@ function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previe
     context.fill();
     context.stroke();
 
-    context.fillStyle = 'rgba(255, 255, 255, 0.45)';
-    context.beginPath();
-    context.ellipse(-8.5, baseY - 4.2, 2.4, 1.3, 0, 0, 6.283185);
-    context.ellipse(8.5, baseY - 4.2, 2.4, 1.3, 0, 0, 6.283185);
-    context.fill();
-
     context.fillStyle = '#fde047';
     context.strokeStyle = '#07101f';
     context.lineWidth = 1.1;
@@ -706,102 +578,6 @@ function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previe
     context.lineTo(4.8, baseY - 7.2);
     context.lineTo(4.8, baseY - 1.8);
     context.closePath();
-    context.fill();
-    context.stroke();
-
-    context.fillStyle = '#facc15';
-    context.beginPath();
-    context.arc(0, baseY - 4.5, 1.7, 0, 6.283185);
-    context.fill();
-  } else if (cfg.hatType === 'aquarium') {
-    context.translate(0, -14 - lift * 0.4);
-
-    context.save();
-    context.beginPath();
-    context.arc(0, 0, 10.6, 0, 6.283185);
-    context.clip();
-
-    const waterGrad = context.createLinearGradient(0, -2, 0, 11);
-    waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
-    waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.72)');
-    context.fillStyle = waterGrad;
-    context.fillRect(-14, -2.2, 28, 16);
-
-    context.strokeStyle = 'rgba(224, 242, 254, 0.85)';
-    context.lineWidth = 1.2;
-    context.beginPath();
-    for (let wx = -11; wx <= 11; wx += 2) {
-      const wy = -2.2 + Math.sin(t * 4 + wx * 0.5) * 0.9;
-      if (wx === -11) context.moveTo(wx, wy);
-      else context.lineTo(wx, wy);
-    }
-    context.stroke();
-
-    context.strokeStyle = '#22c55e';
-    context.lineWidth = 1.6;
-    context.lineCap = 'round';
-    context.beginPath();
-    context.moveTo(-5.5, 10);
-    context.quadraticCurveTo(-7.5, 5, -5, 2.5);
-    context.stroke();
-
-    const swimPhase = Math.sin(t * 4.2);
-    const fishX = swimPhase * 4.0;
-    const fishY = 2.6 + Math.cos(t * 5.8) * 1.4;
-    const dir = swimPhase >= 0 ? 1 : -1;
-
-    context.save();
-    context.translate(fishX, fishY);
-    context.scale(dir, 1);
-
-    context.fillStyle = '#f97316';
-    context.beginPath();
-    context.moveTo(-3.2, 0);
-    context.lineTo(-6.6, -2.6);
-    context.lineTo(-5.6, 0);
-    context.lineTo(-6.6, 2.6);
-    context.closePath();
-    context.fill();
-
-    context.fillStyle = '#fb923c';
-    context.beginPath();
-    context.ellipse(0, 0, 3.8, 2.2, 0, 0, 6.283185);
-    context.fill();
-
-    context.fillStyle = '#0f172a';
-    context.beginPath();
-    context.arc(2.0, -0.4, 0.65, 0, 6.283185);
-    context.fill();
-    context.restore();
-
-    context.fillStyle = 'rgba(240, 249, 255, 0.75)';
-    const b1Y = 6 - ((t * 7) % 8);
-    const b2Y = 4 - ((t * 5 + 3) % 7);
-    context.beginPath();
-    context.arc(4.5, b1Y, 1.1, 0, 6.283185);
-    context.arc(2.5, b2Y, 0.8, 0, 6.283185);
-    context.fill();
-
-    context.restore();
-
-    context.strokeStyle = '#bae6fd';
-    context.fillStyle = 'rgba(224, 242, 254, 0.14)';
-    context.lineWidth = 1.9;
-    context.beginPath();
-    context.arc(0, 0, 11.2, 0, 6.283185);
-    context.fill();
-    context.stroke();
-
-    context.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-    context.lineWidth = 1.4;
-    context.beginPath();
-    context.arc(0, 0, 8.6, Math.PI * 1.15, Math.PI * 1.48);
-    context.stroke();
-
-    context.fillStyle = '#475569';
-    context.strokeStyle = '#07101f';
-    context.lineWidth = 1.5;
-    drawRoundedRect(context, -7.8, -13.4, 15.6, 3.2, 1.6);
     context.fill();
     context.stroke();
   }
@@ -830,25 +606,35 @@ function drawCharacterSprite(context, skinObj, options = {}) {
   drawEarsPanel(context, earLift, t, cfg);
 }
 
-function drawAvatarPortrait(targetCanvas, skinObj, conicalHat = true) {
+function drawAvatarPortrait(targetCanvas, skinObj, conicalHat = true, phaseIndex = 0) {
   if (!targetCanvas) return;
   const actx = targetCanvas.getContext('2d');
   const cw = targetCanvas.width;
   const ch = targetCanvas.height;
+  const t = performance.now() * 0.001;
+  const floatY = Math.sin(t * 3.1 + phaseIndex * 1.1) * 2.6;
+
   actx.clearRect(0, 0, cw, ch);
 
-  drawItemBackgroundCanvas(targetCanvas, (skinObj && skinObj.bgTheme) || 'cyan', performance.now() * 0.001);
+  actx.save();
+  actx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+  actx.beginPath();
+  actx.ellipse(cw * 0.5, ch * 0.85, cw * 0.22 - Math.abs(floatY) * 0.6, 3.2, 0, 0, 6.283185);
+  actx.fill();
+  actx.restore();
 
   actx.save();
-  actx.translate(cw * 0.52, ch * 0.66);
-  const sc = Math.min(cw, ch) / 66;
+  actx.translate(cw * 0.52, ch * 0.62 + floatY);
+  const sc = Math.min(cw, ch) / 72;
   actx.scale(sc, sc);
   drawCharacterSprite(actx, skinObj, {
-    earLift: 0,
-    bambooSway: 0,
+    earLift: Math.sin(t * 4 + phaseIndex) * 0.8,
+    bambooSway: Math.sin(t * 3 + phaseIndex) * 0.4,
     facing: 0,
     strokeColor: '#ffffff',
     lineWidth: 1.9,
+    showTail: true,
+    tailWave: Math.sin(t * 5 + phaseIndex) * 1.8,
     conicalHat
   });
   actx.restore();
@@ -886,35 +672,31 @@ function drawHeroShowcaseCanvas(nowSec) {
 
 function drawShopFittingStage(targetCanvas = document.getElementById('shop-preview-avatar')) {
   if (!targetCanvas) return;
-  const ctx = targetCanvas.getContext('2d');
+  const sctx = targetCanvas.getContext('2d');
   const w = targetCanvas.width;
   const h = targetCanvas.height;
   const t = performance.now() * 0.001;
 
-  drawItemBackgroundCanvas(targetCanvas, (previewSkin && previewSkin.bgTheme) || 'cyan', t);
+  sctx.clearRect(0, 0, w, h);
 
-  ctx.save();
-  ctx.translate(w * 0.5, h * 0.76);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, Math.min(w, h) * 0.32, Math.min(w, h) * 0.085, 0, 0, 6.283185);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  const bob = Math.sin(t * 3.2) * 3;
+  const bob = Math.sin(t * 3.2) * 4.2;
   const facingFromYaw = Math.abs(Math.sin(previewYawAngle)) < 0.35 ? 0 : (Math.sin(previewYawAngle) > 0 ? 1 : -1);
-  const scaleXFromYaw = Math.max(0.35, Math.abs(Math.cos(previewYawAngle)));
+  const scaleXFromYaw = Math.max(0.32, Math.abs(Math.cos(previewYawAngle)));
 
-  ctx.save();
-  ctx.translate(w * 0.52, h * 0.58 + bob);
-  const baseScale = Math.min(w, h) / 56;
-  ctx.scale(baseScale * scaleXFromYaw, baseScale);
-  drawCharacterSprite(ctx, previewSkin, {
-    earLift: Math.cos(t * 4.5) * 0.9,
-    bambooSway: Math.sin(t * 2.6),
+  sctx.save();
+  sctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+  sctx.beginPath();
+  sctx.ellipse(w * 0.5, h * 0.84, Math.min(w, h) * 0.24 - Math.abs(bob) * 0.8, 4.8, 0, 0, 6.283185);
+  sctx.fill();
+  sctx.restore();
+
+  sctx.save();
+  sctx.translate(w * 0.52, h * 0.57 + bob);
+  const baseScale = (Math.min(w, h) / 56) * 1.18;
+  sctx.scale(baseScale * scaleXFromYaw, baseScale);
+  drawCharacterSprite(sctx, previewSkin, {
+    earLift: Math.cos(t * 4.5) * 1.1,
+    bambooSway: Math.sin(t * 2.6) * 0.6,
     facing: facingFromYaw,
     strokeColor: '#ffffff',
     lineWidth: 2.0,
@@ -922,7 +704,7 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
     tailWave: Math.sin(t * 4) * 2.5,
     conicalHat: previewConicalHat
   });
-  ctx.restore();
+  sctx.restore();
 }
 
 function syncConicalHatUI() {
@@ -976,10 +758,19 @@ function getItemsForCurrentTab() {
   return SKINS;
 }
 
+function animateShopAvatars() {
+  if (!shopSkinsGridEl) return;
+  shopSkinsGridEl.querySelectorAll('.shop-skin-avatar').forEach((c, idx) => {
+    const sid = c.dataset.skinId;
+    const sObj = getSkinById(sid);
+    drawAvatarPortrait(c, sObj, previewConicalHat, idx);
+  });
+}
+
 function renderSkinShopModal() {
   const titleEl = document.getElementById('shop-active-skin-title');
   if (titleEl) {
-    titleEl.textContent = `${previewSkin.name} • ${previewSkin.animalLabel}`;
+    titleEl.textContent = `${previewSkin.name} • ${previewSkin.animalLabel || 'Item'}`;
   }
   syncConicalHatUI();
   drawShopFittingStage();
@@ -995,12 +786,12 @@ function renderSkinShopModal() {
 
     return `
       <div class="shop-skin-item ${isEquipped ? 'equipped' : ''} ${isPreviewing ? 'previewing' : ''}" onclick="previewSkinInShop('${item.id}')">
-        <canvas class="shop-card-bg-canvas" width="140" height="90" data-theme="${item.bgTheme || 'cyan'}"></canvas>
-        <span class="shop-skin-name">
-          <span class="color-dot" style="background:${item.body || '#38bdf8'}"></span>
-          <span>${item.name}</span>
-        </span>
-        ${priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : ''}
+        <div class="shop-skin-top">
+          ${priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : '<span></span>'}
+          ${isEquipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
+        </div>
+        <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="76" height="76"></canvas>
+        <div class="shop-skin-name">${item.name}</div>
         <button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); equipSkinFromShop('${item.id}')">
           ${isEquipped ? 'Equipado' : 'Equipar'}
         </button>
@@ -1008,9 +799,7 @@ function renderSkinShopModal() {
     `;
   }).join('');
 
-  shopSkinsGridEl.querySelectorAll('.shop-card-bg-canvas').forEach(c => {
-    drawItemBackgroundCanvas(c, c.dataset.theme, performance.now() * 0.001);
-  });
+  animateShopAvatars();
 }
 
 window.previewSkinInShop = function(id) {
@@ -1038,73 +827,12 @@ window.equipSkinFromShop = function(id) {
   currentSkin = getSkinById(id);
   previewSkin = currentSkin;
   renderLobbySkins();
-  if (typeof playTone === 'function') playTone(540, 'sine', 0.09, 0.05, 140);
-  if (typeof sendSocket === 'function') {
-    sendSocket({
-      type: 'hello',
-      token: typeof authToken !== 'undefined' ? authToken : undefined,
-      name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasConicalHat: Boolean(hasConicalHat)
-    });
-  }
-  if (typeof savePlayerProgress === 'function') savePlayerProgress(true);
+  if (typeof playTone === 'function') playTone(540, 'sine', 0.09, 0.06, 120);
 };
 
-function toggleConicalHat() {
-  if (typeof markUserInteraction === 'function') markUserInteraction();
-  hasConicalHat = !hasConicalHat;
-  previewConicalHat = hasConicalHat;
-  renderLobbySkins();
-  if (typeof playTone === 'function') {
-    playTone(hasConicalHat ? 620 : 380, 'triangle', 0.09, 0.055, hasConicalHat ? 150 : -110);
+setInterval(() => {
+  if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
+    drawShopFittingStage();
+    animateShopAvatars();
   }
-  if (typeof sendSocket === 'function') {
-    sendSocket({
-      type: 'hello',
-      token: typeof authToken !== 'undefined' ? authToken : undefined,
-      name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasConicalHat: Boolean(hasConicalHat)
-    });
-  }
-  if (typeof savePlayerProgress === 'function') savePlayerProgress(true);
-  if (typeof gameMode !== 'undefined' && gameMode === 'match' && typeof sendSocket === 'function') {
-    sendSocket({
-      type: 'state',
-      x: Math.round(player.x),
-      y: Math.round(player.y),
-      vx: Math.round(player.vx),
-      vy: Math.round(player.vy),
-      facing: player.facing,
-      mode: gameMode,
-      hasConicalHat: Boolean(hasConicalHat)
-    });
-  }
-}
-
-if (btnToggleConicalHatEl) {
-  btnToggleConicalHatEl.addEventListener('click', toggleConicalHat);
-}
-
-function openSkinShopModal() {
-  if (typeof markUserInteraction === 'function') markUserInteraction();
-  previewSkin = currentSkin;
-  previewConicalHat = hasConicalHat;
-  renderSkinShopModal();
-  if (skinShopModalBackdropEl) skinShopModalBackdropEl.classList.add('open');
-}
-
-function closeSkinShopModal() {
-  if (skinShopModalBackdropEl) skinShopModalBackdropEl.classList.remove('open');
-}
-
-const btnOpenShop = document.getElementById('btn-open-skin-shop');
-const btnCloseShop = document.getElementById('btn-close-skin-shop');
-if (btnOpenShop) btnOpenShop.addEventListener('click', openSkinShopModal);
-if (btnCloseShop) btnCloseShop.addEventListener('click', closeSkinShopModal);
-if (skinShopModalBackdropEl) {
-  skinShopModalBackdropEl.addEventListener('click', e => {
-    if (e.target === skinShopModalBackdropEl) closeSkinShopModal();
-  });
-}
+}, 33);
