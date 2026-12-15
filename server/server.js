@@ -17,6 +17,14 @@ if (!process.env.JWT_SECRET) {
   console.warn('Aviso: JWT_SECRET não definido no ambiente; usando fallback de desenvolvimento.');
 }
 
+const VALID_HAT_TYPES = new Set(['none', 'aquarium']);
+
+const DEFAULT_HAT_CONFIG = Object.freeze({
+  type: 'aquarium',
+  y: 0,
+  color: '#f472b6'
+});
+
 function shouldUseSsl(connectionString) {
   if (!connectionString) return false;
   if (/sslmode=disable/i.test(connectionString)) return false;
@@ -45,7 +53,8 @@ async function initDatabase() {
       username VARCHAR(20) UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
       skin_id VARCHAR(40) NOT NULL DEFAULT 'cyan_rat',
-      has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE,
+      has_aquarium_hat BOOLEAN NOT NULL DEFAULT TRUE,
+      hat_config JSONB NOT NULL DEFAULT '{"type":"aquarium","y":0,"color":"#f472b6"}'::jsonb,
       match_wins INTEGER NOT NULL DEFAULT 0,
       updated_at TIMESTAMP DEFAULT NOW()
     );
@@ -53,7 +62,12 @@ async function initDatabase() {
 
   await pool.query(`
     ALTER TABLE players
-    ADD COLUMN IF NOT EXISTS has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE;
+    ADD COLUMN IF NOT EXISTS has_aquarium_hat BOOLEAN NOT NULL DEFAULT TRUE;
+  `);
+
+  await pool.query(`
+    ALTER TABLE players
+    ADD COLUMN IF NOT EXISTS hat_config JSONB NOT NULL DEFAULT '{"type":"aquarium","y":0,"color":"#f472b6"}'::jsonb;
   `);
 
   console.log('Banco PostgreSQL conectado e tabela players pronta.');
@@ -103,13 +117,67 @@ function sanitizeSkinId(skinId) {
   return clean;
 }
 
+function sanitizeHexColor(value, fallback) {
+  if (typeof value !== 'string') return fallback;
+  const clean = value.trim();
+  if (/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(clean)) {
+    return clean;
+  }
+  return fallback;
+}
+
+function sanitizeFiniteNumber(value, fallback, min, max) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, num));
+}
+
+function buildHatConfig(source = {}, baseConfig = DEFAULT_HAT_CONFIG, legacyFlag = null) {
+  const base = {
+    ...DEFAULT_HAT_CONFIG,
+    ...(baseConfig && typeof baseConfig === 'object' ? baseConfig : {})
+  };
+  const input = source && typeof source === 'object' ? source : {};
+  const nested = input.hatConfig && typeof input.hatConfig === 'object' ? input.hatConfig : {};
+  const merged = { ...input, ...nested };
+
+  let type = typeof merged.type === 'string' && VALID_HAT_TYPES.has(merged.type)
+    ? merged.type
+    : (typeof merged.hatType === 'string' && VALID_HAT_TYPES.has(merged.hatType)
+        ? merged.hatType
+        : base.type);
+
+  const parsedFlag = parseOptionalBoolean(
+    merged.hasAquariumHat !== undefined ? merged.hasAquariumHat : legacyFlag
+  );
+
+  if (parsedFlag === false && merged.type === undefined && merged.hatType === undefined) {
+    type = 'none';
+  } else if (parsedFlag === true && merged.type === undefined && merged.hatType === undefined && type === 'none') {
+    type = 'aquarium';
+  }
+
+  return {
+    type,
+    y: sanitizeFiniteNumber(merged.y !== undefined ? merged.y : merged.hatY, base.y, -60, 40),
+    color: sanitizeHexColor(merged.color !== undefined ? merged.color : merged.hatColor, base.color)
+  };
+}
+
 function formatPlayerPayload(row) {
+  const hatConfig = buildHatConfig(row.hat_config, DEFAULT_HAT_CONFIG, row.has_aquarium_hat);
+  const hasAquariumHat =
+    parseOptionalBoolean(row.has_aquarium_hat) !== null
+      ? Boolean(row.has_aquarium_hat)
+      : hatConfig.type === 'aquarium';
+
   return {
     id: row.id,
     username: row.username,
     displayName: row.username,
     skinId: row.skin_id,
-    hasConicalHat: Boolean(row.has_conical_hat),
+    hasAquariumHat,
+    hatConfig,
     matchWins: Number(row.match_wins) || 0
   };
 }
@@ -197,26 +265,41 @@ function sendFile(res, filePath) {
   });
 }
 
-async function persistPlayerProgress(playerId, { skinId, hasConicalHat, matchWins } = {}) {
+async function persistPlayerProgress(playerId, payload = {}) {
   if (!pool || !playerId) return null;
 
-  const cleanSkin = sanitizeSkinId(skinId);
-  const parsedHat = parseOptionalBoolean(hasConicalHat);
+  const currentRes = await pool.query(
+    'SELECT id, username, skin_id, has_aquarium_hat, hat_config, match_wins FROM players WHERE id = $1',
+    [playerId]
+  );
+  if (currentRes.rows.length === 0) return null;
+
+  const currentRow = currentRes.rows[0];
+  const cleanSkin = sanitizeSkinId(payload.skinId);
+  const currentHat = buildHatConfig(currentRow.hat_config, DEFAULT_HAT_CONFIG, currentRow.has_aquarium_hat);
+  const nextHat = buildHatConfig(payload, currentHat, payload.hasAquariumHat);
+
+  const explicitFlag = parseOptionalBoolean(payload.hasAquariumHat);
+  const nextFlag =
+    explicitFlag !== null
+      ? explicitFlag
+      : nextHat.type === 'aquarium';
 
   const parsedWins =
-    matchWins !== undefined && matchWins !== null && Number.isFinite(Number(matchWins))
-      ? Math.max(0, Math.floor(Number(matchWins)))
+    payload.matchWins !== undefined && payload.matchWins !== null && Number.isFinite(Number(payload.matchWins))
+      ? Math.max(0, Math.floor(Number(payload.matchWins)))
       : null;
 
   const updated = await pool.query(
     `UPDATE players
      SET skin_id = COALESCE($1, skin_id),
-         has_conical_hat = COALESCE($2, has_conical_hat),
-         match_wins = GREATEST(match_wins, COALESCE($3, match_wins)),
+         has_aquarium_hat = $2,
+         hat_config = $3::jsonb,
+         match_wins = GREATEST(match_wins, COALESCE($4, match_wins)),
          updated_at = NOW()
-     WHERE id = $4
-     RETURNING id, username, skin_id, has_conical_hat, match_wins`,
-    [cleanSkin, parsedHat, parsedWins, playerId]
+     WHERE id = $5
+     RETURNING id, username, skin_id, has_aquarium_hat, hat_config, match_wins`,
+    [cleanSkin, nextFlag, JSON.stringify(nextHat), parsedWins, playerId]
   );
 
   return updated.rows[0] || null;
@@ -254,10 +337,10 @@ async function handleApiRequest(req, res, urlPath) {
 
       const passwordHash = await bcrypt.hash(rawPass, 10);
       const inserted = await pool.query(
-        `INSERT INTO players (username, password_hash, skin_id, has_conical_hat, match_wins)
-         VALUES ($1, $2, 'cyan_rat', TRUE, 0)
-         RETURNING id, username, skin_id, has_conical_hat, match_wins`,
-        [cleanUser, passwordHash]
+        `INSERT INTO players (username, password_hash, skin_id, has_aquarium_hat, hat_config, match_wins)
+         VALUES ($1, $2, 'cyan_rat', TRUE, $3::jsonb, 0)
+         RETURNING id, username, skin_id, has_aquarium_hat, hat_config, match_wins`,
+        [cleanUser, passwordHash, JSON.stringify(DEFAULT_HAT_CONFIG)]
       );
 
       const playerRow = inserted.rows[0];
@@ -279,7 +362,7 @@ async function handleApiRequest(req, res, urlPath) {
       }
 
       const result = await pool.query(
-        'SELECT id, username, password_hash, skin_id, has_conical_hat, match_wins FROM players WHERE LOWER(username) = LOWER($1)',
+        'SELECT id, username, password_hash, skin_id, has_aquarium_hat, hat_config, match_wins FROM players WHERE LOWER(username) = LOWER($1)',
         [cleanUser]
       );
       if (result.rows.length === 0) {
@@ -306,7 +389,7 @@ async function handleApiRequest(req, res, urlPath) {
       }
 
       const result = await pool.query(
-        'SELECT id, username, skin_id, has_conical_hat, match_wins FROM players WHERE id = $1',
+        'SELECT id, username, skin_id, has_aquarium_hat, hat_config, match_wins FROM players WHERE id = $1',
         [auth.playerId]
       );
       if (result.rows.length === 0) {
@@ -415,9 +498,9 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocket.Server({ server });
 
 let nextId = 1;
-const clients = new Map();        // ws -> estado do jogador
-const activeSessions = new Map(); // sessionKey -> ws (garante apenas 1 sessão por conta)
-const rooms = new Map();          // roomId -> { id, title, hostId, host, mapIdx, rounds, status, players: [] }
+const clients = new Map();
+const activeSessions = new Map();
+const rooms = new Map();
 
 function sendJson(ws, payload) {
   if (ws && ws.readyState === WebSocket.OPEN) {
@@ -448,11 +531,13 @@ function serializeRoom(room) {
     .map(pid => {
       for (const p of clients.values()) {
         if (p.id === pid) {
+          const hatConfig = buildHatConfig(p.hatConfig, DEFAULT_HAT_CONFIG, p.hasAquariumHat);
           return {
             id: p.id,
             name: p.name,
             skinId: p.skinId,
-            hasConicalHat: Boolean(p.hasConicalHat),
+            hasAquariumHat: Boolean(p.hasAquariumHat),
+            hatConfig,
             matchWins: Number(p.matchWins) || 0
           };
         }
@@ -487,11 +572,13 @@ function getOnlinePlayersList() {
     if (p.mode === 'match') status = 'em_partida';
     else if (p.roomId) status = 'na_sala';
 
+    const hatConfig = buildHatConfig(p.hatConfig, DEFAULT_HAT_CONFIG, p.hasAquariumHat);
     list.push({
       id: p.id,
       name: p.name,
       skinId: p.skinId,
-      hasConicalHat: Boolean(p.hasConicalHat),
+      hasAquariumHat: Boolean(p.hasAquariumHat),
+      hatConfig,
       matchWins: Number(p.matchWins) || 0,
       roomId: p.roomId || null,
       status
@@ -635,7 +722,8 @@ wss.on('connection', (ws) => {
     playerId: null,
     name: 'Jogador',
     skinId: 'cyan_rat',
-    hasConicalHat: true,
+    hasAquariumHat: true,
+    hatConfig: buildHatConfig(DEFAULT_HAT_CONFIG),
     matchWins: 0,
     mode: 'lobby',
     roomId: null,
@@ -687,8 +775,11 @@ wss.on('connection', (ws) => {
       me.name = rawName.trim().slice(0, 16) || 'Jogador';
       const cleanSkin = sanitizeSkinId(data.skinId);
       if (cleanSkin) me.skinId = cleanSkin;
-      const parsedHat = parseOptionalBoolean(data.hasConicalHat);
-      if (parsedHat !== null) me.hasConicalHat = parsedHat;
+
+      me.hatConfig = buildHatConfig(data, me.hatConfig, data.hasAquariumHat);
+      const parsedFlag = parseOptionalBoolean(data.hasAquariumHat);
+      me.hasAquariumHat = parsedFlag !== null ? parsedFlag : me.hatConfig.type === 'aquarium';
+
       if (data.matchWins !== undefined) {
         me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
       }
@@ -708,15 +799,18 @@ wss.on('connection', (ws) => {
 
     if (data.type === 'saveProgress') {
       const tokenPayload = verifyPlayerToken(data.token) || (me.playerId ? { playerId: me.playerId } : null);
-      if (tokenPayload && tokenPayload.playerId) {
-        const cleanSkin = sanitizeSkinId(data.skinId);
-        if (cleanSkin) me.skinId = cleanSkin;
-        const parsedHat = parseOptionalBoolean(data.hasConicalHat);
-        if (parsedHat !== null) me.hasConicalHat = parsedHat;
-        if (data.matchWins !== undefined) {
-          me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
-        }
+      const cleanSkin = sanitizeSkinId(data.skinId);
+      if (cleanSkin) me.skinId = cleanSkin;
 
+      me.hatConfig = buildHatConfig(data, me.hatConfig, data.hasAquariumHat);
+      const parsedFlag = parseOptionalBoolean(data.hasAquariumHat);
+      me.hasAquariumHat = parsedFlag !== null ? parsedFlag : me.hatConfig.type === 'aquarium';
+
+      if (data.matchWins !== undefined) {
+        me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
+      }
+
+      if (tokenPayload && tokenPayload.playerId) {
         persistPlayerProgress(tokenPayload.playerId, data)
           .then(() => {
             if (me.roomId) {
@@ -730,6 +824,14 @@ wss.on('connection', (ws) => {
           .catch(err => {
             console.error('Erro ao salvar progresso via socket:', err.message);
           });
+      } else {
+        if (me.roomId) {
+          const currentRoom = rooms.get(me.roomId);
+          if (currentRoom && currentRoom.status === 'staging') {
+            notifyRoomMembers(currentRoom, { type: 'roomUpdated' });
+          }
+        }
+        broadcastPresence();
       }
     }
 
@@ -740,9 +842,11 @@ wss.on('connection', (ws) => {
       me.vy = Number.isFinite(Number(data.vy)) ? Number(data.vy) : 0;
       me.facing = data.facing === -1 ? -1 : 1;
       me.mode = data.mode === 'match' ? 'match' : 'lobby';
-      const parsedHat = parseOptionalBoolean(data.hasConicalHat);
-      if (parsedHat !== null) {
-        me.hasConicalHat = parsedHat;
+
+      if (data.hatConfig !== undefined || data.type !== undefined || data.color !== undefined || data.y !== undefined || data.hasAquariumHat !== undefined) {
+        me.hatConfig = buildHatConfig(data, me.hatConfig, data.hasAquariumHat);
+        const parsedFlag = parseOptionalBoolean(data.hasAquariumHat);
+        if (parsedFlag !== null) me.hasAquariumHat = parsedFlag;
       }
 
       const peers = [];
@@ -841,7 +945,8 @@ wss.on('connection', (ws) => {
         fromId: me.id,
         fromName: me.name,
         fromSkinId: me.skinId,
-        fromHasConicalHat: Boolean(me.hasConicalHat)
+        fromHasAquariumHat: Boolean(me.hasAquariumHat),
+        fromHatConfig: buildHatConfig(me.hatConfig, DEFAULT_HAT_CONFIG, me.hasAquariumHat)
       });
     }
 
