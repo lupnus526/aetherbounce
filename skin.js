@@ -617,7 +617,7 @@ function drawAvatarPortrait(targetCanvas, skinObj, conicalHat = true, phaseIndex
   actx.clearRect(0, 0, cw, ch);
 
   actx.save();
-  actx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+  actx.fillStyle = 'rgba(15, 23, 42, 0.34)';
   actx.beginPath();
   actx.ellipse(cw * 0.5, ch * 0.85, cw * 0.22 - Math.abs(floatY) * 0.6, 3.2, 0, 0, 6.283185);
   actx.fill();
@@ -684,7 +684,7 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
   const scaleXFromYaw = Math.max(0.32, Math.abs(Math.cos(previewYawAngle)));
 
   sctx.save();
-  sctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+  sctx.fillStyle = 'rgba(15, 23, 42, 0.4)';
   sctx.beginPath();
   sctx.ellipse(w * 0.5, h * 0.84, Math.min(w, h) * 0.24 - Math.abs(bob) * 0.8, 4.8, 0, 0, 6.283185);
   sctx.fill();
