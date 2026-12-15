@@ -13,6 +13,23 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_troque_no_render';
 const HEARTBEAT_INTERVAL_MS = 30000;
 
+const HEAD_ITEMS = new Set([
+  'conical_hat',
+  'wizard_hat',
+  'panda_hat',
+  'aquarium_hat'
+]);
+
+const HAND_ITEMS = new Set([
+  'bamboo',
+  'sword',
+  'katana',
+  'bow',
+  'angel_wings'
+]);
+
+const ALL_COSMETIC_ITEMS = new Set([...HEAD_ITEMS, ...HAND_ITEMS]);
+
 if (!process.env.JWT_SECRET) {
   console.warn('Aviso: JWT_SECRET não definido no ambiente; usando fallback de desenvolvimento.');
 }
@@ -46,6 +63,7 @@ async function initDatabase() {
       password_hash TEXT NOT NULL,
       skin_id VARCHAR(40) NOT NULL DEFAULT 'cyan_rat',
       has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE,
+      equipped_items JSONB NOT NULL DEFAULT '{"head":"conical_hat","hand":null}'::jsonb,
       match_wins INTEGER NOT NULL DEFAULT 0,
       updated_at TIMESTAMP DEFAULT NOW()
     );
@@ -54,6 +72,11 @@ async function initDatabase() {
   await pool.query(`
     ALTER TABLE players
     ADD COLUMN IF NOT EXISTS has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE;
+  `);
+
+  await pool.query(`
+    ALTER TABLE players
+    ADD COLUMN IF NOT EXISTS equipped_items JSONB NOT NULL DEFAULT '{"head":"conical_hat","hand":null}'::jsonb;
   `);
 
   console.log('Banco PostgreSQL conectado e tabela players pronta.');
@@ -103,13 +126,62 @@ function sanitizeSkinId(skinId) {
   return clean;
 }
 
+function sanitizeEquipped(input, fallbackHatBool = null, currentEquipped = null) {
+  const base = {
+    head: currentEquipped && HEAD_ITEMS.has(currentEquipped.head) ? currentEquipped.head : null,
+    hand: currentEquipped && HAND_ITEMS.has(currentEquipped.hand) ? currentEquipped.hand : null
+  };
+
+  if (input && typeof input === 'object') {
+    if ('head' in input) {
+      const h = typeof input.head === 'string' ? input.head.trim() : null;
+      base.head = h && HEAD_ITEMS.has(h) ? h : null;
+    }
+    if ('hand' in input) {
+      const w = typeof input.hand === 'string' ? input.hand.trim() : null;
+      base.hand = w && HAND_ITEMS.has(w) ? w : null;
+    }
+  }
+
+  if (fallbackHatBool === true && base.head !== 'conical_hat') {
+    base.head = 'conical_hat';
+  } else if (fallbackHatBool === false && base.head === 'conical_hat') {
+    base.head = null;
+  }
+
+  return base;
+}
+
+function resolveEquippedFromRow(row) {
+  const raw = row.equipped_items;
+  let parsed = null;
+  if (raw && typeof raw === 'string') {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      parsed = null;
+    }
+  } else if (raw && typeof raw === 'object') {
+    parsed = raw;
+  }
+
+  const hatBool = Boolean(row.has_conical_hat);
+  if (!parsed && hatBool) {
+    return { head: 'conical_hat', hand: null };
+  }
+
+  return sanitizeEquipped(parsed, null, { head: null, hand: null });
+}
+
 function formatPlayerPayload(row) {
+  const equipped = resolveEquippedFromRow(row);
   return {
     id: row.id,
     username: row.username,
     displayName: row.username,
     skinId: row.skin_id,
-    hasConicalHat: Boolean(row.has_conical_hat),
+    hasConicalHat: equipped.head === 'conical_hat' || Boolean(row.has_conical_hat),
+    equipped,
     matchWins: Number(row.match_wins) || 0
   };
 }
@@ -197,11 +269,26 @@ function sendFile(res, filePath) {
   });
 }
 
-async function persistPlayerProgress(playerId, { skinId, hasConicalHat, matchWins } = {}) {
+async function persistPlayerProgress(playerId, { skinId, hasConicalHat, equipped, equippedItems, matchWins } = {}) {
   if (!pool || !playerId) return null;
 
+  const currentRes = await pool.query(
+    'SELECT has_conical_hat, equipped_items FROM players WHERE id = $1',
+    [playerId]
+  );
+  if (currentRes.rows.length === 0) return null;
+
+  const currentEquipped = resolveEquippedFromRow(currentRes.rows[0]);
   const cleanSkin = sanitizeSkinId(skinId);
   const parsedHat = parseOptionalBoolean(hasConicalHat);
+  const rawEquipInput = equipped !== undefined ? equipped : equippedItems;
+
+  const hasExplicitEquip = rawEquipInput !== undefined && rawEquipInput !== null;
+  const nextEquipped = hasExplicitEquip || parsedHat !== null
+    ? sanitizeEquipped(rawEquipInput, parsedHat, currentEquipped)
+    : currentEquipped;
+
+  const finalHasConicalHat = nextEquipped.head === 'conical_hat';
 
   const parsedWins =
     matchWins !== undefined && matchWins !== null && Number.isFinite(Number(matchWins))
@@ -211,12 +298,13 @@ async function persistPlayerProgress(playerId, { skinId, hasConicalHat, matchWin
   const updated = await pool.query(
     `UPDATE players
      SET skin_id = COALESCE($1, skin_id),
-         has_conical_hat = COALESCE($2, has_conical_hat),
-         match_wins = GREATEST(match_wins, COALESCE($3, match_wins)),
+         has_conical_hat = $2,
+         equipped_items = $3::jsonb,
+         match_wins = GREATEST(match_wins, COALESCE($4, match_wins)),
          updated_at = NOW()
-     WHERE id = $4
-     RETURNING id, username, skin_id, has_conical_hat, match_wins`,
-    [cleanSkin, parsedHat, parsedWins, playerId]
+     WHERE id = $5
+     RETURNING id, username, skin_id, has_conical_hat, equipped_items, match_wins`,
+    [cleanSkin, finalHasConicalHat, JSON.stringify(nextEquipped), parsedWins, playerId]
   );
 
   return updated.rows[0] || null;
@@ -228,6 +316,21 @@ async function handleApiRequest(req, res, urlPath) {
   }
 
   try {
+    if (req.method === 'GET' && urlPath === '/api/shop-items') {
+      const items = [
+        { id: 'conical_hat', name: 'Conical Hat', slot: 'head', free: true, price: null },
+        { id: 'wizard_hat', name: 'Chapéu de Mago', slot: 'head', free: true, price: null },
+        { id: 'panda_hat', name: 'Chapéu de Panda', slot: 'head', free: true, price: null },
+        { id: 'aquarium_hat', name: 'Chapéu de Aquário', slot: 'head', free: true, price: null },
+        { id: 'bamboo', name: 'Bambu', slot: 'hand', free: true, price: null },
+        { id: 'sword', name: 'Espada', slot: 'hand', free: true, price: null },
+        { id: 'katana', name: 'Katana', slot: 'hand', free: true, price: null },
+        { id: 'bow', name: 'Arco e Flecha', slot: 'hand', free: true, price: null },
+        { id: 'angel_wings', name: 'Asa de Anjo', slot: 'hand', free: true, price: null }
+      ];
+      return sendJsonHttp(res, 200, { items });
+    }
+
     if (req.method === 'POST' && urlPath === '/api/register') {
       const { username, password } = await readJsonBody(req);
       const cleanUser = String(username || '').trim();
@@ -254,9 +357,9 @@ async function handleApiRequest(req, res, urlPath) {
 
       const passwordHash = await bcrypt.hash(rawPass, 10);
       const inserted = await pool.query(
-        `INSERT INTO players (username, password_hash, skin_id, has_conical_hat, match_wins)
-         VALUES ($1, $2, 'cyan_rat', TRUE, 0)
-         RETURNING id, username, skin_id, has_conical_hat, match_wins`,
+        `INSERT INTO players (username, password_hash, skin_id, has_conical_hat, equipped_items, match_wins)
+         VALUES ($1, $2, 'cyan_rat', TRUE, '{"head":"conical_hat","hand":null}'::jsonb, 0)
+         RETURNING id, username, skin_id, has_conical_hat, equipped_items, match_wins`,
         [cleanUser, passwordHash]
       );
 
@@ -279,7 +382,7 @@ async function handleApiRequest(req, res, urlPath) {
       }
 
       const result = await pool.query(
-        'SELECT id, username, password_hash, skin_id, has_conical_hat, match_wins FROM players WHERE LOWER(username) = LOWER($1)',
+        'SELECT id, username, password_hash, skin_id, has_conical_hat, equipped_items, match_wins FROM players WHERE LOWER(username) = LOWER($1)',
         [cleanUser]
       );
       if (result.rows.length === 0) {
@@ -306,7 +409,7 @@ async function handleApiRequest(req, res, urlPath) {
       }
 
       const result = await pool.query(
-        'SELECT id, username, skin_id, has_conical_hat, match_wins FROM players WHERE id = $1',
+        'SELECT id, username, skin_id, has_conical_hat, equipped_items, match_wins FROM players WHERE id = $1',
         [auth.playerId]
       );
       if (result.rows.length === 0) {
@@ -443,18 +546,24 @@ function findSocketByPlayerId(socketPlayerId) {
   return null;
 }
 
+function serializePlayerState(p) {
+  const equipped = sanitizeEquipped(p.equipped, null, { head: null, hand: null });
+  return {
+    id: p.id,
+    name: p.name,
+    skinId: p.skinId,
+    hasConicalHat: equipped.head === 'conical_hat' || Boolean(p.hasConicalHat),
+    equipped,
+    matchWins: Number(p.matchWins) || 0
+  };
+}
+
 function serializeRoom(room) {
   const members = room.players
     .map(pid => {
       for (const p of clients.values()) {
         if (p.id === pid) {
-          return {
-            id: p.id,
-            name: p.name,
-            skinId: p.skinId,
-            hasConicalHat: Boolean(p.hasConicalHat),
-            matchWins: Number(p.matchWins) || 0
-          };
+          return serializePlayerState(p);
         }
       }
       return null;
@@ -487,12 +596,9 @@ function getOnlinePlayersList() {
     if (p.mode === 'match') status = 'em_partida';
     else if (p.roomId) status = 'na_sala';
 
+    const base = serializePlayerState(p);
     list.push({
-      id: p.id,
-      name: p.name,
-      skinId: p.skinId,
-      hasConicalHat: Boolean(p.hasConicalHat),
-      matchWins: Number(p.matchWins) || 0,
+      ...base,
       roomId: p.roomId || null,
       status
     });
@@ -636,6 +742,7 @@ wss.on('connection', (ws) => {
     name: 'Jogador',
     skinId: 'cyan_rat',
     hasConicalHat: true,
+    equipped: { head: 'conical_hat', hand: null },
     matchWins: 0,
     mode: 'lobby',
     roomId: null,
@@ -687,8 +794,14 @@ wss.on('connection', (ws) => {
       me.name = rawName.trim().slice(0, 16) || 'Jogador';
       const cleanSkin = sanitizeSkinId(data.skinId);
       if (cleanSkin) me.skinId = cleanSkin;
+
       const parsedHat = parseOptionalBoolean(data.hasConicalHat);
-      if (parsedHat !== null) me.hasConicalHat = parsedHat;
+      const rawEquip = data.equipped !== undefined ? data.equipped : data.equippedItems;
+      if (rawEquip || parsedHat !== null) {
+        me.equipped = sanitizeEquipped(rawEquip, parsedHat, me.equipped);
+      }
+      me.hasConicalHat = me.equipped.head === 'conical_hat';
+
       if (data.matchWins !== undefined) {
         me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
       }
@@ -711,14 +824,27 @@ wss.on('connection', (ws) => {
       if (tokenPayload && tokenPayload.playerId) {
         const cleanSkin = sanitizeSkinId(data.skinId);
         if (cleanSkin) me.skinId = cleanSkin;
+
         const parsedHat = parseOptionalBoolean(data.hasConicalHat);
-        if (parsedHat !== null) me.hasConicalHat = parsedHat;
+        const rawEquip = data.equipped !== undefined ? data.equipped : data.equippedItems;
+        if (rawEquip || parsedHat !== null) {
+          me.equipped = sanitizeEquipped(rawEquip, parsedHat, me.equipped);
+        }
+        me.hasConicalHat = me.equipped.head === 'conical_hat';
+
         if (data.matchWins !== undefined) {
           me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
         }
 
         persistPlayerProgress(tokenPayload.playerId, data)
-          .then(() => {
+          .then((updatedRow) => {
+            if (updatedRow) {
+              const formatted = formatPlayerPayload(updatedRow);
+              me.skinId = formatted.skinId;
+              me.equipped = formatted.equipped;
+              me.hasConicalHat = formatted.hasConicalHat;
+              me.matchWins = formatted.matchWins;
+            }
             if (me.roomId) {
               const currentRoom = rooms.get(me.roomId);
               if (currentRoom && currentRoom.status === 'staging') {
@@ -740,18 +866,37 @@ wss.on('connection', (ws) => {
       me.vy = Number.isFinite(Number(data.vy)) ? Number(data.vy) : 0;
       me.facing = data.facing === -1 ? -1 : 1;
       me.mode = data.mode === 'match' ? 'match' : 'lobby';
+
       const parsedHat = parseOptionalBoolean(data.hasConicalHat);
-      if (parsedHat !== null) {
-        me.hasConicalHat = parsedHat;
+      const rawEquip = data.equipped !== undefined ? data.equipped : data.equippedItems;
+      if (rawEquip || parsedHat !== null) {
+        me.equipped = sanitizeEquipped(rawEquip, parsedHat, me.equipped);
       }
+      me.hasConicalHat = me.equipped.head === 'conical_hat';
 
       const peers = [];
       for (const [sock, p] of clients.entries()) {
         if (sock !== ws && sock.readyState === WebSocket.OPEN) {
-          if (me.mode === 'match' && me.roomId) {
-            if (p.roomId === me.roomId && p.mode === 'match') peers.push(p);
-          } else if (p.mode === 'lobby') {
-            peers.push(p);
+          const isPeerVisible =
+            (me.mode === 'match' && me.roomId && p.roomId === me.roomId && p.mode === 'match') ||
+            (me.mode !== 'match' && p.mode === 'lobby');
+
+          if (isPeerVisible) {
+            peers.push({
+              id: p.id,
+              name: p.name,
+              skinId: p.skinId,
+              hasConicalHat: p.hasConicalHat,
+              equipped: p.equipped,
+              matchWins: p.matchWins,
+              mode: p.mode,
+              roomId: p.roomId,
+              x: p.x,
+              y: p.y,
+              vx: p.vx,
+              vy: p.vy,
+              facing: p.facing
+            });
           }
         }
       }
@@ -841,7 +986,8 @@ wss.on('connection', (ws) => {
         fromId: me.id,
         fromName: me.name,
         fromSkinId: me.skinId,
-        fromHasConicalHat: Boolean(me.hasConicalHat)
+        fromHasConicalHat: Boolean(me.hasConicalHat),
+        fromEquipped: me.equipped
       });
     }
 
