@@ -374,7 +374,7 @@ const wss = new WebSocket.Server({ server });
 let nextId = 1;
 const clients = new Map();        // ws -> estado do jogador
 const activeSessions = new Map(); // sessionKey -> ws (garante apenas 1 sessão por conta)
-const rooms = new Map();          // roomId -> { id, title, host, mapIdx, rounds, players: [] }
+const rooms = new Map();          // roomId -> { id, title, hostId, host, mapIdx, rounds, status, players: [] }
 
 function sendJson(ws, payload) {
   if (ws.readyState === WebSocket.OPEN) {
@@ -391,31 +391,132 @@ function broadcast(payload) {
   }
 }
 
+function findSocketByPlayerId(socketPlayerId) {
+  for (const [sock, p] of clients.entries()) {
+    if (p.id === socketPlayerId && sock.readyState === WebSocket.OPEN) {
+      return sock;
+    }
+  }
+  return null;
+}
+
+function serializeRoom(room) {
+  const members = room.players
+    .map(pid => {
+      for (const p of clients.values()) {
+        if (p.id === pid) {
+          return {
+            id: p.id,
+            name: p.name,
+            skinId: p.skinId,
+            hasConicalHat: Boolean(p.hasConicalHat),
+            matchWins: Number(p.matchWins) || 0
+          };
+        }
+      }
+      return null;
+    })
+    .filter(Boolean);
+
+  return {
+    id: room.id,
+    title: room.title,
+    hostId: room.hostId,
+    host: room.host,
+    mapIdx: room.mapIdx,
+    rounds: room.rounds,
+    status: room.status || 'staging',
+    playersCount: room.players.length,
+    players: `${room.players.length}/2`,
+    members
+  };
+}
+
 function getRoomList() {
-  return Array.from(rooms.values()).map(r => ({
-    id: r.id,
-    title: r.title,
-    host: r.host,
-    mapIdx: r.mapIdx,
-    rounds: r.rounds,
-    players: `${r.players.length}/2`
-  }));
+  return Array.from(rooms.values()).map(serializeRoom);
+}
+
+function getOnlinePlayersList() {
+  const list = [];
+  for (const [sock, p] of clients.entries()) {
+    if (sock.readyState !== WebSocket.OPEN) continue;
+    let status = 'online_lobby';
+    if (p.mode === 'match') status = 'em_partida';
+    else if (p.roomId) status = 'na_sala';
+
+    list.push({
+      id: p.id,
+      name: p.name,
+      skinId: p.skinId,
+      hasConicalHat: Boolean(p.hasConicalHat),
+      matchWins: Number(p.matchWins) || 0,
+      roomId: p.roomId || null,
+      status
+    });
+  }
+  return list;
+}
+
+function broadcastPresence() {
+  broadcast({
+    type: 'presence',
+    rooms: getRoomList(),
+    onlinePlayers: getOnlinePlayersList()
+  });
+}
+
+function notifyRoomMembers(room, payload) {
+  const serialized = serializeRoom(room);
+  for (const pid of room.players) {
+    const sock = findSocketByPlayerId(pid);
+    if (sock) {
+      sendJson(sock, { ...payload, room: serialized });
+    }
+  }
 }
 
 function leaveCurrentRoom(ws, id) {
   const me = clients.get(ws);
   if (!me || !me.roomId) return;
 
-  const room = rooms.get(me.roomId);
-  if (room) {
-    room.players = room.players.filter(pid => pid !== id);
-    if (room.players.length === 0) {
-      rooms.delete(me.roomId);
-    }
-  }
+  const currentRoomId = me.roomId;
+  const room = rooms.get(currentRoomId);
   me.roomId = null;
   me.mode = 'lobby';
-  broadcast({ type: 'rooms', rooms: getRoomList() });
+
+  if (room) {
+    const wasHost = room.hostId === id;
+    room.players = room.players.filter(pid => pid !== id);
+
+    if (room.players.length === 0 || (wasHost && room.status === 'staging')) {
+      for (const remainingPid of room.players) {
+        const remSock = findSocketByPlayerId(remainingPid);
+        const remState = remSock ? clients.get(remSock) : null;
+        if (remState) {
+          remState.roomId = null;
+          remState.mode = 'lobby';
+        }
+        if (remSock) {
+          sendJson(remSock, {
+            type: 'kickedFromRoom',
+            reason: 'O anfitrião encerrou a sala.'
+          });
+        }
+      }
+      rooms.delete(currentRoomId);
+    } else {
+      if (wasHost) {
+        const nextHostId = room.players[0];
+        room.hostId = nextHostId;
+        const nextHostSock = findSocketByPlayerId(nextHostId);
+        const nextHostState = nextHostSock ? clients.get(nextHostSock) : null;
+        room.host = nextHostState ? nextHostState.name : 'Anfitrião';
+      }
+      notifyRoomMembers(room, { type: 'roomUpdated' });
+    }
+  }
+
+  broadcastPresence();
 }
 
 function getSessionKey(me, tokenPayload) {
@@ -486,8 +587,10 @@ wss.on('connection', (ws) => {
   sendJson(ws, {
     type: 'welcome',
     id,
-    rooms: getRoomList()
+    rooms: getRoomList(),
+    onlinePlayers: getOnlinePlayersList()
   });
+  broadcastPresence();
 
   ws.on('message', (raw) => {
     let data;
@@ -521,7 +624,14 @@ wss.on('connection', (ws) => {
       const sessionKey = getSessionKey(me, tokenPayload);
       bindAccountSession(ws, sessionKey);
 
-      sendJson(ws, { type: 'rooms', rooms: getRoomList() });
+      if (me.roomId) {
+        const currentRoom = rooms.get(me.roomId);
+        if (currentRoom && currentRoom.status === 'staging') {
+          notifyRoomMembers(currentRoom, { type: 'roomUpdated' });
+        }
+      }
+
+      broadcastPresence();
     }
 
     if (data.type === 'saveProgress') {
@@ -534,9 +644,19 @@ wss.on('connection', (ws) => {
           me.matchWins = Math.max(0, Math.floor(Number(data.matchWins) || 0));
         }
 
-        persistPlayerProgress(tokenPayload.playerId, data).catch(err => {
-          console.error('Erro ao salvar progresso via socket:', err.message);
-        });
+        persistPlayerProgress(tokenPayload.playerId, data)
+          .then(() => {
+            if (me.roomId) {
+              const currentRoom = rooms.get(me.roomId);
+              if (currentRoom && currentRoom.status === 'staging') {
+                notifyRoomMembers(currentRoom, { type: 'roomUpdated' });
+              }
+            }
+            broadcastPresence();
+          })
+          .catch(err => {
+            console.error('Erro ao salvar progresso via socket:', err.message);
+          });
       }
     }
 
@@ -556,7 +676,7 @@ wss.on('connection', (ws) => {
       for (const [sock, p] of clients.entries()) {
         if (sock !== ws && sock.readyState === WebSocket.OPEN) {
           if (me.mode === 'match' && me.roomId) {
-            if (p.roomId === me.roomId) peers.push(p);
+            if (p.roomId === me.roomId && p.mode === 'match') peers.push(p);
           } else if (p.mode === 'lobby') {
             peers.push(p);
           }
@@ -588,19 +708,21 @@ wss.on('connection', (ws) => {
       const roomId = 'room_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
       const room = {
         id: roomId,
-        title: String(data.title || `Sala de ${me.name}`).trim().slice(0, 24) || `Sala de ${me.name}`,
+        title: String(data.title || `Sala de ${me.name}`).trim().slice(0, 28) || `Sala de ${me.name}`,
+        hostId: id,
         host: me.name,
         mapIdx: Math.max(0, Math.min(6, Number(data.mapIdx) || 0)),
         rounds: Math.max(1, Math.min(8, Number(data.rounds) || 4)),
+        status: 'staging',
         players: [id]
       };
 
       rooms.set(roomId, room);
       me.roomId = roomId;
-      me.mode = 'match';
+      me.mode = 'lobby';
 
-      broadcast({ type: 'rooms', rooms: getRoomList() });
-      sendJson(ws, { type: 'matchStart', room });
+      sendJson(ws, { type: 'roomUpdated', room: serializeRoom(room) });
+      broadcastPresence();
     }
 
     if (data.type === 'joinRoom') {
@@ -614,17 +736,82 @@ wss.on('connection', (ws) => {
       }
 
       leaveCurrentRoom(ws, id);
-      target.players.push(id);
-      me.roomId = target.id;
-      me.mode = 'match';
-
-      broadcast({ type: 'rooms', rooms: getRoomList() });
-
-      for (const [sock, p] of clients.entries()) {
-        if (p.roomId === target.id) {
-          sendJson(sock, { type: 'matchStart', room: target });
-        }
+      if (!target.players.includes(id)) {
+        target.players.push(id);
       }
+      me.roomId = target.id;
+      me.mode = target.status === 'playing' ? 'match' : 'lobby';
+
+      if (target.status === 'playing') {
+        notifyRoomMembers(target, { type: 'matchStart' });
+      } else {
+        notifyRoomMembers(target, { type: 'roomUpdated' });
+      }
+      broadcastPresence();
+    }
+
+    if (data.type === 'invitePlayer') {
+      if (!me.roomId) return;
+      const room = rooms.get(me.roomId);
+      if (!room || room.players.length >= 2) return;
+
+      const targetSock = findSocketByPlayerId(data.targetId);
+      const targetState = targetSock ? clients.get(targetSock) : null;
+      if (!targetSock || !targetState) return;
+
+      sendJson(targetSock, {
+        type: 'roomInvite',
+        roomId: room.id,
+        roomTitle: room.title,
+        mapIdx: room.mapIdx,
+        rounds: room.rounds,
+        fromId: me.id,
+        fromName: me.name,
+        fromSkinId: me.skinId,
+        fromHasConicalHat: Boolean(me.hasConicalHat)
+      });
+    }
+
+    if (data.type === 'kickPlayer') {
+      if (!me.roomId) return;
+      const room = rooms.get(me.roomId);
+      if (!room || room.hostId !== id) return;
+
+      const targetId = data.targetId;
+      if (!targetId || targetId === id || !room.players.includes(targetId)) return;
+
+      room.players = room.players.filter(pid => pid !== targetId);
+      const targetSock = findSocketByPlayerId(targetId);
+      const targetState = targetSock ? clients.get(targetSock) : null;
+      if (targetState) {
+        targetState.roomId = null;
+        targetState.mode = 'lobby';
+      }
+      if (targetSock) {
+        sendJson(targetSock, {
+          type: 'kickedFromRoom',
+          reason: 'Você foi removido da sala pelo anfitrião.'
+        });
+      }
+
+      notifyRoomMembers(room, { type: 'roomUpdated' });
+      broadcastPresence();
+    }
+
+    if (data.type === 'startRoomMatch') {
+      if (!me.roomId) return;
+      const room = rooms.get(me.roomId);
+      if (!room || room.hostId !== id) return;
+
+      room.status = 'playing';
+      for (const pid of room.players) {
+        const sock = findSocketByPlayerId(pid);
+        const st = sock ? clients.get(sock) : null;
+        if (st) st.mode = 'match';
+      }
+
+      notifyRoomMembers(room, { type: 'matchStart' });
+      broadcastPresence();
     }
 
     if (data.type === 'leaveRoom') {
@@ -645,6 +832,7 @@ wss.on('connection', (ws) => {
     }
     leaveCurrentRoom(ws, id);
     clients.delete(ws);
+    broadcastPresence();
   });
 });
 
