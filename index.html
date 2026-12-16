@@ -2295,21 +2295,60 @@ tabAuthRegisterEl.addEventListener('click', () => {
   markUserInteraction();
   setAuthMode('register');
 });
+function resolveApiBaseUrl() {
+  try {
+    if (typeof API_BASE === 'string' && API_BASE.trim()) {
+      return API_BASE.trim().replace(/\/+$/, '');
+    }
+  } catch (e) {}
+  return window.location.origin;
+}
+
+function resolveSkinItem(skinId) {
+  if (typeof getItemById === 'function') {
+    const found = getItemById(skinId);
+    if (found) return found;
+  }
+  if (typeof getSkinById === 'function') {
+    const found = getSkinById(skinId);
+    if (found) return found;
+  }
+  return typeof DEFAULT_BASE_MODEL !== 'undefined'
+    ? DEFAULT_BASE_MODEL
+    : { id: 'base_model', name: 'Modelo Base', body: '#38bdf8', ear: '#bae6fd' };
+}
+
+function readHatState(fallback = false) {
+  if (typeof hasKawaiiHat !== 'undefined') return Boolean(hasKawaiiHat);
+  if (typeof hasConicalHat !== 'undefined') return Boolean(hasConicalHat);
+  return Boolean(fallback);
+}
+
+function writeHatState(value) {
+  const boolVal = Boolean(value);
+  if (typeof hasKawaiiHat !== 'undefined') hasKawaiiHat = boolVal;
+  if (typeof hasConicalHat !== 'undefined') hasConicalHat = boolVal;
+}
 
 function hydratePlayerFromServer(profile) {
   if (!profile) return;
   const loadedName = String(profile.displayName || profile.username || playerDisplayName || 'Jogador').trim().slice(0, 16) || 'Jogador';
   playerDisplayName = loadedName;
+  if (typeof applyAccountOwnershipRules === 'function') {
+    applyAccountOwnershipRules();
+  }
   startNameInputEl.value = loadedName;
   lobbyNameInputEl.value = loadedName;
   heroTitleNameEl.textContent = loadedName;
   document.getElementById('ui-player-name').textContent = loadedName;
 
   if (profile.skinId) {
-    currentSkin = getSkinById(profile.skinId);
+    currentSkin = resolveSkinItem(profile.skinId);
   }
-  if (profile.hasConicalHat !== undefined && profile.hasConicalHat !== null) {
-    hasConicalHat = parseClientBoolean(profile.hasConicalHat, true);
+  if (profile.hasKawaiiHat !== undefined && profile.hasKawaiiHat !== null) {
+    writeHatState(parseClientBoolean(profile.hasKawaiiHat, readHatState(false)));
+  } else if (profile.hasConicalHat !== undefined && profile.hasConicalHat !== null) {
+    writeHatState(parseClientBoolean(profile.hasConicalHat, readHatState(false)));
   }
   if (Number.isFinite(Number(profile.matchWins))) {
     player.matchWins = Math.max(0, Math.floor(Number(profile.matchWins)));
@@ -2323,19 +2362,22 @@ function hydratePlayerFromServer(profile) {
 
 async function savePlayerProgress(immediate = false) {
   if (!authToken) return;
+  const apiUrl = resolveApiBaseUrl();
 
   const doSave = async () => {
+    const hatValue = readHatState(false);
     const payload = {
       displayName: playerDisplayName,
       skinId: currentSkin.id,
-      hasConicalHat: Boolean(hasConicalHat),
+      hasKawaiiHat: hatValue,
+      hasConicalHat: hatValue,
       matchWins: Math.max(0, Math.floor(Number(player.matchWins) || 0))
     };
 
     sendSocket({ type: 'saveProgress', token: authToken, ...payload });
 
     try {
-      let res = await fetch(`${API_BASE}/api/progress`, {
+      let res = await fetch(`${apiUrl}/api/progress`, {
         method: 'PUT',
         keepalive: true,
         headers: {
@@ -2346,7 +2388,7 @@ async function savePlayerProgress(immediate = false) {
       });
 
       if (res.status === 404 || res.status === 405) {
-        res = await fetch(`${API_BASE}/api/progress`, {
+        res = await fetch(`${apiUrl}/api/progress`, {
           method: 'POST',
           keepalive: true,
           headers: {
@@ -2360,13 +2402,16 @@ async function savePlayerProgress(immediate = false) {
       if (res.ok) {
         const data = await res.json().catch(() => null);
         const saved = data && (data.player || data.user);
-        if (saved && saved.hasConicalHat !== undefined) {
-          hasConicalHat = parseClientBoolean(saved.hasConicalHat, hasConicalHat);
+        if (saved && (saved.hasKawaiiHat !== undefined || saved.hasConicalHat !== undefined)) {
+          const rawHat = saved.hasKawaiiHat !== undefined ? saved.hasKawaiiHat : saved.hasConicalHat;
+          writeHatState(parseClientBoolean(rawHat, hatValue));
           renderLobbySkins();
         }
         fetchGlobalRankingFromServer();
       }
-    } catch (err) {}
+    } catch (err) {
+      console.warn('Falha ao salvar progresso:', err);
+    }
   };
 
   clearTimeout(saveProgressTimer);
@@ -2456,15 +2501,16 @@ document.getElementById('btn-logout').addEventListener('click', logoutAccount);
 
 async function tryAutoLoginWithSavedToken() {
   if (!authToken || forcedLogoutPending) return;
+  const apiUrl = resolveApiBaseUrl();
   setAuthFeedback('Restaurando sessão salva...', true);
   btnPlayStartEl.disabled = true;
 
   try {
-    const res = await fetch(`${API_BASE}/api/me`, {
+    const res = await fetch(`${apiUrl}/api/me`, {
       headers: { 'Authorization': `Bearer ${authToken}` }
     });
     if (!res.ok) {
-      throw new Error('Sessão expirada');
+      throw new Error(`Sessão inválida (${res.status})`);
     }
     const data = await res.json();
     if (forcedLogoutPending) return;
@@ -2472,6 +2518,7 @@ async function tryAutoLoginWithSavedToken() {
     setAuthFeedback('');
     enterAuthenticatedLobby();
   } catch (err) {
+    console.warn('Auto-login falhou:', err);
     authToken = '';
     localStorage.removeItem(AUTH_TOKEN_KEY);
     if (!forcedLogoutPending) setAuthFeedback('');
@@ -2501,8 +2548,9 @@ async function handleAuthSubmit(e) {
   setAuthFeedback(authMode === 'login' ? 'Entrando...' : 'Criando conta...', true);
 
   try {
+    const apiUrl = resolveApiBaseUrl();
     const endpoint = authMode === 'login' ? '/api/login' : '/api/register';
-    const res = await fetch(`${API_BASE}${endpoint}`, {
+    const res = await fetch(`${apiUrl}${endpoint}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
@@ -2510,7 +2558,7 @@ async function handleAuthSubmit(e) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.token) {
-      setAuthFeedback(data.error || data.message || 'Usuário ou senha inválidos.');
+      setAuthFeedback(data.error || data.message || `Falha na autenticação (${res.status}).`);
       return;
     }
 
@@ -2520,6 +2568,7 @@ async function handleAuthSubmit(e) {
     setAuthFeedback('');
     enterAuthenticatedLobby();
   } catch (err) {
+    console.error('Erro de conexão em handleAuthSubmit:', err);
     setAuthFeedback('Erro de conexão com o servidor. Tente novamente.');
   } finally {
     btnPlayStartEl.disabled = false;
@@ -2535,12 +2584,15 @@ let globalRankingEntries = [];
 
 function normalizeRankingEntry(entry) {
   const name = String(entry.displayName || entry.username || entry.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
-  const skinId = entry.skinId || 'cyan_rat';
-  const hat = entry.hasConicalHat !== undefined && entry.hasConicalHat !== null
-    ? parseClientBoolean(entry.hasConicalHat, true)
-    : true;
+  const skinId = entry.skinId || 'base_model';
+  const rawHat = entry.hasKawaiiHat !== undefined && entry.hasKawaiiHat !== null
+    ? entry.hasKawaiiHat
+    : entry.hasConicalHat;
+  const hat = rawHat !== undefined && rawHat !== null
+    ? parseClientBoolean(rawHat, false)
+    : false;
   const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
-  return { name, skinId, hasConicalHat: hat, matchWins: wins };
+  return { name, skinId, hasKawaiiHat: hat, hasConicalHat: hat, matchWins: wins };
 }
 
 function renderGlobalRanking() {
@@ -2563,10 +2615,12 @@ function renderGlobalRanking() {
   }
 
   if (lobbyReady && playerDisplayName) {
+    const hatValue = readHatState(false);
     const selfNorm = normalizeRankingEntry({
       name: playerDisplayName,
       skinId: currentSkin.id,
-      hasConicalHat: Boolean(hasConicalHat),
+      hasKawaiiHat: hatValue,
+      hasConicalHat: hatValue,
       matchWins: player.matchWins
     });
     const selfKey = selfNorm.name.toLowerCase();
@@ -2588,7 +2642,8 @@ function renderGlobalRanking() {
     const pos = idx + 1;
     const rankClass = pos === 1 ? 'rank-1' : (pos === 2 ? 'rank-2' : (pos === 3 ? 'rank-3' : ''));
     const canvasId = `rank-photo-${idx}-${pos}`;
-    const sk = getSkinById(entry.skinId);
+    const sk = resolveSkinItem(entry.skinId);
+    const hatActive = Boolean(entry.hasKawaiiHat);
     return `
       <div class="ranking-row-card ${rankClass}">
         <div class="ranking-left-group">
@@ -2596,7 +2651,7 @@ function renderGlobalRanking() {
           <canvas id="${canvasId}" class="ranking-char-photo" width="88" height="88"></canvas>
           <div style="min-width:0;">
             <div class="ranking-player-name">${escapeHtml(entry.name)}</div>
-            <div class="ranking-player-sub">${escapeHtml(sk.name)} • ${entry.hasConicalHat ? 'Conical Hat' : 'Sem Chapéu'}</div>
+            <div class="ranking-player-sub">${escapeHtml(sk.name)} • ${hatActive ? 'Kawaii Hat' : 'Sem Hat'}</div>
           </div>
         </div>
         <div class="ranking-wins-badge">${entry.matchWins} ${entry.matchWins === 1 ? 'Vitória' : 'Vitórias'}</div>
@@ -2608,7 +2663,7 @@ function renderGlobalRanking() {
     const pos = idx + 1;
     const c = document.getElementById(`rank-photo-${idx}-${pos}`);
     if (c) {
-      drawAvatarPortrait(c, getSkinById(entry.skinId), entry.hasConicalHat);
+      drawAvatarPortrait(c, resolveSkinItem(entry.skinId), Boolean(entry.hasKawaiiHat));
     }
   });
 }
@@ -2616,7 +2671,8 @@ function renderGlobalRanking() {
 async function fetchGlobalRankingFromServer() {
   sendSocket({ type: 'getRanking' });
   try {
-    const res = await fetch(`${API_BASE}/api/ranking`);
+    const apiUrl = resolveApiBaseUrl();
+    const res = await fetch(`${apiUrl}/api/ranking`);
     if (res.ok) {
       const data = await res.json().catch(() => null);
       const list = data && (data.ranking || data.players || data.users);
@@ -2650,17 +2706,23 @@ function applyPlayerName(rawName, persist = true) {
   const clean = String(rawName || '').trim().slice(0, 16) || 'Jogador';
   const changed = clean !== playerDisplayName;
   playerDisplayName = clean;
+  if (typeof applyAccountOwnershipRules === 'function') {
+    applyAccountOwnershipRules();
+  }
   lobbyNameInputEl.value = clean;
   heroTitleNameEl.textContent = clean;
   document.getElementById('ui-player-name').textContent = clean;
   if (lobbyReady) {
+    const hatValue = readHatState(false);
     sendSocket({
       type: 'hello',
       token: authToken,
       name: playerDisplayName,
       skinId: currentSkin.id,
-      hasConicalHat: Boolean(hasConicalHat)
+      hasKawaiiHat: hatValue,
+      hasConicalHat: hatValue
     });
+    renderLobbySkins();
     renderGlobalRanking();
     if (persist && changed) {
       savePlayerProgress(false);
@@ -2716,10 +2778,17 @@ btnToggleChatEl.addEventListener('click', () => setChatMinimized(!chatMinimized)
 
 /* ================= WEBSOCKET & PRESENÇA / SALA DE ESPERA / CONVITES ================= */
 function getServerWsUrl() {
-  const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const host = window.location.hostname || 'localhost';
-  const port = window.location.protocol === 'https:' ? '' : ':3000';
-  return `${wsProto}//${host}${port}`;
+  const apiUrl = resolveApiBaseUrl();
+  try {
+    const parsed = new URL(apiUrl);
+    const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${wsProto}//${parsed.host}`;
+  } catch (e) {
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const host = window.location.hostname || 'localhost';
+    const port = window.location.protocol === 'https:' ? '' : ':3000';
+    return `${wsProto}//${host}${port}`;
+  }
 }
 
 const WS_URL = getServerWsUrl();
@@ -2773,13 +2842,17 @@ function mergeRemotePeers(incomingPeers) {
     const targetVx = Number.isFinite(Number(raw.vx)) ? Number(raw.vx) : 0;
     const targetVy = Number.isFinite(Number(raw.vy)) ? Number(raw.vy) : 0;
     const facing = raw.facing === -1 ? -1 : 1;
-    const peerHasHat = raw.hasConicalHat !== undefined && raw.hasConicalHat !== null
-      ? parseClientBoolean(raw.hasConicalHat, true)
-      : (prev && prev.hasConicalHat !== undefined ? Boolean(prev.hasConicalHat) : true);
+    const rawHat = raw.hasKawaiiHat !== undefined && raw.hasKawaiiHat !== null
+      ? raw.hasKawaiiHat
+      : raw.hasConicalHat;
+    const peerHasHat = rawHat !== undefined && rawHat !== null
+      ? parseClientBoolean(rawHat, false)
+      : (prev && prev.hasKawaiiHat !== undefined ? Boolean(prev.hasKawaiiHat) : false);
 
     if (!prev) {
       return {
         ...raw,
+        hasKawaiiHat: peerHasHat,
         hasConicalHat: peerHasHat,
         x: targetX,
         y: targetY,
@@ -2799,6 +2872,7 @@ function mergeRemotePeers(incomingPeers) {
     return {
       ...prev,
       ...raw,
+      hasKawaiiHat: peerHasHat,
       hasConicalHat: peerHasHat,
       x: snapFar ? targetX : prev.x,
       y: snapFar ? targetY : prev.y,
@@ -2820,13 +2894,14 @@ function connectSocket() {
   }
   setChatStatus('Conectando...', false);
   try {
-    ws = new WebSocket(WS_URL);
+    ws = new WebSocket(getServerWsUrl());
   } catch (e) {
     setChatStatus('Offline', false);
     return;
   }
 
   ws.addEventListener('open', () => {
+    const hatValue = readHatState(false);
     setChatStatus('Online', true);
     pushChat('Sistema', `Conectado como ${playerDisplayName}.`, 'sys');
     sendSocket({
@@ -2834,7 +2909,8 @@ function connectSocket() {
       token: authToken,
       name: playerDisplayName,
       skinId: currentSkin.id,
-      hasConicalHat: Boolean(hasConicalHat)
+      hasKawaiiHat: hatValue,
+      hasConicalHat: hatValue
     });
     sendSocket({ type: 'getRanking' });
   });
