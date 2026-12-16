@@ -774,6 +774,11 @@ function getActivePreviewLabel() {
 function renderSkinShopModal() {
   hideStaticHeadAccessoryPanel();
 
+  const btnEquipPreviewEl = document.getElementById('btn-equip-preview');
+  if (btnEquipPreviewEl) {
+    btnEquipPreviewEl.style.display = activeShopSection === 'mine' ? '' : 'none';
+  }
+
   const titleEl = document.getElementById('shop-active-skin-title');
   if (titleEl) {
     titleEl.textContent = getActivePreviewLabel();
