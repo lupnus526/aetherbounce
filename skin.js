@@ -1,13 +1,112 @@
-/* =============== ESTILOS BÁSICOS + LOJA COM PROVADOR FLUTUANTE =============== */
-const SKINS = [];
+/* =============== 1. ESTADOS, CORES DAS SKINS E ACESSÓRIOS =============== */
+const SKINS = [
+  {
+    id: 'skin_red',
+    name: 'Vermelho',
+    category: 'skins',
+    animal: 'rat',
+    animalLabel: 'Skin de Cor',
+    price: 100,
+    unlocked: false,
+    body: '#ef4444',
+    ear: '#fecaca',
+    hat: '#eab308',
+    hatShade: '#ca8a04',
+    bgTheme: 'coral'
+  },
+  {
+    id: 'skin_yellow',
+    name: 'Amarelo',
+    category: 'skins',
+    animal: 'rat',
+    animalLabel: 'Skin de Cor',
+    price: 100,
+    unlocked: false,
+    body: '#eab308',
+    ear: '#fef08a',
+    hat: '#f59e0b',
+    hatShade: '#d97706',
+    bgTheme: 'solar'
+  },
+  {
+    id: 'skin_green',
+    name: 'Verde',
+    category: 'skins',
+    animal: 'rat',
+    animalLabel: 'Skin de Cor',
+    price: 100,
+    unlocked: false,
+    body: '#22c55e',
+    ear: '#bbf7d0',
+    hat: '#eab308',
+    hatShade: '#ca8a04',
+    bgTheme: 'emerald'
+  },
+  {
+    id: 'skin_cyan',
+    name: 'Cyan',
+    category: 'skins',
+    animal: 'rat',
+    animalLabel: 'Skin de Cor',
+    price: 120,
+    unlocked: false,
+    body: '#06b6d4',
+    ear: '#a5f3fc',
+    hat: '#eab308',
+    hatShade: '#ca8a04',
+    bgTheme: 'cyan'
+  },
+  {
+    id: 'skin_aqua',
+    name: 'Água',
+    category: 'skins',
+    animal: 'rat',
+    animalLabel: 'Skin de Cor',
+    price: 120,
+    unlocked: false,
+    body: '#2dd4bf',
+    ear: '#99f6e4',
+    hat: '#eab308',
+    hatShade: '#ca8a04',
+    bgTheme: 'cyan'
+  },
+  {
+    id: 'skin_emerald',
+    name: 'Esmeralda',
+    category: 'skins',
+    animal: 'rat',
+    animalLabel: 'Skin de Cor',
+    price: 150,
+    unlocked: false,
+    body: '#10b981',
+    ear: '#a7f3d0',
+    hat: '#eab308',
+    hatShade: '#ca8a04',
+    bgTheme: 'emerald'
+  },
+  {
+    id: 'skin_purple',
+    name: 'Roxo',
+    category: 'skins',
+    animal: 'rat',
+    animalLabel: 'Skin de Cor',
+    price: 150,
+    unlocked: false,
+    body: '#a855f7',
+    ear: '#e9d5ff',
+    hat: '#eab308',
+    hatShade: '#ca8a04',
+    bgTheme: 'night'
+  }
+];
 
 const SHOP_ACCESSORIES = [
   {
-    id: 'conical_hat',
-    name: 'Conical Hat',
+    id: 'hat_kawaii',
+    name: 'Hat Kawaii',
     category: 'accessories',
-    subtitle: 'Chapéu Cônico',
-    price: 100,
+    subtitle: 'Acessório de Cabeça',
+    price: 120,
     unlocked: false,
     bgTheme: 'solar'
   }
@@ -30,15 +129,15 @@ const DEFAULT_BASE_MODEL = {
   bgTheme: 'cyan'
 };
 
-let playerCoins = 500;
+let playerCoins = 1000;
 let currentSkin = DEFAULT_BASE_MODEL;
-let hasConicalHat = false;
+let hasHatKawaii = false;
 let currentEffectId = null;
 let previewSkin = DEFAULT_BASE_MODEL;
-let previewConicalHat = false;
+let previewHatKawaii = false;
 let previewEffectId = null;
 let previewYawAngle = 0;
-let activeShopTab = 'accessories';
+let activeShopTab = 'skins';
 let activeShopSection = 'shop';
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
@@ -57,8 +156,27 @@ const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
 const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
-const shopHatStatusCaptionEl = document.getElementById('shop-hat-status-caption');
-const shopHatBadgeEl = document.getElementById('shop-hat-badge');
+
+function applyAccountOwnershipRules() {
+  const nameInput = lobbyNameInputEl && lobbyNameInputEl.value ? lobbyNameInputEl.value.trim() : playerDisplayName;
+  const activeName = (nameInput || '').toLowerCase();
+  const hatItem = SHOP_ACCESSORIES.find(item => item.id === 'hat_kawaii');
+
+  // Conta "Shuri" já possui o Hat Kawaii para equipar no Inventário -> Acessórios
+  if (hatItem && activeName === 'shuri') {
+    hatItem.unlocked = true;
+  }
+}
+
+function renameMySkinsLabelsToInventory() {
+  document.querySelectorAll('button, a, span, div, h1, h2, h3, label').forEach(el => {
+    if (el.children.length === 0 && typeof el.textContent === 'string') {
+      if (el.textContent.trim() === 'Minhas Skins') {
+        el.textContent = 'Inventário';
+      }
+    }
+  });
+}
 
 function hideStaticHeadAccessoryPanel() {
   if (btnToggleConicalHatEl) {
@@ -68,7 +186,7 @@ function hideStaticHeadAccessoryPanel() {
     }
   }
   document.querySelectorAll('div, section').forEach(el => {
-    if (el.children.length <= 4 && /ACESSÓRIO DE CABEÇA/i.test(el.textContent) && /Conical Hat/i.test(el.textContent)) {
+    if (el.children.length <= 4 && /ACESSÓRIO DE CABEÇA/i.test(el.textContent) && /(Conical Hat|Hat Kawaii)/i.test(el.textContent)) {
       el.style.display = 'none';
     }
   });
@@ -96,12 +214,13 @@ function formatItemPrice(price) {
 function isItemEquipped(item) {
   if (!item || !item.unlocked) return false;
   if (item.category === 'skins') return currentSkin.id === item.id;
-  if (item.category === 'accessories' && item.id === 'conical_hat') return Boolean(hasConicalHat);
+  if (item.category === 'accessories' && item.id === 'hat_kawaii') return Boolean(hasHatKawaii);
   if (item.category === 'effects') return currentEffectId === item.id;
   return false;
 }
 
 function updateOwnedCounters() {
+  applyAccountOwnershipRules();
   const ownedSkinsCount = SKINS.filter(s => s.unlocked).length;
   const totalOwnedCount = getAllCatalogItems().filter(i => i.unlocked).length;
   if (lobbySkinCountEl) lobbySkinCountEl.textContent = String(ownedSkinsCount);
@@ -110,7 +229,7 @@ function updateOwnedCounters() {
 
 updateOwnedCounters();
 
-/* =============== CÓDIGO DA BANCADA DE SKINS =============== */
+/* =============== 2. DESENHO DE ITENS ISOLADOS E DO PERSONAGEM =============== */
 const EAR_CONFIG = { mode: 'long', rx: 4, ry: 9.5, y: -22, color: '#000000' };
 const HAT_CONFIG = { type: 'kawaii', y: -2.5, color: '#322a2a' };
 const BACK_CONFIG = { type: 'bow', x: -10.5, rot: -0.4 };
@@ -170,10 +289,12 @@ function drawSingleStyledEar(context, x, y, rx, ry, rot, baseColor, isLong = fal
   context.restore();
 }
 
-function buildBenchConfig(skinObj, conicalHat) {
-  const bodyHex = (BODY_RGB.r !== 0 || BODY_RGB.g !== 0 || BODY_RGB.b !== 0)
-    ? rgbToHex(BODY_RGB.r, BODY_RGB.g, BODY_RGB.b)
-    : ((skinObj && skinObj.body) || rgbToHex(BODY_RGB.r, BODY_RGB.g, BODY_RGB.b));
+function buildBenchConfig(skinObj, hatKawaii) {
+  const bodyHex = (skinObj && skinObj.body)
+    ? skinObj.body
+    : ((BODY_RGB.r !== 0 || BODY_RGB.g !== 0 || BODY_RGB.b !== 0)
+      ? rgbToHex(BODY_RGB.r, BODY_RGB.g, BODY_RGB.b)
+      : DEFAULT_BASE_MODEL.body);
 
   return {
     backType: BACK_CONFIG.type,
@@ -185,67 +306,19 @@ function buildBenchConfig(skinObj, conicalHat) {
     earRy: EAR_CONFIG.ry,
     earY: EAR_CONFIG.y,
     earColor: EAR_CONFIG.color === '#000000' && skinObj && skinObj.ear ? skinObj.ear : EAR_CONFIG.color,
-    hatType: conicalHat ? HAT_CONFIG.type : 'none',
+    hatType: hatKawaii ? HAT_CONFIG.type : 'none',
     hatY: HAT_CONFIG.y,
     hatColor: HAT_CONFIG.color
   };
 }
 
-function drawBackPanel(context, sway = 0, t = 0, cfg = buildBenchConfig(previewSkin, previewConicalHat)) {
+function drawBackPanel(context, sway = 0, t = 0, cfg = buildBenchConfig(previewSkin, previewHatKawaii)) {
   if (cfg.backType === 'none') return;
   context.save();
   context.translate(cfg.backX, -1);
   context.rotate(cfg.backRot + sway * 0.03);
 
-  if (cfg.backType === 'bamboo') {
-    const grad = context.createLinearGradient(-3.6, 0, 3.6, 0);
-    grad.addColorStop(0, '#14532d');
-    grad.addColorStop(0.35, '#22c55e');
-    grad.addColorStop(0.65, '#4ade80');
-    grad.addColorStop(1, '#15803d');
-
-    context.fillStyle = grad;
-    context.strokeStyle = '#07101f';
-    context.lineWidth = 1.75;
-    drawRoundedRect(context, -3.5, -16.5, 7, 30.5, 2.6);
-    context.fill();
-    context.stroke();
-
-    [-6.5, 3.5].forEach(ny => {
-      context.strokeStyle = '#07101f';
-      context.lineWidth = 1.5;
-      context.beginPath();
-      context.moveTo(-3.6, ny);
-      context.lineTo(3.6, ny);
-      context.stroke();
-
-      context.strokeStyle = '#86efac';
-      context.lineWidth = 0.9;
-      context.beginPath();
-      context.moveTo(-2.8, ny - 1.1);
-      context.lineTo(2.8, ny - 1.1);
-      context.stroke();
-    });
-
-    context.fillStyle = '#4ade80';
-    context.strokeStyle = '#07101f';
-    context.lineWidth = 1.2;
-    context.beginPath();
-    context.moveTo(3.2, -11);
-    context.quadraticCurveTo(10.5, -15, 11.5, -9.5);
-    context.quadraticCurveTo(7.2, -7.5, 3.2, -9.5);
-    context.closePath();
-    context.fill();
-    context.stroke();
-
-    context.beginPath();
-    context.moveTo(-3.2, -3);
-    context.quadraticCurveTo(-10.5, -6.5, -11.2, -1.5);
-    context.quadraticCurveTo(-6.8, 0.2, -3.2, -1.5);
-    context.closePath();
-    context.fill();
-    context.stroke();
-  } else if (cfg.backType === 'bow') {
+  if (cfg.backType === 'bow') {
     context.strokeStyle = '#e2e8f0';
     context.lineWidth = 1.15;
     context.beginPath();
@@ -314,59 +387,6 @@ function drawBackPanel(context, sway = 0, t = 0, cfg = buildBenchConfig(previewS
     context.closePath();
     context.fill();
     context.stroke();
-  } else if (cfg.backType === 'sword') {
-    const shine = 0.65 + Math.sin(t * 4) * 0.25;
-
-    const bladeGrad = context.createLinearGradient(-2.6, -24, 2.6, 6);
-    bladeGrad.addColorStop(0, '#f8fafc');
-    bladeGrad.addColorStop(0.45, '#cbd5e1');
-    bladeGrad.addColorStop(1, '#64748b');
-
-    context.fillStyle = bladeGrad;
-    context.strokeStyle = '#07101f';
-    context.lineWidth = 1.65;
-    context.lineJoin = 'round';
-    context.beginPath();
-    context.moveTo(-2.5, 5.5);
-    context.lineTo(-2.5, -18.5);
-    context.lineTo(0, -24.5);
-    context.lineTo(2.5, -18.5);
-    context.lineTo(2.5, 5.5);
-    context.closePath();
-    context.fill();
-    context.stroke();
-
-    context.strokeStyle = `rgba(255, 255, 255, ${shine})`;
-    context.lineWidth = 1.1;
-    context.beginPath();
-    context.moveTo(0, -22.5);
-    context.lineTo(0, 4.5);
-    context.stroke();
-
-    const guardGrad = context.createLinearGradient(-7, 5.2, 7, 8.8);
-    guardGrad.addColorStop(0, '#fef08a');
-    guardGrad.addColorStop(0.5, '#facc15');
-    guardGrad.addColorStop(1, '#ca8a04');
-    context.fillStyle = guardGrad;
-    drawRoundedRect(context, -7.2, 5.2, 14.4, 3.6, 1.6);
-    context.fill();
-    context.stroke();
-
-    context.fillStyle = '#38bdf8';
-    context.beginPath();
-    context.arc(0, 7.0, 1.35, 0, 6.283185);
-    context.fill();
-
-    context.fillStyle = '#7c2d12';
-    drawRoundedRect(context, -2.1, 8.8, 4.2, 6.4, 1.2);
-    context.fill();
-    context.stroke();
-
-    context.fillStyle = '#facc15';
-    context.beginPath();
-    context.arc(0, 15.8, 2.2, 0, 6.283185);
-    context.fill();
-    context.stroke();
   }
 
   context.restore();
@@ -407,39 +427,10 @@ function drawBodyPanel(context, bodyRgb, t = 0, strokeColor = '#ffffff', lineWid
   context.restore();
 }
 
-function drawEarsPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previewSkin, previewConicalHat)) {
+function drawEarsPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previewSkin, previewHatKawaii)) {
   if (cfg.earMode === 'off') return;
   const lift = airLift * 0.45;
   context.save();
-
-  if (cfg.earMode === 'panda') {
-    const r = Math.max(3.6, cfg.earRx + 1.5);
-    [-8.8, 8.8].forEach((ex, idx) => {
-      context.save();
-      context.translate(ex, cfg.earY + 4.5 - lift);
-      context.rotate(idx === 0 ? -0.18 : 0.18);
-
-      const grad = context.createRadialGradient(-r * 0.25, -r * 0.25, 0.5, 0, 0, r);
-      grad.addColorStop(0, '#334155');
-      grad.addColorStop(0.7, '#0f172a');
-      grad.addColorStop(1, '#020617');
-      context.fillStyle = grad;
-      context.strokeStyle = '#f8fafc';
-      context.lineWidth = 1.5;
-      context.beginPath();
-      context.arc(0, 0, r, 0, 6.283185);
-      context.fill();
-      context.stroke();
-
-      context.fillStyle = 'rgba(255, 255, 255, 0.16)';
-      context.beginPath();
-      context.arc(-r * 0.28, -r * 0.28, r * 0.35, 0, 6.283185);
-      context.fill();
-      context.restore();
-    });
-    context.restore();
-    return;
-  }
 
   const isLong = cfg.earMode === 'long';
   const ry = isLong ? Math.max(cfg.earRy, 7.6) : cfg.earRy;
@@ -452,94 +443,63 @@ function drawEarsPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previ
   context.restore();
 }
 
-function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previewSkin, previewConicalHat)) {
+function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previewSkin, previewHatKawaii)) {
   if (cfg.hatType === 'none') return;
   const lift = airLift * 0.55 + cfg.hatY;
   context.save();
 
-  if (cfg.hatType === 'conical') {
-    const baseY = -11.5 - lift;
-    const peakY = -23.0 - lift;
-    const grad = context.createLinearGradient(-18, peakY, 18, baseY);
-    grad.addColorStop(0, shadeHex(cfg.hatColor, 45));
-    grad.addColorStop(0.55, cfg.hatColor);
-    grad.addColorStop(1, shadeHex(cfg.hatColor, -40));
+  const baseY = -12 - lift;
+  const hatGrad = context.createLinearGradient(0, baseY - 16, 0, baseY + 1);
+  hatGrad.addColorStop(0, shadeHex(cfg.hatColor, 38));
+  hatGrad.addColorStop(0.6, cfg.hatColor);
+  hatGrad.addColorStop(1, shadeHex(cfg.hatColor, -32));
 
-    context.strokeStyle = '#fde68a';
-    context.lineWidth = 1.1;
-    context.beginPath();
-    context.moveTo(-7.5, baseY + 1.5);
-    context.lineTo(-5.5, baseY + 8);
-    context.moveTo(7.5, baseY + 1.5);
-    context.lineTo(5.5, baseY + 8);
-    context.stroke();
+  context.fillStyle = hatGrad;
+  context.strokeStyle = '#07101f';
+  context.lineWidth = 1.8;
 
-    context.fillStyle = grad;
-    context.strokeStyle = '#07101f';
-    context.lineWidth = 1.85;
-    context.lineJoin = 'round';
+  [-11.5, 11.5].forEach((kx, idx) => {
+    const dir = idx === 0 ? -1 : 1;
     context.beginPath();
-    context.moveTo(0, peakY);
-    context.quadraticCurveTo(9.8, baseY - 4.4, 19.2, baseY);
-    context.quadraticCurveTo(0, baseY + 3.8, -19.2, baseY);
-    context.quadraticCurveTo(-9.8, baseY - 4.4, 0, peakY);
+    context.moveTo(kx - dir * 3.5, baseY - 7.5);
+    context.lineTo(kx + dir * 2.2, baseY - 16.5);
+    context.lineTo(kx + dir * 5.8, baseY - 8.2);
     context.closePath();
     context.fill();
     context.stroke();
-  } else if (cfg.hatType === 'kawaii') {
-    const baseY = -12 - lift;
-    const hatGrad = context.createLinearGradient(0, baseY - 16, 0, baseY + 1);
-    hatGrad.addColorStop(0, shadeHex(cfg.hatColor, 38));
-    hatGrad.addColorStop(0.6, cfg.hatColor);
-    hatGrad.addColorStop(1, shadeHex(cfg.hatColor, -32));
 
+    context.fillStyle = '#fbcfe8';
+    context.beginPath();
+    context.moveTo(kx - dir * 1.5, baseY - 8.2);
+    context.lineTo(kx + dir * 1.8, baseY - 13.8);
+    context.lineTo(kx + dir * 4.0, baseY - 8.6);
+    context.closePath();
+    context.fill();
     context.fillStyle = hatGrad;
-    context.strokeStyle = '#07101f';
-    context.lineWidth = 1.8;
+  });
 
-    [-11.5, 11.5].forEach((kx, idx) => {
-      const dir = idx === 0 ? -1 : 1;
-      context.beginPath();
-      context.moveTo(kx - dir * 3.5, baseY - 7.5);
-      context.lineTo(kx + dir * 2.2, baseY - 16.5);
-      context.lineTo(kx + dir * 5.8, baseY - 8.2);
-      context.closePath();
-      context.fill();
-      context.stroke();
+  drawRoundedRect(context, -14, baseY - 9, 28, 9.8, 5);
+  context.fill();
+  context.stroke();
 
-      context.fillStyle = '#fbcfe8';
-      context.beginPath();
-      context.moveTo(kx - dir * 1.5, baseY - 8.2);
-      context.lineTo(kx + dir * 1.8, baseY - 13.8);
-      context.lineTo(kx + dir * 4.0, baseY - 8.6);
-      context.closePath();
-      context.fill();
-      context.fillStyle = hatGrad;
-    });
+  context.fillStyle = '#fde047';
+  context.strokeStyle = '#07101f';
+  context.lineWidth = 1.1;
+  context.beginPath();
+  context.moveTo(0, baseY - 4.5);
+  context.lineTo(-4.8, baseY - 7.2);
+  context.lineTo(-4.8, baseY - 1.8);
+  context.closePath();
+  context.fill();
+  context.stroke();
 
-    drawRoundedRect(context, -14, baseY - 9, 28, 9.8, 5);
-    context.fill();
-    context.stroke();
-
-    context.fillStyle = '#fde047';
-    context.strokeStyle = '#07101f';
-    context.lineWidth = 1.1;
-    context.beginPath();
-    context.moveTo(0, baseY - 4.5);
-    context.lineTo(-4.8, baseY - 7.2);
-    context.lineTo(-4.8, baseY - 1.8);
-    context.closePath();
-    context.fill();
-    context.stroke();
-
-    context.beginPath();
-    context.moveTo(0, baseY - 4.5);
-    context.lineTo(4.8, baseY - 7.2);
-    context.lineTo(4.8, baseY - 1.8);
-    context.closePath();
-    context.fill();
-    context.stroke();
-  }
+  context.beginPath();
+  context.moveTo(0, baseY - 4.5);
+  context.lineTo(4.8, baseY - 7.2);
+  context.lineTo(4.8, baseY - 1.8);
+  context.closePath();
+  context.fill();
+  context.stroke();
 
   context.restore();
 }
@@ -556,32 +516,72 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   ctx.save();
   ctx.translate(w * 0.5, h * 0.5 + floatY);
 
-  if (item.id === 'conical_hat' || item.category === 'accessories') {
-    ctx.scale(1.25, 1.25);
-    const hatColor = HAT_CONFIG.color || '#eab308';
-    const grad = ctx.createLinearGradient(-18, -14, 18, 12);
-    grad.addColorStop(0, shadeHex(hatColor, 42));
-    grad.addColorStop(0.6, hatColor);
-    grad.addColorStop(1, shadeHex(hatColor, -35));
+  if (item.category === 'skins') {
+    const baseColor = item.body || '#38bdf8';
+    const grad = ctx.createLinearGradient(-18, -18, 18, 18);
+    grad.addColorStop(0, shadeHex(baseColor, 35));
+    grad.addColorStop(0.6, baseColor);
+    grad.addColorStop(1, shadeHex(baseColor, -35));
 
     ctx.fillStyle = grad;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, -16, -16, 32, 32, 9);
+    ctx.fill();
+    ctx.stroke();
+  } else if (item.id === 'hat_kawaii' || item.category === 'accessories') {
+    ctx.scale(1.15, 1.15);
+    const hatColor = HAT_CONFIG.color || '#322a2a';
+    const hatGrad = ctx.createLinearGradient(0, -16, 0, 8);
+    hatGrad.addColorStop(0, shadeHex(hatColor, 38));
+    hatGrad.addColorStop(0.6, hatColor);
+    hatGrad.addColorStop(1, shadeHex(hatColor, -32));
+
+    ctx.fillStyle = hatGrad;
     ctx.strokeStyle = '#07101f';
-    ctx.lineWidth = 1.9;
-    ctx.lineJoin = 'round';
+    ctx.lineWidth = 1.8;
+
+    [-11.5, 11.5].forEach((kx, idx) => {
+      const dir = idx === 0 ? -1 : 1;
+      ctx.beginPath();
+      ctx.moveTo(kx - dir * 3.5, -5.5);
+      ctx.lineTo(kx + dir * 2.2, -14.5);
+      ctx.lineTo(kx + dir * 5.8, -6.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath();
+      ctx.moveTo(kx - dir * 1.5, -6.2);
+      ctx.lineTo(kx + dir * 1.8, -11.8);
+      ctx.lineTo(kx + dir * 4.0, -6.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = hatGrad;
+    });
+
+    drawRoundedRect(ctx, -14, -7, 28, 9.8, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#07101f';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(0, -14);
-    ctx.quadraticCurveTo(10, -2, 19, 6);
-    ctx.quadraticCurveTo(0, 11, -19, 6);
-    ctx.quadraticCurveTo(-10, -2, 0, -14);
+    ctx.moveTo(0, -2.5);
+    ctx.lineTo(-4.8, -5.2);
+    ctx.lineTo(-4.8, 0.2);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = '#fde68a';
-    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(-11, 4);
-    ctx.quadraticCurveTo(0, 7.5, 11, 4);
+    ctx.moveTo(0, -2.5);
+    ctx.lineTo(4.8, -5.2);
+    ctx.lineTo(4.8, 0.2);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
   }
 
@@ -667,7 +667,7 @@ function drawHeroShowcaseCanvas(nowSec) {
     lineWidth: 2.1,
     showTail: true,
     tailWave: Math.sin(nowSec * 4) * 3,
-    conicalHat: hasConicalHat
+    conicalHat: hasHatKawaii
   });
 
   hctx.restore();
@@ -705,17 +705,19 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
     lineWidth: 2.1,
     showTail: true,
     tailWave: Math.sin(t * 4) * 2.5,
-    conicalHat: previewConicalHat
+    conicalHat: previewHatKawaii
   });
   sctx.restore();
 }
 
+/* =============== 3. RENDERIZAÇÃO DA LOJA E DO INVENTÁRIO =============== */
 function syncConicalHatUI() {
   hideStaticHeadAccessoryPanel();
+  renameMySkinsLabelsToInventory();
   if (heroSkinLabelEl) {
-    heroSkinLabelEl.textContent = hasConicalHat
-      ? `${currentSkin.name} • Conical Hat Equipado`
-      : `${currentSkin.name} • Sem Conical Hat`;
+    heroSkinLabelEl.textContent = hasHatKawaii
+      ? `${currentSkin.name} • Hat Kawaii Equipado`
+      : `${currentSkin.name} • Sem Hat Kawaii`;
   }
 }
 
@@ -735,8 +737,8 @@ function renderLobbySkins() {
   }
 
   syncConicalHatUI();
-  drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasConicalHat);
-  drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasConicalHat);
+  drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasHatKawaii);
+  drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasHatKawaii);
   renderSkinShopModal();
   if (typeof renderGlobalRanking === 'function') {
     renderGlobalRanking();
@@ -744,6 +746,7 @@ function renderLobbySkins() {
 }
 
 function getItemsForCurrentTab() {
+  applyAccountOwnershipRules();
   let baseList = [];
   if (activeShopTab === 'skins') baseList = SKINS;
   else if (activeShopTab === 'accessories') baseList = SHOP_ACCESSORIES;
@@ -767,12 +770,13 @@ function animateShopAvatars() {
 }
 
 function getActivePreviewLabel() {
-  const hatLabel = previewConicalHat ? 'Conical Hat' : 'Sem Hat';
+  const hatLabel = previewHatKawaii ? 'Hat Kawaii' : 'Sem Hat';
   return `${previewSkin.name} • ${hatLabel}`;
 }
 
 function renderSkinShopModal() {
   hideStaticHeadAccessoryPanel();
+  renameMySkinsLabelsToInventory();
 
   const btnEquipPreviewEl = document.getElementById('btn-equip-preview');
   if (btnEquipPreviewEl) {
@@ -787,12 +791,12 @@ function renderSkinShopModal() {
 
   if (!shopSkinsGridEl) return;
   const items = getItemsForCurrentTab();
-  const isMineSection = activeShopSection === 'mine';
+  const isInventorySection = activeShopSection === 'mine';
 
   if (items.length === 0) {
-    const emptyMsg = activeShopTab === 'skins'
-      ? 'Nenhuma skin disponível no momento.'
-      : (isMineSection ? 'Você ainda não possui itens nesta aba.' : 'Nenhum item disponível nesta aba.');
+    const emptyMsg = isInventorySection
+      ? 'Você ainda não possui itens nesta aba do Inventário.'
+      : 'Nenhum item disponível nesta aba da loja.';
     shopSkinsGridEl.innerHTML = `
       <div style="grid-column:1/-1;padding:20px;text-align:center;opacity:0.75;font-size:12px;">
         ${emptyMsg}
@@ -804,11 +808,14 @@ function renderSkinShopModal() {
   shopSkinsGridEl.innerHTML = items.map(item => {
     const owned = Boolean(item.unlocked);
     const equipped = isItemEquipped(item);
-    const isPreviewing = item.id === 'conical_hat' && previewConicalHat;
+    const isPreviewing =
+      (item.category === 'skins' && item.id === previewSkin.id) ||
+      (item.id === 'hat_kawaii' && previewHatKawaii);
     const priceLabel = formatItemPrice(item.price);
 
     let actionButtonHtml = '';
-    if (isMineSection) {
+    if (isInventorySection) {
+      // Equipar só aparece no Inventário para itens que a conta possui
       actionButtonHtml = `
         <button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); equipItemFromShop('${item.id}')">
           ${equipped ? 'Equipado' : 'Equipar'}
@@ -819,6 +826,7 @@ function renderSkinShopModal() {
         <span class="shop-skin-badge owned">Possui</span>
       `;
     } else {
+      // Na Loja só aparece Comprar
       actionButtonHtml = `
         <button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); buyItemInShop('${item.id}')">
           Comprar (${priceLabel})
@@ -829,8 +837,8 @@ function renderSkinShopModal() {
     return `
       <div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreviewing ? 'previewing' : ''}" onclick="previewItemInShop('${item.id}')">
         <div class="shop-skin-top">
-          ${!isMineSection && !owned && priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : '<span></span>'}
-          ${isMineSection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
+          ${!isInventorySection && !owned && priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : '<span></span>'}
+          ${isInventorySection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
         </div>
         <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="54" height="54"></canvas>
         <div class="shop-skin-name">${item.name}</div>
@@ -842,12 +850,15 @@ function renderSkinShopModal() {
   animateShopAvatars();
 }
 
+/* =============== 4. AÇÕES DE CLIQUE (PRÉVIA, COMPRA E EQUIPAR) =============== */
 window.previewItemInShop = function(id) {
   const item = getItemById(id);
   if (!item) return;
 
-  if (item.id === 'conical_hat') {
-    previewConicalHat = !previewConicalHat;
+  if (item.category === 'skins') {
+    previewSkin = item;
+  } else if (item.id === 'hat_kawaii') {
+    previewHatKawaii = !previewHatKawaii;
   }
 
   renderSkinShopModal();
@@ -868,10 +879,8 @@ window.buyItemInShop = function(id) {
   playerCoins -= cost;
   item.unlocked = true;
 
-  if (item.id === 'conical_hat') {
-    previewConicalHat = true;
-  }
-
+  // Mostra na prévia ao clicar/comprar, mas só equipa quando o jogador usar "Equipar" no Inventário
+  window.previewItemInShop(item.id);
   renderLobbySkins();
   if (typeof playTone === 'function') playTone(620, 'triangle', 0.09, 0.06, 140);
 };
@@ -883,9 +892,12 @@ window.equipItemFromShop = function(id) {
   const item = getItemById(id);
   if (!item || !item.unlocked) return;
 
-  if (item.id === 'conical_hat') {
-    hasConicalHat = !hasConicalHat;
-    previewConicalHat = hasConicalHat;
+  if (item.category === 'skins') {
+    currentSkin = item;
+    previewSkin = item;
+  } else if (item.id === 'hat_kawaii') {
+    hasHatKawaii = !hasHatKawaii;
+    previewHatKawaii = hasHatKawaii;
   }
 
   renderLobbySkins();
@@ -912,10 +924,12 @@ window.equipSkinFromShop = function(id) {
 };
 
 hideStaticHeadAccessoryPanel();
+renameMySkinsLabelsToInventory();
 
 setInterval(() => {
   if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
     hideStaticHeadAccessoryPanel();
+    renameMySkinsLabelsToInventory();
     drawShopFittingStage();
     animateShopAvatars();
   }
