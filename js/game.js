@@ -151,7 +151,6 @@ const SKINS = [
 let currentSkin = SKINS[0];
 let previewSkin = SKINS[0];
 let hasConicalHat = true;
-// activeShopTab removido daqui para não conflitar com store.js / skin.js
 
 function getSkinById(id) {
   return SKINS.find((s) => s.id === id) || SKINS[0];
@@ -456,15 +455,16 @@ const inviteToastSubEl = document.getElementById("invite-toast-sub");
 const btnAcceptInviteEl = document.getElementById("btn-accept-invite");
 const btnDeclineInviteEl = document.getElementById("btn-decline-invite");
 
-const skinShopModalBackdropEl = document.getElementById("skin-shop-modal-backdrop");
-const btnCloseSkinShopEl = document.getElementById("btn-close-skin-shop");
-const shopPreviewAvatarEl = document.getElementById("shop-preview-avatar");
-const shopActiveSkinTitleEl = document.getElementById("shop-active-skin-title");
-const shopHatStatusCaptionEl = document.getElementById("shop-hat-status-caption");
-const shopHatBadgeEl = document.getElementById("shop-hat-badge");
-const btnToggleConicalHatEl = document.getElementById("btn-toggle-conical-hat");
-const shopSkinsGridEl = document.getElementById("shop-skins-grid");
-const shopMySkinsCountEl = document.getElementById("shop-my-skins-count");
+// Referências da loja de skins (reutilizadas caso já tenham sido declaradas noutro script)
+const skinShopModalBackdropEl = window.skinShopModalBackdropEl || document.getElementById("skin-shop-modal-backdrop");
+const btnCloseSkinShopEl = window.btnCloseSkinShopEl || document.getElementById("btn-close-skin-shop");
+const shopPreviewAvatarEl = window.shopPreviewAvatarEl || document.getElementById("shop-preview-avatar");
+const shopActiveSkinTitleEl = window.shopActiveSkinTitleEl || document.getElementById("shop-active-skin-title");
+const shopHatStatusCaptionEl = window.shopHatStatusCaptionEl || document.getElementById("shop-hat-status-caption");
+const shopHatBadgeEl = window.shopHatBadgeEl || document.getElementById("shop-hat-badge");
+const btnToggleConicalHatEl = window.btnToggleConicalHatEl || document.getElementById("btn-toggle-conical-hat");
+const shopSkinsGridEl = window.shopSkinsGridEl || document.getElementById("shop-skins-grid");
+const shopMySkinsCountEl = window.shopMySkinsCountEl || document.getElementById("shop-my-skins-count");
 
 const playerAvatarEl = document.getElementById("ui-player-avatar");
 const rivalAvatarEl = document.getElementById("ui-rival-avatar");
@@ -1058,6 +1058,7 @@ function updateHudIdentity() {
   drawAvatarPortrait(playerAvatarEl, currentSkin, hasConicalHat);
   drawAvatarPortrait(lobbyTopAvatarEl, currentSkin, hasConicalHat);
 }
+
 // ================= MENU DE SALAS, ESPERA (STAGING) & CONVITES =================
 let selectedMapId = "forest";
 let selectedRounds = 4;
@@ -2402,3 +2403,4 @@ if (authSession && authSession.username) {
 }
 
 requestAnimationFrame(gameLoop);
+```[cite: 9]
