@@ -8,7 +8,7 @@ const SHOP_ACCESSORIES = [
     category: 'accessories',
     subtitle: 'Chapéu Cônico',
     price: 100,
-    unlocked: false,
+    unlocked: true,
     bgTheme: 'solar'
   }
 ];
@@ -59,6 +59,15 @@ const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdro
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
 const shopHatStatusCaptionEl = document.getElementById('shop-hat-status-caption');
 const shopHatBadgeEl = document.getElementById('shop-hat-badge');
+
+function getHeadAccessoryBoxEl() {
+  return (
+    document.getElementById('shop-head-accessory-box') ||
+    document.getElementById('shop-accessory-box') ||
+    document.querySelector('[data-head-accessory-box]') ||
+    (btnToggleConicalHatEl ? btnToggleConicalHatEl.closest('.shop-accessory-card, .head-accessory-panel, .shop-card, div[class*="accessory"]') : null)
+  );
+}
 
 function getAllCatalogItems() {
   return [...SKINS, ...SHOP_ACCESSORIES, ...SHOP_EFFECTS];
@@ -535,7 +544,7 @@ function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previe
   context.restore();
 }
 
-/* Desenha APENAS o item isolado nos cards da loja (sem modelo do personagem) */
+/* Desenha APENAS o ícone/desenho do item (sem modelo do personagem) */
 function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   if (!targetCanvas || !item) return;
   const ctx = targetCanvas.getContext('2d');
@@ -703,6 +712,12 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
 }
 
 function syncConicalHatUI() {
+  const headBoxEl = getHeadAccessoryBoxEl();
+  if (headBoxEl) {
+    // O bloco/botão de equipar acessório de cabeça só aparece em "Minhas Skins", nunca na "Loja de Skins"
+    headBoxEl.style.display = activeShopSection === 'mine' ? '' : 'none';
+  }
+
   if (btnToggleConicalHatEl) {
     btnToggleConicalHatEl.textContent = hasConicalHat ? 'Desequipar' : 'Equipar';
     btnToggleConicalHatEl.classList.toggle('equipped', hasConicalHat);
