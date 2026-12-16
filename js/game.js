@@ -126,7 +126,9 @@ let authMode = "login";
 let isAuthenticated = false;
 let matchWins = 0;
 
-let playerDisplayName = authSession?.username || "Jogador";
+if (typeof playerDisplayName === "undefined") {
+  var playerDisplayName = authSession?.username || "Jogador";
+}
 let myClientId = null;
 let myRoomCode = null;
 let myRoomOwnerId = null;
@@ -138,8 +140,8 @@ let onlinePlayersList = [];
 let pendingInvite = null;
 let inviteToastTimer = null;
 
-// ================= SKINS & CHAPÉU CÔNICO =================
-const SKINS = [
+// ================= SKINS & CHAPÉU CÔNICO (DEFINIDO NO SKIN.JS) =================
+const FALLBACK_SKINS = [
   { id: "cyan_rat", name: "Aether Ciano", body: "#38bdf8", ear: "#bae6fd", hat: "#f59e0b", hatShade: "#d97706" },
   { id: "sakura_rat", name: "Sakura Ronin", body: "#f472b6", ear: "#fbcfe8", hat: "#fbbf24", hatShade: "#d97706" },
   { id: "amber_rat", name: "Ouro Solar", body: "#fbbf24", ear: "#fef08a", hat: "#0284c7", hatShade: "#0369a1" },
@@ -148,12 +150,25 @@ const SKINS = [
   { id: "crimson_rat", name: "Chama Escarlate", body: "#f87171", ear: "#fecaca", hat: "#fbbf24", hatShade: "#d97706" }
 ];
 
-let currentSkin = SKINS[0];
-let previewSkin = SKINS[0];
-let hasConicalHat = true;
+function getActiveSkinsList() {
+  return (typeof SKINS !== "undefined" && Array.isArray(SKINS) && SKINS.length > 0) ? SKINS : FALLBACK_SKINS;
+}
 
-function getSkinById(id) {
-  return SKINS.find((s) => s.id === id) || SKINS[0];
+if (typeof getSkinById !== "function") {
+  window.getSkinById = function(id) {
+    const list = getActiveSkinsList();
+    return list.find((s) => s.id === id) || list[0];
+  };
+}
+
+if (typeof currentSkin === "undefined") {
+  var currentSkin = getActiveSkinsList()[0];
+}
+if (typeof previewSkin === "undefined") {
+  var previewSkin = currentSkin;
+}
+if (typeof hasConicalHat === "undefined") {
+  var hasConicalHat = true;
 }
 
 function getHatLabelText(equipped = hasConicalHat) {
@@ -393,7 +408,9 @@ let roundResetTimer = null;
 
 // ================= ESTADO DE TELA & LOBBY =================
 let gameStarted = false;
-let lobbyReady = false;
+if (typeof lobbyReady === "undefined") {
+  var lobbyReady = false;
+}
 let inMatch = false;
 
 const startScreenEl = document.getElementById("start-screen");
@@ -405,21 +422,13 @@ const startPassInputEl = document.getElementById("start-pass-input");
 const authFeedbackEl = document.getElementById("auth-feedback");
 const btnPlayStartEl = document.getElementById("btn-play-start");
 
-const lobbyShowcaseEl = document.getElementById("lobby-showcase-ui");
 const lobbyTopAvatarEl = document.getElementById("lobby-top-avatar");
-const lobbyNameInputEl = document.getElementById("lobby-name-input");
-const lobbyRoomSummaryEl = document.getElementById("lobby-room-summary");
-const lobbyWinsChipEl = document.getElementById("lobby-wins-chip");
 const lobbyToggleSoundEl = document.getElementById("lobby-toggle-sound");
 const btnLogoutEl = document.getElementById("btn-logout");
 const btnOpenRankingLobbyEl = document.getElementById("btn-open-ranking-lobby");
-const lobbySkinGridEl = document.getElementById("lobby-skin-grid");
-const lobbySkinCountEl = document.getElementById("lobby-skin-count");
 const btnOpenSkinShopEl = document.getElementById("btn-open-skin-shop");
 
-const heroSkinLabelEl = document.getElementById("hero-skin-label");
 const heroPreviewCanvasEl = document.getElementById("hero-preview-canvas");
-const lobbySelectedInfoEl = document.getElementById("lobby-selected-info");
 const btnOpenRoomsModalEl = document.getElementById("btn-open-rooms-modal");
 
 const rankingModalBackdropEl = document.getElementById("ranking-modal-backdrop");
@@ -427,7 +436,6 @@ const rankingListContainerEl = document.getElementById("ranking-list-container")
 const btnRefreshRankingEl = document.getElementById("btn-refresh-ranking");
 const btnCloseRankingEl = document.getElementById("btn-close-ranking");
 
-const roomsModalBackdropEl = document.getElementById("rooms-modal-backdrop");
 const tabCreateRoomEl = document.getElementById("tab-create-room");
 const tabFindRoomEl = document.getElementById("tab-find-room");
 const btnCloseRoomsModalEl = document.getElementById("btn-close-rooms-modal");
@@ -454,9 +462,6 @@ const inviteToastTitleEl = document.getElementById("invite-toast-title");
 const inviteToastSubEl = document.getElementById("invite-toast-sub");
 const btnAcceptInviteEl = document.getElementById("btn-accept-invite");
 const btnDeclineInviteEl = document.getElementById("btn-decline-invite");
-
-// Referências da loja de skins (reutilizadas caso já tenham sido declaradas noutro script)
-
 
 const playerAvatarEl = document.getElementById("ui-player-avatar");
 const rivalAvatarEl = document.getElementById("ui-rival-avatar");
@@ -497,7 +502,7 @@ if (tabAuthRegisterEl) tabAuthRegisterEl.addEventListener("click", () => setAuth
 function syncBodyPhaseClasses() {
   document.body.classList.toggle("in-match", inMatch);
   document.body.classList.toggle("ready-in-lobby", lobbyReady && !inMatch);
-  if (lobbyShowcaseEl) {
+  if (typeof lobbyShowcaseEl !== "undefined" && lobbyShowcaseEl) {
     lobbyShowcaseEl.classList.toggle("active", lobbyReady && !inMatch);
   }
 }
@@ -509,8 +514,8 @@ function showStartScreen() {
   isAuthenticated = false;
   syncBodyPhaseClasses();
   if (startScreenEl) startScreenEl.classList.remove("hidden");
-  if (roomsModalBackdropEl) roomsModalBackdropEl.classList.remove("open");
-  if (skinShopModalBackdropEl) skinShopModalBackdropEl.classList.remove("open");
+  if (typeof roomsModalBackdropEl !== "undefined" && roomsModalBackdropEl) roomsModalBackdropEl.classList.remove("open");
+  if (typeof skinShopModalBackdropEl !== "undefined" && skinShopModalBackdropEl) skinShopModalBackdropEl.classList.remove("open");
   if (rankingModalBackdropEl) rankingModalBackdropEl.classList.remove("open");
 }
 
@@ -542,12 +547,12 @@ function enterAuthenticatedLobby(username, serverStats = null) {
   inMatch = false;
 
   if (startScreenEl) startScreenEl.classList.add("hidden");
-  if (lobbyNameInputEl) lobbyNameInputEl.value = playerDisplayName;
-  if (heroTitleNameEl) heroTitleNameEl.textContent = playerDisplayName;
+  if (typeof lobbyNameInputEl !== "undefined" && lobbyNameInputEl) lobbyNameInputEl.value = playerDisplayName;
+  if (typeof heroTitleNameEl !== "undefined" && heroTitleNameEl) heroTitleNameEl.textContent = playerDisplayName;
 
   syncBodyPhaseClasses();
   syncHatVisuals();
-  renderLobbySkins();
+  if (typeof renderLobbySkins === "function") renderLobbySkins();
   updateLobbyConfigSummary();
   updateHudIdentity();
   resetPositions();
@@ -662,8 +667,8 @@ function enterMatchArena(mapId, roundsCount, roomCode = null) {
   inMatch = true;
   lobbyReady = false;
 
-  if (roomsModalBackdropEl) roomsModalBackdropEl.classList.remove("open");
-  if (skinShopModalBackdropEl) skinShopModalBackdropEl.classList.remove("open");
+  if (typeof roomsModalBackdropEl !== "undefined" && roomsModalBackdropEl) roomsModalBackdropEl.classList.remove("open");
+  if (typeof skinShopModalBackdropEl !== "undefined" && skinShopModalBackdropEl) skinShopModalBackdropEl.classList.remove("open");
   if (rankingModalBackdropEl) rankingModalBackdropEl.classList.remove("open");
 
   syncBodyPhaseClasses();
@@ -676,6 +681,7 @@ function enterMatchArena(mapId, roundsCount, roomCode = null) {
 let globalRankingData = [];
 
 function getDemoRanking() {
+  const skinsList = getActiveSkinsList();
   const base = [
     { name: "KuroDash", wins: 14, skinId: "violet_rat", hasConicalHat: true },
     { name: "AkiraSakura", wins: 11, skinId: "sakura_rat", hasConicalHat: true },
@@ -724,7 +730,9 @@ function renderRankingModal(list = null) {
     photoCanvas.className = "ranking-char-photo";
     photoCanvas.width = 88;
     photoCanvas.height = 88;
-    drawAvatarPortrait(photoCanvas, skin, hatOn);
+    if (typeof drawAvatarPortrait === "function") {
+      drawAvatarPortrait(photoCanvas, skin, hatOn);
+    }
 
     const infoWrap = document.createElement("div");
     infoWrap.style.minWidth = "0";
@@ -798,13 +806,13 @@ if (lobbyToggleSoundEl) {
   });
 }
 
-if (lobbyNameInputEl) {
+if (typeof lobbyNameInputEl !== "undefined" && lobbyNameInputEl) {
   const commitLobbyName = () => {
     if (!isAuthenticated) return;
     const clean = (lobbyNameInputEl.value || "").trim().slice(0, 16);
     playerDisplayName = clean || "Jogador";
     lobbyNameInputEl.value = playerDisplayName;
-    if (heroTitleNameEl) heroTitleNameEl.textContent = playerDisplayName;
+    if (typeof heroTitleNameEl !== "undefined" && heroTitleNameEl) heroTitleNameEl.textContent = playerDisplayName;
     savePlayerProgress(true);
   };
   lobbyNameInputEl.addEventListener("change", commitLobbyName);
@@ -818,237 +826,45 @@ if (lobbyNameInputEl) {
   });
 }
 
-// ================= DESENHO DO PERSONAGEM & CHAPÉU CÔNICO =================
-function drawRoundedRect(c, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  c.beginPath();
-  c.moveTo(x + radius, y);
-  c.arcTo(x + w, y, x + w, y + h, radius);
-  c.arcTo(x + w, y + h, x, y + h, radius);
-  c.arcTo(x, y + h, x, y, radius);
-  c.arcTo(x, y, x + w, y, radius);
-  c.closePath();
-}
-
-function drawCharacterSprite(c, skin, opts = {}) {
-  const {
-    earLift = 0,
-    bambooSway = 0,
-    facing = 1,
-    strokeColor = "#ffffff",
-    lineWidth = 2,
-    showTail = false,
-    tailWave = 0,
-    conicalHat = true
-  } = opts;
-
-  c.save();
-  c.scale(facing, 1);
-
-  if (showTail) {
-    c.strokeStyle = skin.ear;
-    c.lineWidth = 2.4;
-    c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(-10, 5);
-    c.quadraticCurveTo(-20, 2 + tailWave, -24, -5 - tailWave * 0.6);
-    c.stroke();
-  }
-
-  c.fillStyle = skin.body;
-  c.strokeStyle = strokeColor;
-  c.lineWidth = lineWidth;
-  drawRoundedRect(c, -11, -9, 22, 20, 9);
-  c.fill();
-  c.stroke();
-
-  c.fillStyle = skin.ear;
-  c.beginPath();
-  c.ellipse(-7, -11 - earLift * 0.45, 4.5, 6.2, -0.25, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-
-  c.beginPath();
-  c.ellipse(7, -11 - earLift * 0.45, 4.5, 6.2, 0.25, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-
-  c.fillStyle = "#090d16";
-  c.beginPath();
-  c.arc(4.2, -1.5, 2.2, 0, Math.PI * 2);
-  c.arc(-2.5, -1.5, 2.0, 0, Math.PI * 2);
-  c.fill();
-
-  c.fillStyle = "#ffffff";
-  c.beginPath();
-  c.arc(4.9, -2.2, 0.85, 0, Math.PI * 2);
-  c.arc(-1.8, -2.2, 0.75, 0, Math.PI * 2);
-  c.fill();
-
-  c.fillStyle = "#fda4af";
-  c.beginPath();
-  c.arc(1.2, 1.5, 1.5, 0, Math.PI * 2);
-  c.fill();
-
-  if (conicalHat) {
-    c.save();
-    c.translate(0, -10.5);
-    c.rotate(bambooSway * 0.04);
-
-    c.fillStyle = skin.hatShade;
-    c.strokeStyle = "#fef08a";
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(-21, 2);
-    c.quadraticCurveTo(0, -15 + bambooSway * 0.5, 21, 2);
-    c.quadraticCurveTo(0, 6.5, -21, 2);
-    c.closePath();
-    c.fill();
-    c.stroke();
-
-    c.fillStyle = skin.hat;
-    c.beginPath();
-    c.moveTo(-18.5, 1.5);
-    c.quadraticCurveTo(0, -13 + bambooSway * 0.5, 18.5, 1.5);
-    c.quadraticCurveTo(0, 4.5, -18.5, 1.5);
-    c.closePath();
-    c.fill();
-
-    c.strokeStyle = "rgba(255,255,255,0.45)";
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(0, -12 + bambooSway * 0.5);
-    c.lineTo(-10, 1.5);
-    c.moveTo(0, -12 + bambooSway * 0.5);
-    c.lineTo(10, 1.5);
-    c.stroke();
-
-    c.restore();
-  }
-
-  c.restore();
-}
-
-function drawAvatarPortrait(targetCanvas, skin, equippedHat = hasConicalHat) {
-  if (!targetCanvas) return;
-  const ac = targetCanvas.getContext("2d");
-  const w = targetCanvas.width;
-  const h = targetCanvas.height;
-  ac.clearRect(0, 0, w, h);
-
-  const bg = ac.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, "#10203d");
-  bg.addColorStop(1, "#070d1a");
-  ac.fillStyle = bg;
-  ac.fillRect(0, 0, w, h);
-
-  ac.save();
-  ac.translate(w * 0.5, h * 0.58);
-  const scale = Math.min(w, h) / 46;
-  ac.scale(scale, scale);
-  drawCharacterSprite(ac, skin, {
-    earLift: 0.6,
-    bambooSway: 0.4,
-    facing: 1,
-    strokeColor: "#ffffff",
-    lineWidth: 1.8,
-    showTail: false,
-    conicalHat: equippedHat
-  });
-  ac.restore();
-}
-
-function drawHeroShowcaseCanvas(nowSec) {
-  if (!heroPreviewCanvasEl) return;
-  const hc = heroPreviewCanvasEl.getContext("2d");
-  const w = heroPreviewCanvasEl.width;
-  const h = heroPreviewCanvasEl.height;
-  hc.clearRect(0, 0, w, h);
-
-  const floatY = Math.sin(nowSec * 3.1) * 6;
-  const earLift = Math.sin(nowSec * 4.4) * 2.2;
-  const bambooSway = Math.sin(nowSec * 3.6) * 2.4;
-  const tailWave = Math.sin(nowSec * 5.2) * 3.5;
-
-  const glow = hc.createRadialGradient(w * 0.5, h * 0.56 + floatY, 8, w * 0.5, h * 0.56 + floatY, 68);
-  glow.addColorStop(0, `${currentSkin.body}55`);
-  glow.addColorStop(1, "rgba(56,189,248,0)");
-  hc.fillStyle = glow;
-  hc.beginPath();
-  hc.arc(w * 0.5, h * 0.56 + floatY, 68, 0, Math.PI * 2);
-  hc.fill();
-
-  hc.save();
-  hc.translate(w * 0.5, h * 0.56 + floatY);
-  hc.scale(3.15, 3.15);
-  drawCharacterSprite(hc, currentSkin, {
-    earLift,
-    bambooSway,
-    facing: 1,
-    strokeColor: "#ffffff",
-    lineWidth: 1.7,
-    showTail: true,
-    tailWave,
-    conicalHat: hasConicalHat
-  });
-  hc.restore();
-}
-
+// ================= SINCRONIZAÇÃO VISUAL (GERENCIADA PELO SKIN.JS) =================
 function syncHatVisuals() {
-  if (heroSkinLabelEl) {
+  if (typeof heroSkinLabelEl !== "undefined" && heroSkinLabelEl) {
     heroSkinLabelEl.textContent = getHeroCaptionText(currentSkin, hasConicalHat);
   }
-  if (shopHatStatusCaptionEl) {
+  if (typeof shopHatStatusCaptionEl !== "undefined" && shopHatStatusCaptionEl) {
     shopHatStatusCaptionEl.textContent = `Status atual: ${getHatLabelText(hasConicalHat)}`;
   }
-  if (shopHatBadgeEl) {
+  if (typeof shopHatBadgeEl !== "undefined" && shopHatBadgeEl) {
     shopHatBadgeEl.textContent = hasConicalHat ? "Equipado" : "Desequipado";
   }
-  if (btnToggleConicalHatEl) {
+  if (typeof btnToggleConicalHatEl !== "undefined" && btnToggleConicalHatEl) {
     btnToggleConicalHatEl.textContent = hasConicalHat ? "Desequipar Chapéu" : "Equipar Chapéu";
     btnToggleConicalHatEl.classList.toggle("equipped", hasConicalHat);
     btnToggleConicalHatEl.classList.toggle("unequipped", !hasConicalHat);
   }
-  drawAvatarPortrait(lobbyTopAvatarEl, currentSkin, hasConicalHat);
-  drawAvatarPortrait(playerAvatarEl, currentSkin, hasConicalHat);
-  drawAvatarPortrait(shopPreviewAvatarEl, previewSkin, hasConicalHat);
-}
-
-function renderLobbySkins() {
-  if (!lobbySkinGridEl) return;
-  lobbySkinGridEl.innerHTML = "";
-  if (lobbySkinCountEl) lobbySkinCountEl.textContent = String(SKINS.length);
-
-  SKINS.forEach((skin) => {
-    const swatch = document.createElement("div");
-    swatch.className = "lobby-skin-swatch" + (skin.id === currentSkin.id ? " equipped" : "");
-    swatch.title = skin.name;
-
-    const dot = document.createElement("span");
-    dot.className = "color-dot";
-    dot.style.background = skin.body;
-    dot.style.boxShadow = `0 0 8px ${skin.body}`;
-    swatch.appendChild(dot);
-
-    lobbySkinGridEl.appendChild(swatch);
-  });
-
-  syncHatVisuals();
+  if (typeof drawAvatarPortrait === "function") {
+    drawAvatarPortrait(lobbyTopAvatarEl, currentSkin, hasConicalHat);
+    drawAvatarPortrait(playerAvatarEl, currentSkin, hasConicalHat);
+    const previewEl = document.getElementById("shop-preview-avatar");
+    if (previewEl) drawAvatarPortrait(previewEl, previewSkin, hasConicalHat);
+  }
 }
 
 function updateHudIdentity() {
   if (uiPlayerNameEl) uiPlayerNameEl.textContent = playerDisplayName;
-  if (heroTitleNameEl) heroTitleNameEl.textContent = playerDisplayName;
-  if (lobbyNameInputEl && document.activeElement !== lobbyNameInputEl) {
+  if (typeof heroTitleNameEl !== "undefined" && heroTitleNameEl) heroTitleNameEl.textContent = playerDisplayName;
+  if (typeof lobbyNameInputEl !== "undefined" && lobbyNameInputEl && document.activeElement !== lobbyNameInputEl) {
     lobbyNameInputEl.value = playerDisplayName;
   }
-  if (lobbyWinsChipEl) lobbyWinsChipEl.textContent = `Vitórias: ${matchWins}`;
+  if (typeof lobbyWinsChipEl !== "undefined" && lobbyWinsChipEl) lobbyWinsChipEl.textContent = `Vitórias: ${matchWins}`;
   if (uiMatchWinsEl) uiMatchWinsEl.textContent = String(matchWins);
   if (uiModeBadgeEl) uiModeBadgeEl.textContent = `Round ${currentRound} / ${totalRounds}`;
   if (uiRoomCfgEl) uiRoomCfgEl.textContent = `${currentMap.shortName} • ${totalRounds}R`;
   if (uiScoreEl) uiScoreEl.textContent = `${myScore} - ${rivalScore}`;
-  drawAvatarPortrait(playerAvatarEl, currentSkin, hasConicalHat);
-  drawAvatarPortrait(lobbyTopAvatarEl, currentSkin, hasConicalHat);
+  if (typeof drawAvatarPortrait === "function") {
+    drawAvatarPortrait(playerAvatarEl, currentSkin, hasConicalHat);
+    drawAvatarPortrait(lobbyTopAvatarEl, currentSkin, hasConicalHat);
+  }
 }
 
 // ================= MENU DE SALAS, ESPERA (STAGING) & CONVITES =================
@@ -1058,15 +874,15 @@ let roomHubTab = "create";
 
 function updateLobbyConfigSummary() {
   const mapObj = getMapById(selectedMapId);
-  if (lobbySelectedInfoEl) {
+  if (typeof lobbySelectedInfoEl !== "undefined" && lobbySelectedInfoEl) {
     lobbySelectedInfoEl.textContent = `${mapObj.name} • ${selectedRounds}R`;
   }
-  if (lobbyRoomSummaryEl) {
+  if (typeof lobbyRoomSummaryEl !== "undefined" && lobbyRoomSummaryEl) {
     lobbyRoomSummaryEl.textContent = myRoomCode
       ? `Sala ${myRoomCode} • ${mapObj.shortName} (${selectedRounds}R)`
       : `Quarto • ${mapObj.name} (${selectedRounds}R)`;
   }
-  if (heroSkinLabelEl) {
+  if (typeof heroSkinLabelEl !== "undefined" && heroSkinLabelEl) {
     heroSkinLabelEl.textContent = getHeroCaptionText(currentSkin, hasConicalHat);
   }
 }
@@ -1310,7 +1126,7 @@ function setRoomHubTab(tab) {
 }
 
 function openRoomsModal(defaultTab = "create") {
-  if (!isAuthenticated || !roomsModalBackdropEl) return;
+  if (!isAuthenticated || typeof roomsModalBackdropEl === "undefined" || !roomsModalBackdropEl) return;
   renderRoomMapSelector();
   renderRoomRoundsSelector();
   setRoomHubTab(defaultTab);
@@ -1318,7 +1134,7 @@ function openRoomsModal(defaultTab = "create") {
 }
 
 function closeRoomsModal() {
-  if (roomsModalBackdropEl) roomsModalBackdropEl.classList.remove("open");
+  if (typeof roomsModalBackdropEl !== "undefined" && roomsModalBackdropEl) roomsModalBackdropEl.classList.remove("open");
 }
 
 function renderPublicRoomsList() {
@@ -1400,7 +1216,7 @@ if (btnRefreshRoomsEl) {
     renderInvitePlayersList(findOnlinePlayersListEl);
   });
 }
-if (roomsModalBackdropEl) {
+if (typeof roomsModalBackdropEl !== "undefined" && roomsModalBackdropEl) {
   roomsModalBackdropEl.addEventListener("click", (e) => {
     if (e.target === roomsModalBackdropEl) closeRoomsModal();
   });
@@ -1555,10 +1371,14 @@ function syncRivalHudFromRemote() {
   if (entries.length > 0) {
     const r = entries[0];
     if (uiRivalNameEl) uiRivalNameEl.textContent = r.name || "Rival";
-    drawAvatarPortrait(rivalAvatarEl, getSkinById(r.skinId), r.hasConicalHat !== undefined ? r.hasConicalHat : true);
+    if (typeof drawAvatarPortrait === "function") {
+      drawAvatarPortrait(rivalAvatarEl, getSkinById(r.skinId), r.hasConicalHat !== undefined ? r.hasConicalHat : true);
+    }
   } else {
     if (uiRivalNameEl) uiRivalNameEl.textContent = "Aguardando";
-    drawAvatarPortrait(rivalAvatarEl, SKINS[1], true);
+    if (typeof drawAvatarPortrait === "function") {
+      drawAvatarPortrait(rivalAvatarEl, getActiveSkinsList()[1] || getActiveSkinsList()[0], true);
+    }
   }
 }
 
@@ -2259,6 +2079,17 @@ function updatePhysics(dt, nowMs) {
   }
 }
 
+function fallbackDrawRoundedRect(c, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + radius, y);
+  c.arcTo(x + w, y, x + w, y + h, radius);
+  c.arcTo(x + w, y + h, x, y + h, radius);
+  c.arcTo(x, y + h, x, y, radius);
+  c.arcTo(x, y, x + w, y, radius);
+  c.closePath();
+}
+
 // ================= RENDERIZAÇÃO DO CANVAS =================
 function renderScene(nowSec) {
   const w = window.innerWidth;
@@ -2290,17 +2121,19 @@ function renderScene(nowSec) {
     ctx.stroke();
   }
 
+  const rectFn = typeof drawRoundedRect === "function" ? drawRoundedRect : fallbackDrawRoundedRect;
+
   for (const plat of currentMap.platforms) {
     ctx.save();
     ctx.fillStyle = currentMap.platformFill;
     ctx.strokeStyle = plat.oneWay ? currentMap.accent : currentMap.platformStroke;
     ctx.lineWidth = plat.oneWay ? 2 : 2.5;
-    drawRoundedRect(ctx, plat.x, plat.y, plat.w, plat.h, 6);
+    rectFn(ctx, plat.x, plat.y, plat.w, plat.h, 6);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = `${currentMap.accent}55`;
-    drawRoundedRect(ctx, plat.x + 3, plat.y + 1, plat.w - 6, 3, 2);
+    rectFn(ctx, plat.x + 3, plat.y + 1, plat.w - 6, 3, 2);
     ctx.fill();
     ctx.restore();
   }
@@ -2310,16 +2143,18 @@ function renderScene(nowSec) {
     const rHat = rp.hasConicalHat !== undefined ? rp.hasConicalHat : true;
     ctx.save();
     ctx.translate(rp.x, rp.y);
-    drawCharacterSprite(ctx, rSkin, {
-      earLift: Math.sin(nowSec * 6 + rp.x * 0.02) * 1.4,
-      bambooSway: Math.sin(nowSec * 4.5 + rp.y * 0.02) * 1.5,
-      facing: rp.facing,
-      strokeColor: "#f472b6",
-      lineWidth: 2,
-      showTail: true,
-      tailWave: Math.sin(nowSec * 7) * 3,
-      conicalHat: rHat
-    });
+    if (typeof drawCharacterSprite === "function") {
+      drawCharacterSprite(ctx, rSkin, {
+        earLift: Math.sin(nowSec * 6 + rp.x * 0.02) * 1.4,
+        bambooSway: Math.sin(nowSec * 4.5 + rp.y * 0.02) * 1.5,
+        facing: rp.facing,
+        strokeColor: "#f472b6",
+        lineWidth: 2,
+        showTail: true,
+        tailWave: Math.sin(nowSec * 7) * 3,
+        conicalHat: rHat
+      });
+    }
     ctx.font = "700 11px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
     ctx.fillStyle = "#f9a8d4";
@@ -2333,16 +2168,18 @@ function renderScene(nowSec) {
     if (player.invulnTimer > 0 && Math.floor(nowSec * 16) % 2 === 0) {
       ctx.globalAlpha = 0.55;
     }
-    drawCharacterSprite(ctx, currentSkin, {
-      earLift: Math.sin(nowSec * 7) * 1.6,
-      bambooSway: Math.sin(nowSec * 5) * 1.8,
-      facing: player.facing,
-      strokeColor: "#ffffff",
-      lineWidth: 2,
-      showTail: true,
-      tailWave: Math.sin(nowSec * 8) * 3.2,
-      conicalHat: hasConicalHat
-    });
+    if (typeof drawCharacterSprite === "function") {
+      drawCharacterSprite(ctx, currentSkin, {
+        earLift: Math.sin(nowSec * 7) * 1.6,
+        bambooSway: Math.sin(nowSec * 5) * 1.8,
+        facing: player.facing,
+        strokeColor: "#ffffff",
+        lineWidth: 2,
+        showTail: true,
+        tailWave: Math.sin(nowSec * 8) * 3.2,
+        conicalHat: hasConicalHat
+      });
+    }
     ctx.restore();
   }
 
@@ -2359,7 +2196,7 @@ function renderScene(nowSec) {
 
   ctx.restore();
 
-  if (lobbyReady && !inMatch) {
+  if (lobbyReady && !inMatch && typeof drawHeroShowcaseCanvas === "function") {
     drawHeroShowcaseCanvas(nowSec);
   }
 }
@@ -2383,7 +2220,7 @@ setAuthMode("login");
 updateSoundButtonLabel();
 renderRoomMapSelector();
 renderRoomRoundsSelector();
-renderLobbySkins();
+if (typeof renderLobbySkins === "function") renderLobbySkins();
 updateLobbyConfigSummary();
 updateHudIdentity();
 resetPositions();
