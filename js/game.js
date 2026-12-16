@@ -2403,4 +2403,3 @@ if (authSession && authSession.username) {
 }
 
 requestAnimationFrame(gameLoop);
-```[cite: 9]
