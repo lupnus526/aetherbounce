@@ -101,6 +101,7 @@ let activeShopSection = 'shop';
 let playerDisplayName = 'Jogador';
 let isSyncingShopUI = false;
 
+const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
 const lobbySkinCountEl = document.getElementById('lobby-skin-count');
 const shopSkinsGridEl = document.getElementById('shop-skins-grid');
@@ -111,7 +112,7 @@ const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
 
 /* =============== 2. REGRAS DE CONTA (SHURI) E RÓTULOS DO MENU =============== */
 function applyAccountOwnershipRules() {
-  const nameInputEl = document.getElementById('lobby-name-input');
+  const nameInputEl = lobbyNameInputEl || document.getElementById('lobby-name-input');
   const rawName = (nameInputEl && nameInputEl.value ? nameInputEl.value : playerDisplayName || '').trim().toLowerCase();
   const kawaiiItem = SHOP_ACCESSORIES.find(item => item.id === 'kawaii_hat');
 
