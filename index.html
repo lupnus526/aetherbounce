@@ -8,7 +8,1729 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>ELDASH - Início, Lobby & Batalha</title>
-<link rel="stylesheet" href="style.css" />
+<style>
+  :root {
+    --start-bg-image: url("./eldash-bg.jpg");
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060a14;
+    color: #f1f5f9;
+    touch-action: none;
+  }
+  canvas#gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    transform: translateZ(0);
+    touch-action: none;
+  }
+
+  /* Aviso apenas quando realmente está em retrato e tela estreita */
+  #rotate-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 10, 20, 0.96);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    z-index: 200;
+    gap: 12px;
+  }
+  .rotate-icon {
+    font-size: 42px;
+    animation: tiltPhone 1.6s ease-in-out infinite;
+  }
+  @keyframes tiltPhone {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+  }
+  #rotate-overlay h3 { font-size: 18px; color: #38bdf8; font-weight: 800; }
+  #rotate-overlay p { font-size: 13px; color: #cbd5e1; max-width: 300px; }
+
+  @media screen and (orientation: portrait) and (max-width: 640px) and (max-height: 920px) {
+    body:not(.ignore-rotate) #rotate-overlay { display: flex; }
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.38); border-radius: 999px; }
+
+  /* ================= 1. TELA DE INÍCIO & AUTENTICAÇÃO ================= */
+  #start-screen {
+    position: fixed;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(5, 11, 24, 0.22) 0%, rgba(5, 11, 24, 0.56) 100%),
+      var(--start-bg-image),
+      radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.22), transparent 55%),
+      linear-gradient(155deg, #050c1a 0%, #0b1e3e 52%, #061024 100%);
+    background-size: cover, cover, auto, auto;
+    background-position: center, center, center, center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 24px 20px max(28px, env(safe-area-inset-bottom));
+    z-index: 130;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+  }
+  #start-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .start-minimal-box {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 340px;
+    background: rgba(8, 17, 36, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(125, 211, 252, 0.38);
+    border-radius: 18px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+  }
+  .auth-mode-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    background: rgba(6, 12, 26, 0.85);
+    padding: 3px;
+    border-radius: 11px;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+  .auth-mode-tab {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .auth-mode-tab.active {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #061021;
+  }
+  .auth-input {
+    width: 100%;
+    background: rgba(10, 22, 46, 0.65);
+    border: 1.5px solid rgba(125, 211, 252, 0.42);
+    border-radius: 12px;
+    padding: 9px 14px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  .auth-input::placeholder {
+    color: rgba(226, 232, 240, 0.68);
+    font-weight: 600;
+  }
+  .auth-input:focus {
+    background: rgba(12, 26, 54, 0.85);
+    border-color: #fde047;
+  }
+  .auth-feedback {
+    width: 100%;
+    min-height: 15px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    color: #fca5a5;
+  }
+  .auth-feedback.ok {
+    color: #6ee7b7;
+  }
+  #btn-play-start {
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.94), rgba(253, 224, 71, 0.96));
+    border: 1.5px solid rgba(254, 240, 138, 0.85);
+    color: #090d16;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+  }
+  #btn-play-start:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  /* ================= 2. LOBBY MOBILE FULL-STAGE ================= */
+  #lobby-showcase-ui {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    z-index: 22;
+    pointer-events: none;
+  }
+  #lobby-showcase-ui.active {
+    display: flex;
+  }
+  #lobby-showcase-ui * {
+    pointer-events: auto;
+  }
+
+  .lobby-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 3;
+  }
+  .lobby-player-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(8, 16, 34, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(125, 211, 252, 0.34);
+    border-radius: 14px;
+    padding: 4px 10px 4px 5px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .lobby-top-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(255, 255, 255, 0.32);
+    background: #0a1426;
+    flex-shrink: 0;
+  }
+  .lobby-name-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #lobby-name-input {
+    width: 112px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.32);
+    border-radius: 7px;
+    padding: 2px 7px;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+  }
+  #lobby-name-input:focus {
+    border-color: #fde047;
+  }
+  .lobby-sub-tag {
+    font-size: 9.5px;
+    color: #93c5fd;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+
+  .lobby-top-stats {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-chip {
+    background: rgba(8, 16, 34, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(250, 204, 21, 0.42);
+    border-radius: 11px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 900;
+    color: #fef08a;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+  }
+
+  .lobby-stage-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(150px, 195px) 1fr minmax(155px, 205px);
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .lobby-left-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: rgba(8, 17, 36, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    border-radius: 16px;
+    padding: 9px 10px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+  }
+
+  .btn-open-ranking-lobby {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(217, 130, 24, 0.22));
+    color: #fef08a;
+    border: 1.5px solid rgba(253, 224, 71, 0.72);
+    border-radius: 11px;
+    padding: 6px 8px;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34), 0 0 12px rgba(250, 204, 21, 0.18);
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .btn-open-ranking-lobby:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), 0 0 16px rgba(250, 204, 21, 0.34);
+  }
+  .btn-open-ranking-lobby:active {
+    transform: scale(0.96);
+  }
+  .lobby-trophy-svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .dock-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .dock-label {
+    font-size: 9.5px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: #93c5fd;
+  }
+  .lobby-skin-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .lobby-skin-swatch {
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1.5px solid rgba(148, 163, 184, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.65;
+  }
+  .lobby-skin-swatch.equipped {
+    border-color: #fde047;
+    background: rgba(2, 132, 199, 0.36);
+    opacity: 1;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.3);
+  }
+  .color-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .btn-open-skin-shop {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.42), rgba(56, 189, 248, 0.24));
+    color: #fef08a;
+    border: 1px solid rgba(253, 224, 71, 0.6);
+    border-radius: 10px;
+    padding: 6px 8px;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  }
+  .btn-open-skin-shop:active {
+    transform: scale(0.96);
+  }
+
+  .hero-open-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+  }
+  .hero-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #fde047;
+    background: rgba(9, 18, 36, 0.72);
+    border: 1px solid rgba(253, 224, 71, 0.36);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 2px;
+  }
+  .hero-title-display {
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+    letter-spacing: 0.4px;
+  }
+  .hero-skin-caption {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #7dd3fc;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  }
+  #hero-preview-canvas {
+    width: 168px;
+    height: 168px;
+    margin: -4px 0 -14px;
+  }
+  .hero-pedestal {
+    width: 175px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.6) 0%, rgba(14, 116, 144, 0.2) 65%, transparent 100%);
+    border: 1px solid rgba(186, 230, 253, 0.42);
+    box-shadow: 0 8px 22px rgba(2, 132, 199, 0.35);
+  }
+
+  .lobby-right-dock {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .map-pill-card {
+    background: rgba(8, 17, 36, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    border-radius: 14px;
+    padding: 8px 10px;
+    text-align: right;
+  }
+  .map-pill-kicker {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #93c5fd;
+  }
+  .map-pill-name {
+    font-size: 11px;
+    font-weight: 800;
+    color: #f8fafc;
+    margin-top: 2px;
+    line-height: 1.25;
+  }
+  .btn-play-lobby {
+    background: linear-gradient(135deg, #facc15, #fde047);
+    border: 2px solid #fef9c3;
+    border-radius: 16px;
+    padding: 13px 14px;
+    color: #090d16;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(250, 204, 21, 0.32), 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  .btn-play-lobby:active {
+    transform: scale(0.96);
+  }
+
+  /* ================= MODAIS (RANKING, SALAS & LOJA DE SKINS) ================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 8, 18, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 55;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 530px;
+    max-height: calc(100vh - 28px);
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(160deg, rgba(12, 24, 48, 0.98), rgba(7, 14, 29, 0.99));
+    border: 1.5px solid rgba(56, 189, 248, 0.52);
+    border-radius: 20px;
+    padding: 14px 16px;
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.82);
+    overflow: hidden;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .modal-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: #fde047;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  /* Estilo moderno exclusivo do Menu de Salas */
+  #rooms-modal-backdrop {
+    background: rgba(3, 8, 19, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  #rooms-modal-backdrop .modal-card {
+    max-width: 560px;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 58%),
+      linear-gradient(165deg, rgba(11, 23, 46, 0.96), rgba(6, 12, 26, 0.98));
+    border: 1.5px solid rgba(125, 211, 252, 0.48);
+    border-radius: 22px;
+    padding: 16px 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 28px rgba(56, 189, 248, 0.14);
+  }
+  #rooms-modal-backdrop .lobby-tabs {
+    background: rgba(6, 12, 26, 0.9);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid rgba(125, 211, 252, 0.3);
+  }
+  #rooms-modal-backdrop .lobby-tab {
+    border-radius: 9px;
+    padding: 6px 14px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  #rooms-modal-backdrop .lobby-tab.active {
+    background: linear-gradient(135deg, #facc15, #fde047);
+    color: #090d16;
+    box-shadow: 0 3px 12px rgba(250, 204, 21, 0.28);
+  }
+  #rooms-modal-backdrop .field-label {
+    color: #7dd3fc;
+    font-size: 10.5px;
+    letter-spacing: 0.65px;
+    margin-bottom: 7px;
+  }
+  #rooms-modal-backdrop .map-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+  #rooms-modal-backdrop .map-option {
+    background: linear-gradient(145deg, rgba(15, 29, 56, 0.88), rgba(10, 20, 40, 0.94));
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    border-radius: 11px;
+    padding: 9px 12px;
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+  #rooms-modal-backdrop .map-option:hover {
+    transform: translateY(-1px);
+    border-color: rgba(125, 211, 252, 0.55);
+    background: linear-gradient(145deg, rgba(20, 38, 72, 0.95), rgba(12, 24, 48, 0.96));
+  }
+  #rooms-modal-backdrop .map-option.selected {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.36), rgba(56, 189, 248, 0.18));
+    border-color: #38bdf8;
+    color: #e0f2fe;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.24);
+  }
+  #rooms-modal-backdrop .map-option.hardcore {
+    border-color: rgba(251, 191, 36, 0.42);
+  }
+  #rooms-modal-backdrop .map-option.hardcore.selected {
+    background: linear-gradient(135deg, rgba(180, 83, 9, 0.42), rgba(250, 204, 21, 0.2));
+    border-color: #fde047;
+    color: #fef08a;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+  }
+  #rooms-modal-backdrop .rounds-row {
+    gap: 6px;
+  }
+  #rooms-modal-backdrop .round-chip {
+    min-width: 36px;
+    height: 32px;
+    border-radius: 9px;
+    background: rgba(15, 29, 56, 0.88);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  #rooms-modal-backdrop .round-chip:hover {
+    border-color: rgba(125, 211, 252, 0.52);
+  }
+  #rooms-modal-backdrop .round-chip.selected {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    border-color: #bae6fd;
+    color: #051122;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.32);
+  }
+  #rooms-modal-backdrop #btn-start-room-fight {
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    letter-spacing: 0.4px;
+    box-shadow: 0 8px 22px rgba(250, 204, 21, 0.24);
+  }
+  #rooms-modal-backdrop .room-item {
+    background: linear-gradient(145deg, rgba(15, 29, 56, 0.88), rgba(10, 20, 40, 0.94));
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    border-radius: 11px;
+    padding: 8px 11px;
+  }
+  #rooms-modal-backdrop .staging-box {
+    background: linear-gradient(145deg, rgba(14, 28, 54, 0.92), rgba(9, 18, 36, 0.96));
+    border: 1.5px solid rgba(250, 204, 21, 0.48);
+    border-radius: 15px;
+  }
+  #rooms-modal-backdrop .online-players-box {
+    background: rgba(8, 16, 33, 0.86);
+    border: 1px solid rgba(125, 211, 252, 0.24);
+    border-radius: 13px;
+  }
+
+  .ranking-list-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ranking-row-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(15, 25, 48, 0.9);
+    border: 1px solid rgba(125, 211, 252, 0.26);
+    border-radius: 13px;
+    padding: 8px 10px;
+  }
+  .ranking-row-card.rank-1 {
+    border-color: rgba(253, 224, 71, 0.85);
+    background: linear-gradient(135deg, rgba(66, 48, 12, 0.75), rgba(18, 28, 52, 0.92));
+  }
+  .ranking-row-card.rank-2 {
+    border-color: rgba(203, 213, 225, 0.65);
+  }
+  .ranking-row-card.rank-3 {
+    border-color: rgba(217, 130, 24, 0.65);
+  }
+  .ranking-left-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .ranking-pos-badge {
+    width: 28px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: #fde047;
+    flex-shrink: 0;
+  }
+  .ranking-char-photo {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(125, 211, 252, 0.45);
+    background: #081224;
+    flex-shrink: 0;
+  }
+  .ranking-player-name {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ranking-player-sub {
+    font-size: 10px;
+    color: #93c5fd;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+  .ranking-wins-badge {
+    background: rgba(250, 204, 21, 0.16);
+    border: 1px solid rgba(253, 224, 71, 0.5);
+    color: #fde047;
+    border-radius: 10px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  .lobby-tabs {
+    display: flex;
+    gap: 4px;
+    background: #0a1222;
+    padding: 3px;
+    border-radius: 11px;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+  .lobby-tab {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 6px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .lobby-tab.active {
+    background: linear-gradient(135deg, #facc15, #fde047);
+    color: #111827;
+  }
+  .hub-scroll-body {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 3px;
+  }
+  .field-group { margin-bottom: 10px; }
+  .field-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    color: #cbd5e1;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+  }
+  .map-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    max-height: 150px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .map-option {
+    background: #101b33;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 9px;
+    padding: 7px 9px;
+    text-align: left;
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .map-option.selected {
+    background: rgba(2, 132, 199, 0.3);
+    border-color: #38bdf8;
+    color: #7dd3fc;
+  }
+  .map-option.hardcore {
+    border-color: rgba(251, 191, 36, 0.45);
+  }
+  .map-option.hardcore.selected {
+    background: rgba(180, 83, 9, 0.36);
+    border-color: #fde047;
+    color: #fef08a;
+  }
+  .rounds-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .round-chip {
+    min-width: 34px;
+    height: 30px;
+    border-radius: 8px;
+    background: #101b33;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .round-chip.selected {
+    background: #38bdf8;
+    border-color: #bae6fd;
+    color: #061021;
+  }
+  .search-bar-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  #room-search-input {
+    flex: 1;
+    background: #0c1528;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 9px;
+    padding: 6px 10px;
+    color: #f8fafc;
+    font-size: 11.5px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+  }
+  .rooms-list {
+    max-height: 155px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .room-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #101c34;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 10px;
+    padding: 7px 10px;
+  }
+  .room-item-title { font-size: 11.5px; font-weight: 800; color: #f8fafc; }
+  .room-item-meta { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+  .join-room-btn {
+    background: linear-gradient(135deg, #10b981, #34d399);
+    color: #052e16;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Sala de espera (Staging) & Convites de jogadores online */
+  .staging-box {
+    background: rgba(10, 20, 40, 0.88);
+    border: 1.5px solid rgba(250, 204, 21, 0.45);
+    border-radius: 14px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+  .staging-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .staging-room-title {
+    font-size: 13px;
+    font-weight: 900;
+    color: #fde047;
+  }
+  .staging-room-meta {
+    font-size: 10.5px;
+    color: #93c5fd;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .staging-members-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .staging-slot {
+    background: #0f1b33;
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    border-radius: 11px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 52px;
+  }
+  .staging-slot.empty {
+    border-style: dashed;
+    border-color: rgba(148, 163, 184, 0.35);
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+    justify-content: center;
+  }
+  .staging-member-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .staging-member-role {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #7dd3fc;
+    text-transform: uppercase;
+  }
+  .online-players-box {
+    background: rgba(9, 17, 34, 0.8);
+    border: 1px solid rgba(56, 189, 248, 0.26);
+    border-radius: 13px;
+    padding: 9px 10px;
+    margin-top: 8px;
+  }
+  .online-player-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #101d36;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 9px;
+    padding: 6px 9px;
+    margin-top: 5px;
+  }
+  .invite-btn {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #061021;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .invite-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Toast / Banner de Convite Recebido */
+  #invite-toast {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 24px));
+    background: linear-gradient(135deg, rgba(13, 27, 54, 0.98), rgba(7, 15, 32, 0.99));
+    border: 2px solid #fde047;
+    border-radius: 16px;
+    padding: 11px 14px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78);
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #invite-toast.show {
+    display: flex;
+  }
+  .invite-toast-title {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #fde047;
+  }
+  .invite-toast-sub {
+    font-size: 11px;
+    color: #e2e8f0;
+    font-weight: 600;
+  }
+  .invite-toast-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* Loja de Skins + Minhas Skins + Conical Hat */
+  .shop-top-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .shop-preview-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  #shop-preview-avatar {
+    width: 68px;
+    height: 68px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(253, 224, 71, 0.55);
+    background: #081224;
+    flex-shrink: 0;
+  }
+  .shop-section-box {
+    background: rgba(10, 19, 38, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .shop-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: #93c5fd;
+    margin-bottom: 8px;
+  }
+  .conical-hat-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(135deg, rgba(24, 38, 68, 0.92), rgba(14, 24, 46, 0.95));
+    border: 1.5px solid rgba(250, 204, 21, 0.45);
+    border-radius: 12px;
+    padding: 9px 11px;
+  }
+  .conical-hat-info-title {
+    font-size: 12px;
+    font-weight: 900;
+    color: #fef08a;
+  }
+  .conical-hat-info-sub {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+  .btn-toggle-hat {
+    border: none;
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 10.5px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease;
+  }
+  .btn-toggle-hat:active {
+    transform: scale(0.95);
+  }
+  .btn-toggle-hat.equipped {
+    background: linear-gradient(135deg, #fde047, #facc15);
+    color: #090d16;
+    box-shadow: 0 4px 12px rgba(250, 204, 21, 0.28);
+  }
+  .btn-toggle-hat.unequipped {
+    background: rgba(30, 41, 59, 0.95);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+  }
+
+  /* ================= HUD DURANTE A BATALHA ================= */
+  #hud-top-left {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 15;
+    contain: layout style;
+  }
+  body.in-match #hud-top-left {
+    display: flex;
+  }
+  .duel-card {
+    background: rgba(9, 16, 32, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 14px;
+    padding: 8px 11px;
+    min-width: 224px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .duel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+  .identity-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .avatar-canvas {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: #0f172a;
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    flex-shrink: 0;
+  }
+  .rival-box .avatar-canvas {
+    border-color: rgba(244, 114, 182, 0.42);
+  }
+  .player-name {
+    font-weight: 800;
+    font-size: 12.5px;
+    color: #38bdf8;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rival-name {
+    font-weight: 800;
+    font-size: 12.5px;
+    color: #f472b6;
+    max-width: 105px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mode-badge {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+    font-weight: 800;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #cbd5e1;
+    margin-bottom: 3px;
+  }
+  .bar-bg {
+    width: 100%;
+    height: 6px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 5px;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    will-change: width;
+  }
+  #dash-fill { background: linear-gradient(90deg, #0284c7, #38bdf8); width: 100%; }
+  #jump-special-fill { background: linear-gradient(90deg, #eab308, #fde047); width: 100%; }
+  .sub-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 600;
+    gap: 6px;
+  }
+  .sub-meta b { color: #f8fafc; }
+
+  #hud-top-right {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    z-index: 15;
+    contain: layout style;
+  }
+  body.in-match #hud-top-right {
+    display: flex;
+  }
+  .rival-box {
+    background: rgba(9, 16, 32, 0.92);
+    border: 1px solid rgba(244, 114, 182, 0.34);
+    border-radius: 14px;
+    padding: 7px 11px;
+    min-width: 192px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .hud-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .ui-btn {
+    background: rgba(13, 23, 45, 0.92);
+    color: #f1f5f9;
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  }
+  .ui-btn:active { transform: scale(0.95); }
+  .ui-btn.primary {
+    background: linear-gradient(135deg, #facc15, #fde047);
+    border-color: #fef08a;
+    color: #090d16;
+    font-weight: 900;
+  }
+  .ui-btn.danger {
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fecaca;
+  }
+
+  #duel-banner {
+    position: fixed;
+    top: 18%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.95);
+    background: rgba(9, 14, 28, 0.95);
+    border: 2px solid #fde047;
+    border-radius: 14px;
+    padding: 9px 18px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 65;
+  }
+  #duel-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #duel-banner h2 { font-size: 15px; color: #fde047; margin-bottom: 2px; }
+  #duel-banner p { font-size: 11px; color: #cbd5e1; }
+
+  #chat-dock {
+    position: fixed;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(14px, env(safe-area-inset-left));
+    width: min(260px, 42vw);
+    background: rgba(8, 15, 30, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    border-radius: 13px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+    z-index: 25;
+    overflow: hidden;
+    display: none;
+  }
+  body.ready-in-lobby #chat-dock {
+    display: block;
+  }
+  body.in-match #chat-dock {
+    left: auto;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: 86px;
+  }
+  #chat-dock.minimized {
+    width: auto;
+    min-width: 132px;
+    border-radius: 10px;
+  }
+  #chat-dock.minimized #chat-messages,
+  #chat-dock.minimized #chat-form {
+    display: none;
+  }
+  .chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 9px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    background: #0d182e;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  }
+  #chat-dock.minimized .chat-header {
+    border-bottom: none;
+  }
+  .chat-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #btn-toggle-chat {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-size: 9.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  #chat-messages {
+    max-height: 56px;
+    overflow-y: auto;
+    padding: 5px 8px;
+    font-size: 10px;
+    line-height: 1.32;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .chat-line {
+    color: #e2e8f0;
+    word-break: break-word;
+    background: rgba(15, 23, 42, 0.72);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .chat-line .tag-sys { color: #38bdf8; font-weight: 800; }
+  .chat-line .tag-you { color: #6ee7b7; font-weight: 800; }
+  .chat-line .tag-rival { color: #f472b6; font-weight: 800; }
+  #chat-form {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px 4px 8px;
+    border-top: 1px solid rgba(56, 189, 248, 0.18);
+    background: #0c1426;
+  }
+  #chat-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    padding: 3px;
+    font-size: 10.5px;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+  }
+  #chat-input::placeholder { color: #64748b; }
+  #chat-send {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #061021;
+    border: none;
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  #touch-left {
+    position: fixed;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: max(16px, env(safe-area-inset-left));
+    display: none;
+    gap: 10px;
+    z-index: 30;
+    touch-action: none;
+  }
+  #touch-right {
+    position: fixed;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: max(16px, env(safe-area-inset-right));
+    display: none;
+    gap: 12px;
+    z-index: 30;
+    touch-action: none;
+  }
+  body.in-match #touch-left,
+  body.in-match #touch-right {
+    display: flex;
+  }
+  .touch-btn {
+    position: relative;
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+    border: 1.5px solid rgba(56, 189, 248, 0.58);
+    background: linear-gradient(160deg, rgba(16, 29, 56, 0.94), rgba(8, 15, 30, 0.96));
+    color: #f8fafc;
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    touch-action: none;
+  }
+  .touch-btn span {
+    position: relative;
+    z-index: 2;
+    font-size: 8px;
+    color: #93c5fd;
+    font-weight: 800;
+  }
+  .touch-btn:active, .touch-btn.pressed {
+    transform: scale(0.92);
+    border-color: #bae6fd;
+  }
+  #btn-jump {
+    background: linear-gradient(155deg, rgba(56, 189, 248, 0.44), rgba(3, 105, 161, 0.92));
+    border-color: rgba(186, 230, 253, 0.82);
+    font-size: 13px;
+  }
+  #btn-dash {
+    background: linear-gradient(155deg, rgba(168, 85, 247, 0.48), rgba(88, 28, 135, 0.92));
+    border-color: rgba(233, 213, 255, 0.8);
+    font-size: 13px;
+  }
+  .touch-btn.special-ready {
+    background: linear-gradient(155deg, rgba(250, 204, 21, 0.54), rgba(180, 83, 9, 0.96)) !important;
+    border: 2px solid #fde047 !important;
+    color: #fffbeb !important;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), 0 6px 16px rgba(0, 0, 0, 0.55);
+  }
+  .spinner-ring {
+    position: absolute;
+    inset: 4px;
+    border-radius: 14px;
+    border: 3px solid transparent;
+    border-top-color: #facc15;
+    border-right-color: rgba(250, 204, 21, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    animation: skillSpinRing 0.65s linear infinite;
+  }
+  .touch-btn.cooling .spinner-ring { opacity: 1; }
+  .cooldown-label {
+    position: relative;
+    z-index: 2;
+    font-size: 8px;
+    color: #fde047 !important;
+    font-weight: 900;
+  }
+  @keyframes skillSpinRing {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @media (max-width: 900px) {
+    #start-screen {
+      padding: 12px 16px;
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+    .start-minimal-box {
+      max-width: 310px;
+      padding: 10px 12px;
+      gap: 6px;
+    }
+    .auth-input {
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    #btn-play-start {
+      padding: 8px 14px;
+      font-size: 12px;
+    }
+    .lobby-stage-layout {
+      grid-template-columns: 152px 1fr 164px;
+      gap: 6px;
+    }
+    #hero-preview-canvas {
+      width: 138px;
+      height: 138px;
+    }
+    .hero-pedestal {
+      width: 145px;
+      height: 18px;
+    }
+    .hero-title-display { font-size: 17px; }
+    .hero-skin-caption { font-size: 9.5px; }
+    .btn-play-lobby {
+      padding: 10px 10px;
+      font-size: 11.5px;
+      border-radius: 13px;
+    }
+    .shop-skins-grid, .staging-members-grid { grid-template-columns: 1fr; }
+    .duel-card { min-width: 175px; padding: 6px 9px; }
+    .rival-box { min-width: 158px; padding: 6px 9px; }
+    .avatar-canvas { width: 26px; height: 26px; }
+    .player-name, .rival-name { font-size: 11.5px; }
+    .touch-btn { width: 58px; height: 58px; border-radius: 16px; font-size: 14px; }
+    body.in-match #chat-dock {
+      bottom: 84px;
+      width: min(230px, calc(100% - 190px));
+    }
+    #chat-messages { max-height: 44px; font-size: 9.5px; }
+  }
+
+  /* ===== LOJA E PROVADOR ELDASH ATUALIZADOS ===== */
+  .shop-modal-card {
+    max-width: 780px;
+  }
+  .shop-category-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .shop-cat-btn {
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    background: rgba(10, 20, 40, 0.8);
+    color: #cbd5e1;
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .shop-cat-btn:hover {
+    border-color: rgba(125, 211, 252, 0.6);
+    color: #fff;
+  }
+  .shop-cat-btn.active {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #061021;
+    border-color: #bae6fd;
+  }
+  .shop-workspace-layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .shop-fitting-room {
+    position: sticky;
+    top: 0;
+    background: rgba(10, 19, 38, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .shop-stage-canvas {
+    width: 100%;
+    max-width: 244px;
+    height: 216px;
+    border-radius: 12px;
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+  .shop-stage-title {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #fff;
+    text-align: center;
+  }
+  .shop-stage-sub {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7dd3fc;
+    text-align: center;
+  }
+  .shop-stage-actions {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .shop-card-bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.58;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .shop-skin-item > :not(.shop-card-bg-canvas) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Slots de skin totalmente sem fundo colorido */
+  .shop-skins-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .shop-skin-item,
+  .shop-skin-item.equipped,
+  .shop-skin-item.previewing,
+  .shop-skin-item:hover {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  .shop-skin-item {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 13px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+    text-align: center;
+  }
+
+  .shop-skin-item:hover {
+    transform: translateY(-2px);
+    border-color: rgba(125, 211, 252, 0.55);
+  }
+
+  .shop-skin-item.previewing {
+    border-color: #38bdf8;
+  }
+
+  .shop-skin-item.equipped {
+    border-color: rgba(134, 239, 172, 0.65);
+  }
+
+  .shop-skin-avatar {
+    width: 76px;
+    height: 76px;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  .shop-skin-top,
+  .shop-item-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    min-height: 18px;
+  }
+
+  .shop-skin-price {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #fde047;
+    letter-spacing: 0.3px;
+  }
+
+  .shop-skin-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f8fafc;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .shop-skin-action-btn {
+    width: 100%;
+    border: 1px solid rgba(125, 211, 252, 0.4);
+    border-radius: 8px;
+    padding: 6px 7px;
+    font-size: 10px;
+    font-weight: 900;
+    color: #e0f2fe;
+    background: rgba(2, 132, 199, 0.28);
+    cursor: pointer;
+  }
+  .shop-skin-action-btn.equipped {
+    color: #052e16;
+    background: #86efac;
+    border-color: #bbf7d0;
+  }
+
+  @media (max-width: 820px) {
+    .shop-skins-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 720px) {
+    .shop-workspace-layout {
+      grid-template-columns: 1fr;
+    }
+    .shop-fitting-room {
+      position: static;
+    }
+    .shop-stage-canvas {
+      max-width: 220px;
+      height: 170px;
+    }
+  }
+</style>
 </head>
 <body>
 
@@ -343,8 +2065,3159 @@
   </form>
 </div>
 
+<!-- Skins e funções de desenho ficam centralizadas no arquivo skin.js do GitHub. -->
 <script src="./skin.js"></script>
-<script src="./js/game.js"></script>
-<script src="./js/store.js"></script>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+
+let W = 800;
+let H = 600;
+let dpr = 1;
+
+let cachedBgLobby = null;
+let cachedBgMatch = null;
+let gameMode = 'lobby';
+let currentArena = null;
+const camera = { x: 0, y: 0, zoom: 1, shake: 0 };
+let remotePeers = [];
+
+const player = {
+  x: 250, y: 485, w: 28, h: 30,
+  vx: 0, vy: 0, facing: 1,
+  onGround: false, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
+  coyoteTimer: 0.12, jumpBufferTimer: 0,
+  doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
+  dashTimer: 0, dashCooldown: 0, dashSpeedActive: 710, isDoubleDashActive: false,
+  doubleDashCooldown: 0, dashDirX: 1, dashDirY: 0,
+  staggerTimer: 0,
+  bounceCooldown: 0, bounces: 0, matchWins: 0,
+  trail: []
+};
+
+function parseClientBoolean(value, fallback = true) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') {
+    if (value === 1) return true;
+    if (value === 0) return false;
+  }
+  if (typeof value === 'string') {
+    const norm = value.trim().toLowerCase();
+    if (norm === 'true' || norm === '1' || norm === 't') return true;
+    if (norm === 'false' || norm === '0' || norm === 'f') return false;
+  }
+  return fallback;
+}
+
+function isMobileDevice() {
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+         (navigator.maxTouchPoints > 1 && Math.min(window.innerWidth, window.innerHeight) < 820);
+}
+
+function rebuildBackgroundCache() {
+  cachedBgLobby = ctx.createLinearGradient(0, 0, W, H);
+  cachedBgLobby.addColorStop(0, '#061126');
+  cachedBgLobby.addColorStop(0.5, '#0b2244');
+  cachedBgLobby.addColorStop(1, '#12335e');
+
+  cachedBgMatch = ctx.createLinearGradient(0, 0, 0, H);
+  cachedBgMatch.addColorStop(0, '#081024');
+  cachedBgMatch.addColorStop(0.55, '#0e1f3d');
+  cachedBgMatch.addColorStop(1, '#152d54');
+}
+
+function updateCamera(dt, snap = false) {
+  if (gameMode !== 'match' || !currentArena) return;
+  const worldW = currentArena.width;
+  const worldH = currentArena.height;
+
+  const fitHeightZoom = H / (worldH + 35);
+  const fitWidthZoom = W / worldW;
+  const desiredZoom = Math.max(0.56, Math.min(1.05, Math.max(fitWidthZoom * 0.96, fitHeightZoom)));
+
+  camera.zoom = snap ? desiredZoom : camera.zoom + (desiredZoom - camera.zoom) * Math.min(1, 8 * dt);
+
+  const viewW = W / camera.zoom;
+  const viewH = H / camera.zoom;
+  const peer = remotePeers.length > 0 ? remotePeers[0] : null;
+
+  let focusX = player.x;
+  let focusY = player.y;
+  if (peer) {
+    focusX = (player.x + peer.x) * 0.5;
+    focusY = (player.y + peer.y) * 0.5;
+  } else {
+    focusY = Math.min(currentArena.startFloorY - 95, Math.max(240, player.y - 35));
+  }
+
+  const verticalBias = isMobileDevice() ? 0.52 : 0.54;
+  const desiredX = worldW <= viewW
+    ? (worldW - viewW) * 0.5
+    : Math.max(0, Math.min(worldW - viewW, focusX - viewW * 0.5));
+  const desiredY = worldH <= viewH
+    ? (worldH - viewH) * 0.5
+    : Math.max(0, Math.min(worldH - viewH, focusY - viewH * verticalBias));
+
+  if (snap) {
+    camera.x = desiredX;
+    camera.y = desiredY;
+  } else {
+    const factor = Math.min(1, 10 * dt);
+    camera.x += (desiredX - camera.x) * factor;
+    camera.y += (desiredY - camera.y) * factor;
+  }
+}
+
+function handleResize() {
+  W = Math.max(320, window.innerWidth || 800);
+  H = Math.max(240, window.innerHeight || 600);
+  const maxDpr = isMobileDevice() ? 1.5 : 2;
+  dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  rebuildBackgroundCache();
+  updateCamera(1, true);
+}
+handleResize();
+window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+
+async function lockLandscapeAndFullscreen() {
+  if (!isMobileDevice()) return;
+  try {
+    const docEl = document.documentElement;
+    if (!document.fullscreenElement && docEl.requestFullscreen) {
+      await docEl.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    } else if (!document.webkitFullscreenElement && docEl.webkitRequestFullscreen) {
+      docEl.webkitRequestFullscreen();
+    }
+  } catch (e) {}
+
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch (e) {}
+}
+
+document.getElementById('btn-force-landscape').addEventListener('click', () => {
+  markUserInteraction();
+  document.body.classList.add('ignore-rotate');
+  lockLandscapeAndFullscreen();
+  handleResize();
+});
+
+/* ================= ÁUDIO PROCEDURAL ================= */
+let soundEnabled = true;
+let userInteracted = false;
+let audioCtx = null;
+
+function syncSoundButtons() {
+  const txt = soundEnabled ? 'Som: On' : 'Som: Off';
+  const lobbyBtn = document.getElementById('lobby-toggle-sound');
+  const hudBtn = document.getElementById('hud-toggle-sound');
+  if (lobbyBtn) lobbyBtn.textContent = txt;
+  if (hudBtn) hudBtn.textContent = txt;
+}
+
+function toggleSound() {
+  markUserInteraction();
+  soundEnabled = !soundEnabled;
+  syncSoundButtons();
+}
+
+function markUserInteraction() {
+  userInteracted = true;
+  if (soundEnabled && !audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+}
+window.addEventListener('pointerdown', markUserInteraction, { passive: true });
+window.addEventListener('keydown', markUserInteraction, { passive: true });
+
+function playTone(freq, type, duration, vol = 0.07, slide = 0) {
+  if (!soundEnabled || !userInteracted || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+/* ================= AUTENTICAÇÃO & PERSISTÊNCIA NO POSTGRESQL ================= */
+const AUTH_TOKEN_KEY = 'eldash_auth_token';
+let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
+let authMode = 'login';
+let saveProgressTimer = null;
+let forcedLogoutPending = false;
+
+function getServerHttpBase() {
+  const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
+  const host = window.location.hostname || 'localhost';
+  const port = window.location.protocol === 'https:' ? '' : ':3000';
+  return `${proto}//${host}${port}`;
+}
+
+const API_BASE = getServerHttpBase();
+
+const startScreenEl = document.getElementById('start-screen');
+const startFormEl = document.getElementById('start-form');
+const startNameInputEl = document.getElementById('start-name-input');
+const startPassInputEl = document.getElementById('start-pass-input');
+const authFeedbackEl = document.getElementById('auth-feedback');
+const btnPlayStartEl = document.getElementById('btn-play-start');
+const tabAuthLoginEl = document.getElementById('tab-auth-login');
+const tabAuthRegisterEl = document.getElementById('tab-auth-register');
+
+function setAuthFeedback(message, isOk = false) {
+  if (!authFeedbackEl) return;
+  authFeedbackEl.textContent = message || '';
+  authFeedbackEl.classList.toggle('ok', Boolean(isOk));
+}
+
+function setAuthMode(mode) {
+  authMode = mode === 'register' ? 'register' : 'login';
+  tabAuthLoginEl.classList.toggle('active', authMode === 'login');
+  tabAuthRegisterEl.classList.toggle('active', authMode === 'register');
+  btnPlayStartEl.textContent = authMode === 'login' ? 'Entrar no Jogo' : 'Criar Conta e Jogar';
+  startPassInputEl.setAttribute('autocomplete', authMode === 'login' ? 'current-password' : 'new-password');
+  setAuthFeedback('');
+}
+
+tabAuthLoginEl.addEventListener('click', () => {
+  markUserInteraction();
+  setAuthMode('login');
+});
+tabAuthRegisterEl.addEventListener('click', () => {
+  markUserInteraction();
+  setAuthMode('register');
+});
+
+function hydratePlayerFromServer(profile) {
+  if (!profile) return;
+  const loadedName = String(profile.displayName || profile.username || playerDisplayName || 'Jogador').trim().slice(0, 16) || 'Jogador';
+  playerDisplayName = loadedName;
+  startNameInputEl.value = loadedName;
+  lobbyNameInputEl.value = loadedName;
+  heroTitleNameEl.textContent = loadedName;
+  document.getElementById('ui-player-name').textContent = loadedName;
+
+  if (profile.skinId) {
+    currentSkin = getSkinById(profile.skinId);
+  }
+  if (profile.hasConicalHat !== undefined && profile.hasConicalHat !== null) {
+    hasConicalHat = parseClientBoolean(profile.hasConicalHat, true);
+  }
+  if (Number.isFinite(Number(profile.matchWins))) {
+    player.matchWins = Math.max(0, Math.floor(Number(profile.matchWins)));
+  }
+
+  lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+  renderLobbySkins();
+  renderGlobalRanking();
+  updateHUD(true);
+}
+
+async function savePlayerProgress(immediate = false) {
+  if (!authToken) return;
+
+  const doSave = async () => {
+    const payload = {
+      displayName: playerDisplayName,
+      skinId: currentSkin.id,
+      hasConicalHat: Boolean(hasConicalHat),
+      matchWins: Math.max(0, Math.floor(Number(player.matchWins) || 0))
+    };
+
+    sendSocket({ type: 'saveProgress', token: authToken, ...payload });
+
+    try {
+      let res = await fetch(`${API_BASE}/api/progress`, {
+        method: 'PUT',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.status === 404 || res.status === 405) {
+        res = await fetch(`${API_BASE}/api/progress`, {
+          method: 'POST',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        const saved = data && (data.player || data.user);
+        if (saved && saved.hasConicalHat !== undefined) {
+          hasConicalHat = parseClientBoolean(saved.hasConicalHat, hasConicalHat);
+          renderLobbySkins();
+        }
+        fetchGlobalRankingFromServer();
+      }
+    } catch (err) {}
+  };
+
+  clearTimeout(saveProgressTimer);
+  if (immediate) {
+    await doSave();
+  } else {
+    saveProgressTimer = setTimeout(doSave, 350);
+  }
+}
+
+function enterAuthenticatedLobby() {
+  forcedLogoutPending = false;
+  startScreenEl.classList.add('hidden');
+  lobbyReady = true;
+  document.body.classList.add('ready-in-lobby');
+  enterLobbyMode(true);
+  fetchGlobalRankingFromServer();
+
+  try {
+    lockLandscapeAndFullscreen();
+  } catch (err) {}
+
+  try {
+    connectSocket();
+  } catch (err) {}
+}
+
+function handleForceLogout(reason = 'Sua conta foi conectada em outro dispositivo.') {
+  forcedLogoutPending = true;
+  authToken = '';
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  remotePeers = [];
+  currentStagingRoom = null;
+  pendingInvite = null;
+  hideInviteToast();
+  clearTouchInputs();
+
+  lobbyReady = false;
+  gameMode = 'lobby';
+  activePlatforms = [];
+  roundPaused = false;
+  matchFinished = false;
+  player.trail = [];
+
+  closeRoomsModal();
+  closeSkinShopModal();
+  closeRankingModal();
+  document.body.classList.remove('ready-in-lobby', 'in-match');
+  lobbyShowcaseEl.classList.remove('active');
+  startPassInputEl.value = '';
+  setAuthMode('login');
+  setAuthFeedback(reason, false);
+  showBanner('DESCONECTADO', reason, 2200);
+  pushChat('Sistema', reason, 'sys');
+  setChatStatus('Desconectado', false);
+  startScreenEl.classList.remove('hidden');
+
+  if (ws) {
+    try { ws.close(4001, 'Logged in from another device'); } catch (e) {}
+    ws = null;
+  }
+}
+
+function logoutAccount() {
+  markUserInteraction();
+  forcedLogoutPending = false;
+  authToken = '';
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  currentStagingRoom = null;
+  pendingInvite = null;
+  hideInviteToast();
+  sendSocket({ type: 'leaveRoom' });
+  if (ws) {
+    try { ws.close(); } catch (e) {}
+    ws = null;
+  }
+  lobbyReady = false;
+  gameMode = 'lobby';
+  document.body.classList.remove('ready-in-lobby', 'in-match');
+  lobbyShowcaseEl.classList.remove('active');
+  startPassInputEl.value = '';
+  setAuthFeedback('Sessão encerrada.', true);
+  startScreenEl.classList.remove('hidden');
+}
+
+document.getElementById('btn-logout').addEventListener('click', logoutAccount);
+
+async function tryAutoLoginWithSavedToken() {
+  if (!authToken || forcedLogoutPending) return;
+  setAuthFeedback('Restaurando sessão salva...', true);
+  btnPlayStartEl.disabled = true;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/me`, {
+      headers: { 'Authorization': `Bearer ${authToken}` }
+    });
+    if (!res.ok) {
+      throw new Error('Sessão expirada');
+    }
+    const data = await res.json();
+    if (forcedLogoutPending) return;
+    hydratePlayerFromServer(data.user || data.player || data);
+    setAuthFeedback('');
+    enterAuthenticatedLobby();
+  } catch (err) {
+    authToken = '';
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    if (!forcedLogoutPending) setAuthFeedback('');
+  } finally {
+    btnPlayStartEl.disabled = false;
+  }
+}
+
+async function handleAuthSubmit(e) {
+  if (e) e.preventDefault();
+  if (startScreenEl.classList.contains('hidden')) return;
+
+  markUserInteraction();
+  const username = String(startNameInputEl.value || '').trim();
+  const password = String(startPassInputEl.value || '');
+
+  if (username.length < 3) {
+    setAuthFeedback('O usuário precisa ter pelo menos 3 caracteres.');
+    return;
+  }
+  if (password.length < 4) {
+    setAuthFeedback('A senha precisa ter pelo menos 4 caracteres.');
+    return;
+  }
+
+  btnPlayStartEl.disabled = true;
+  setAuthFeedback(authMode === 'login' ? 'Entrando...' : 'Criando conta...', true);
+
+  try {
+    const endpoint = authMode === 'login' ? '/api/login' : '/api/register';
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.token) {
+      setAuthFeedback(data.error || data.message || 'Usuário ou senha inválidos.');
+      return;
+    }
+
+    authToken = data.token;
+    localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+    hydratePlayerFromServer(data.user || data.player || { username });
+    setAuthFeedback('');
+    enterAuthenticatedLobby();
+  } catch (err) {
+    setAuthFeedback('Erro de conexão com o servidor. Tente novamente.');
+  } finally {
+    btnPlayStartEl.disabled = false;
+  }
+}
+
+startFormEl.addEventListener('submit', handleAuthSubmit);
+
+/* ================= RANKING GLOBAL COM FOTO DO PERSONAGEM ================= */
+const rankingModalBackdropEl = document.getElementById('ranking-modal-backdrop');
+const rankingListContainerEl = document.getElementById('ranking-list-container');
+let globalRankingEntries = [];
+
+function normalizeRankingEntry(entry) {
+  const name = String(entry.displayName || entry.username || entry.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
+  const skinId = entry.skinId || 'cyan_rat';
+  const hat = entry.hasConicalHat !== undefined && entry.hasConicalHat !== null
+    ? parseClientBoolean(entry.hasConicalHat, true)
+    : true;
+  const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
+  return { name, skinId, hasConicalHat: hat, matchWins: wins };
+}
+
+function renderGlobalRanking() {
+  if (!rankingListContainerEl) return;
+
+  const mapByName = new Map();
+  for (const item of globalRankingEntries) {
+    const norm = normalizeRankingEntry(item);
+    mapByName.set(norm.name.toLowerCase(), norm);
+  }
+
+  for (const p of onlinePlayersList) {
+    const norm = normalizeRankingEntry(p);
+    const key = norm.name.toLowerCase();
+    const existing = mapByName.get(key);
+    mapByName.set(key, {
+      ...norm,
+      matchWins: Math.max(norm.matchWins, existing ? existing.matchWins : 0)
+    });
+  }
+
+  if (lobbyReady && playerDisplayName) {
+    const selfNorm = normalizeRankingEntry({
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasConicalHat: Boolean(hasConicalHat),
+      matchWins: player.matchWins
+    });
+    const selfKey = selfNorm.name.toLowerCase();
+    const existingSelf = mapByName.get(selfKey);
+    mapByName.set(selfKey, {
+      ...selfNorm,
+      matchWins: Math.max(selfNorm.matchWins, existingSelf ? existingSelf.matchWins : 0)
+    });
+  }
+
+  const sorted = Array.from(mapByName.values()).sort((a, b) => b.matchWins - a.matchWins || a.name.localeCompare(b.name));
+
+  if (sorted.length === 0) {
+    rankingListContainerEl.innerHTML = `<div class="ranking-row-card"><span class="ranking-player-sub">Nenhum jogador registrado no ranking ainda.</span></div>`;
+    return;
+  }
+
+  rankingListContainerEl.innerHTML = sorted.map((entry, idx) => {
+    const pos = idx + 1;
+    const rankClass = pos === 1 ? 'rank-1' : (pos === 2 ? 'rank-2' : (pos === 3 ? 'rank-3' : ''));
+    const canvasId = `rank-photo-${idx}-${pos}`;
+    const sk = getSkinById(entry.skinId);
+    return `
+      <div class="ranking-row-card ${rankClass}">
+        <div class="ranking-left-group">
+          <div class="ranking-pos-badge">#${pos}</div>
+          <canvas id="${canvasId}" class="ranking-char-photo" width="88" height="88"></canvas>
+          <div style="min-width:0;">
+            <div class="ranking-player-name">${escapeHtml(entry.name)}</div>
+            <div class="ranking-player-sub">${escapeHtml(sk.name)} • ${entry.hasConicalHat ? 'Conical Hat' : 'Sem Chapéu'}</div>
+          </div>
+        </div>
+        <div class="ranking-wins-badge">${entry.matchWins} ${entry.matchWins === 1 ? 'Vitória' : 'Vitórias'}</div>
+      </div>
+    `;
+  }).join('');
+
+  sorted.forEach((entry, idx) => {
+    const pos = idx + 1;
+    const c = document.getElementById(`rank-photo-${idx}-${pos}`);
+    if (c) {
+      drawAvatarPortrait(c, getSkinById(entry.skinId), entry.hasConicalHat);
+    }
+  });
+}
+
+async function fetchGlobalRankingFromServer() {
+  sendSocket({ type: 'getRanking' });
+  try {
+    const res = await fetch(`${API_BASE}/api/ranking`);
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      const list = data && (data.ranking || data.players || data.users);
+      if (Array.isArray(list)) {
+        globalRankingEntries = list;
+        renderGlobalRanking();
+      }
+    }
+  } catch (e) {}
+}
+
+function openRankingModal() {
+  markUserInteraction();
+  renderGlobalRanking();
+  fetchGlobalRankingFromServer();
+  rankingModalBackdropEl.classList.add('open');
+}
+
+function closeRankingModal() {
+  rankingModalBackdropEl.classList.remove('open');
+}
+
+document.getElementById('btn-open-ranking-lobby').addEventListener('click', openRankingModal);
+document.getElementById('btn-close-ranking').addEventListener('click', closeRankingModal);
+document.getElementById('btn-refresh-ranking').addEventListener('click', fetchGlobalRankingFromServer);
+rankingModalBackdropEl.addEventListener('click', e => {
+  if (e.target === rankingModalBackdropEl) closeRankingModal();
+});
+
+function applyPlayerName(rawName, persist = true) {
+  const clean = String(rawName || '').trim().slice(0, 16) || 'Jogador';
+  const changed = clean !== playerDisplayName;
+  playerDisplayName = clean;
+  lobbyNameInputEl.value = clean;
+  heroTitleNameEl.textContent = clean;
+  document.getElementById('ui-player-name').textContent = clean;
+  if (lobbyReady) {
+    sendSocket({
+      type: 'hello',
+      token: authToken,
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasConicalHat: Boolean(hasConicalHat)
+    });
+    renderGlobalRanking();
+    if (persist && changed) {
+      savePlayerProgress(false);
+    }
+  }
+}
+
+function syncPlayerNameFromLobbyInput() {
+  applyPlayerName(lobbyNameInputEl.value, true);
+}
+
+lobbyNameInputEl.addEventListener('change', syncPlayerNameFromLobbyInput);
+lobbyNameInputEl.addEventListener('input', () => {
+  const val = lobbyNameInputEl.value.trim() || 'Jogador';
+  heroTitleNameEl.textContent = val;
+  document.getElementById('ui-player-name').textContent = val;
+});
+
+document.getElementById('lobby-toggle-sound').addEventListener('click', toggleSound);
+
+function openRoomsModal(defaultTab = 'create') {
+  markUserInteraction();
+  syncPlayerNameFromLobbyInput();
+  if (!currentStagingRoom) {
+    setLobbyTab(defaultTab);
+  }
+  renderStagingAndPresence();
+  roomsModalBackdropEl.classList.add('open');
+}
+
+function closeRoomsModal() {
+  roomsModalBackdropEl.classList.remove('open');
+}
+
+document.getElementById('btn-open-rooms-modal').addEventListener('click', () => openRoomsModal('create'));
+document.getElementById('btn-close-rooms-modal').addEventListener('click', closeRoomsModal);
+roomsModalBackdropEl.addEventListener('click', e => {
+  if (e.target === roomsModalBackdropEl) closeRoomsModal();
+});
+
+/* ================= CHAT RETRÁTIL ================= */
+const chatDockEl = document.getElementById('chat-dock');
+const btnToggleChatEl = document.getElementById('btn-toggle-chat');
+let chatMinimized = false;
+
+function setChatMinimized(state) {
+  chatMinimized = state;
+  chatDockEl.classList.toggle('minimized', chatMinimized);
+  btnToggleChatEl.textContent = chatMinimized ? 'Abrir' : '—';
+}
+
+btnToggleChatEl.addEventListener('click', () => setChatMinimized(!chatMinimized));
+
+/* ================= WEBSOCKET & PRESENÇA / SALA DE ESPERA / CONVITES ================= */
+function getServerWsUrl() {
+  const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const host = window.location.hostname || 'localhost';
+  const port = window.location.protocol === 'https:' ? '' : ':3000';
+  return `${wsProto}//${host}${port}`;
+}
+
+const WS_URL = getServerWsUrl();
+let ws = null;
+let mySocketId = null;
+let isRoomHost = true;
+let serverRooms = [];
+let onlinePlayersList = [];
+let currentStagingRoom = null;
+let pendingInvite = null;
+let lastStateSentAt = 0;
+
+const inviteToastEl = document.getElementById('invite-toast');
+const inviteToastTitleEl = document.getElementById('invite-toast-title');
+const inviteToastSubEl = document.getElementById('invite-toast-sub');
+const btnAcceptInviteEl = document.getElementById('btn-accept-invite');
+const btnDeclineInviteEl = document.getElementById('btn-decline-invite');
+
+function hideInviteToast() {
+  pendingInvite = null;
+  inviteToastEl.classList.remove('show');
+}
+
+btnDeclineInviteEl.addEventListener('click', () => {
+  markUserInteraction();
+  hideInviteToast();
+});
+
+btnAcceptInviteEl.addEventListener('click', () => {
+  markUserInteraction();
+  if (!pendingInvite) return;
+  const targetRoomId = pendingInvite.roomId;
+  hideInviteToast();
+  isRoomHost = false;
+  sendSocket({ type: 'joinRoom', roomId: targetRoomId });
+});
+
+function setChatStatus(label, connected) {
+  const el = document.getElementById('ui-chat-status');
+  if (!el) return;
+  el.textContent = label;
+  el.style.color = connected ? '#6ee7b7' : '#fca5a5';
+}
+
+function mergeRemotePeers(incomingPeers) {
+  const prevById = new Map(remotePeers.map(p => [p.id, p]));
+  remotePeers = incomingPeers.map(raw => {
+    const prev = prevById.get(raw.id);
+    const targetX = Number.isFinite(Number(raw.x)) ? Number(raw.x) : (prev ? prev.targetX : 480);
+    const targetY = Number.isFinite(Number(raw.y)) ? Number(raw.y) : (prev ? prev.targetY : 470);
+    const targetVx = Number.isFinite(Number(raw.vx)) ? Number(raw.vx) : 0;
+    const targetVy = Number.isFinite(Number(raw.vy)) ? Number(raw.vy) : 0;
+    const facing = raw.facing === -1 ? -1 : 1;
+    const peerHasHat = raw.hasConicalHat !== undefined && raw.hasConicalHat !== null
+      ? parseClientBoolean(raw.hasConicalHat, true)
+      : (prev && prev.hasConicalHat !== undefined ? Boolean(prev.hasConicalHat) : true);
+
+    if (!prev) {
+      return {
+        ...raw,
+        hasConicalHat: peerHasHat,
+        x: targetX,
+        y: targetY,
+        targetX,
+        targetY,
+        targetVx,
+        targetVy,
+        staggerTimer: 0,
+        staggerTilt: 0,
+        facing
+      };
+    }
+
+    const dist = Math.hypot(targetX - prev.x, targetY - prev.y);
+    const snapFar = dist > 280;
+
+    return {
+      ...prev,
+      ...raw,
+      hasConicalHat: peerHasHat,
+      x: snapFar ? targetX : prev.x,
+      y: snapFar ? targetY : prev.y,
+      targetX,
+      targetY,
+      targetVx,
+      targetVy,
+      staggerTimer: prev.staggerTimer || 0,
+      staggerTilt: prev.staggerTilt || 0,
+      facing
+    };
+  });
+}
+
+function connectSocket() {
+  if (forcedLogoutPending) return;
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  setChatStatus('Conectando...', false);
+  try {
+    ws = new WebSocket(WS_URL);
+  } catch (e) {
+    setChatStatus('Offline', false);
+    return;
+  }
+
+  ws.addEventListener('open', () => {
+    setChatStatus('Online', true);
+    pushChat('Sistema', `Conectado como ${playerDisplayName}.`, 'sys');
+    sendSocket({
+      type: 'hello',
+      token: authToken,
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasConicalHat: Boolean(hasConicalHat)
+    });
+    sendSocket({ type: 'getRanking' });
+  });
+
+  ws.addEventListener('message', (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+
+    if (data.type === 'force_logout') {
+      handleForceLogout(data.reason || 'Sua conta foi conectada em outro dispositivo.');
+      return;
+    }
+
+    if (data.type === 'ranking' || data.type === 'rankingUpdate') {
+      const list = data.ranking || data.players || data.users;
+      if (Array.isArray(list)) {
+        globalRankingEntries = list;
+        renderGlobalRanking();
+      }
+    }
+
+    if (data.type === 'welcome') {
+      mySocketId = data.id;
+      if (Array.isArray(data.rooms)) serverRooms = data.rooms;
+      if (Array.isArray(data.onlinePlayers)) onlinePlayersList = data.onlinePlayers;
+      if (Array.isArray(data.ranking)) globalRankingEntries = data.ranking;
+      renderPublicRooms();
+      renderStagingAndPresence();
+      renderGlobalRanking();
+    }
+
+    if (data.type === 'presence') {
+      if (Array.isArray(data.rooms)) serverRooms = data.rooms;
+      if (Array.isArray(data.onlinePlayers)) onlinePlayersList = data.onlinePlayers;
+      if (Array.isArray(data.ranking)) globalRankingEntries = data.ranking;
+      renderPublicRooms();
+      renderStagingAndPresence();
+      renderGlobalRanking();
+    }
+
+    if (data.type === 'rooms' && Array.isArray(data.rooms)) {
+      serverRooms = data.rooms;
+      renderPublicRooms();
+    }
+
+    if (data.type === 'roomUpdated' && data.room) {
+      currentStagingRoom = data.room;
+      isRoomHost = data.room.hostId === mySocketId;
+      roomConfig.mapIdx = Math.max(0, Math.min(ARENAS.length - 1, Number(data.room.mapIdx) || 0));
+      roomConfig.totalRounds = Math.max(1, Math.min(8, Number(data.room.rounds) || 4));
+      roomConfig.roomLabel = data.room.title || `Sala de ${playerDisplayName}`;
+      updateLobbySelectionTexts();
+      renderStagingAndPresence();
+      if (gameMode === 'lobby' && !roomsModalBackdropEl.classList.contains('open')) {
+        roomsModalBackdropEl.classList.add('open');
+      }
+    }
+
+    if (data.type === 'roomInvite') {
+      if (gameMode === 'match') return;
+      pendingInvite = data;
+      const mapName = ARENAS[data.mapIdx] ? ARENAS[data.mapIdx].name : 'Arena';
+      inviteToastTitleEl.textContent = `Convite de ${data.fromName || 'Jogador'}!`;
+      inviteToastSubEl.textContent = `Sala "${data.roomTitle || 'Duelo'}" • ${mapName} • ${data.rounds || 4} Rounds`;
+      inviteToastEl.classList.add('show');
+      playTone(640, 'sine', 0.12, 0.06, 180);
+    }
+
+    if (data.type === 'kickedFromRoom') {
+      currentStagingRoom = null;
+      isRoomHost = true;
+      renderStagingAndPresence();
+      if (gameMode === 'match') {
+        enterLobbyMode(false);
+      }
+      showBanner('SALA ENCERRADA', data.reason || 'Você saiu da sala.', 1500);
+    }
+
+    if (data.type === 'peers' && Array.isArray(data.peers)) {
+      mergeRemotePeers(data.peers);
+      syncRivalFromPeers();
+    }
+
+    if ((data.type === 'dashHit' || data.type === 'doubleJumpHit') && (!data.targetId || data.targetId === mySocketId)) {
+      const kbX = Number(data.kbX) || 0;
+      const kbY = Number(data.kbY) || -280;
+      const isDoubleJump = data.type === 'doubleJumpHit';
+      player.vx = kbX;
+      player.vy = kbY;
+      player.onGround = false;
+      player.staggerTimer = Math.min(0.45, (data.isDouble || isDoubleJump) ? 0.45 : 0.32);
+      camera.shake = (data.isDouble || isDoubleJump) ? 11 : 7;
+      spawnParticles(player.x, player.y, '#fde047', (data.isDouble || isDoubleJump) ? 18 : 10, 195);
+      addFloatingText(
+        player.x,
+        player.y - 26,
+        isDoubleJump ? 'DOUBLE JUMP HIT!' : (data.isDouble ? 'DOUBLE DASH HIT!' : 'DESEQUILIBRADO!'),
+        '#fde047'
+      );
+    }
+
+    if (data.type === 'matchStart' && data.room) {
+      currentStagingRoom = data.room;
+      isRoomHost = data.room.hostId === mySocketId;
+      applyServerRoomMatch(data.room);
+    }
+
+    if (data.type === 'chat') {
+      const isMe = data.sender === playerDisplayName;
+      pushChat(data.sender || 'Jogador', data.text || '', isMe ? 'you' : 'rival');
+    }
+  });
+
+  ws.addEventListener('close', (event) => {
+    remotePeers = [];
+    currentStagingRoom = null;
+    renderStagingAndPresence();
+    if (event && event.code === 4001 && !forcedLogoutPending) {
+      handleForceLogout('Sua conta foi conectada em outro dispositivo.');
+      return;
+    }
+    setChatStatus('Offline', false);
+  });
+
+  ws.addEventListener('error', () => {
+    setChatStatus('Offline', false);
+  });
+}
+
+function sendSocket(payload) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    try {
+      ws.send(JSON.stringify(payload));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/* ================= CHAT ================= */
+const chatMessagesEl = document.getElementById('chat-messages');
+const chatFormEl = document.getElementById('chat-form');
+const chatInputEl = document.getElementById('chat-input');
+
+function pushChat(sender, text, role = 'sys') {
+  const line = document.createElement('div');
+  line.className = 'chat-line';
+  const tagClass = role === 'you' ? 'tag-you' : (role === 'rival' ? 'tag-rival' : 'tag-sys');
+  line.innerHTML = `<span class="${tagClass}">[${escapeHtml(sender)}]</span> ${escapeHtml(text)}`;
+  chatMessagesEl.appendChild(line);
+  while (chatMessagesEl.children.length > 35) {
+    chatMessagesEl.removeChild(chatMessagesEl.firstChild);
+  }
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+chatFormEl.addEventListener('submit', e => {
+  e.preventDefault();
+  markUserInteraction();
+  const raw = chatInputEl.value.trim();
+  if (!raw) return;
+  chatInputEl.value = '';
+
+  if (raw.toLowerCase() === '/limpar') {
+    chatMessagesEl.innerHTML = '';
+    pushChat('Sistema', 'Chat limpo.', 'sys');
+    return;
+  }
+
+  const sent = sendSocket({ type: 'chat', text: raw });
+  if (!sent) {
+    pushChat('Sistema', 'Servidor offline no momento.', 'sys');
+  }
+});
+
+/* ================= FÍSICA IGUALITÁRIA ================= */
+const PHYSICS = {
+  gravity: 1540,
+  moveAccel: 2650,
+  airAccel: 1950,
+  friction: 2200,
+  maxRunSpeed: 350,
+  jumpForce: 645,
+  doubleJumpForce: 820,
+  doubleJumpCooldown: 15.0,
+  doubleJumpAttackWindow: 0.42,
+  doubleJumpKnockbackX: 680,
+  doubleJumpKnockbackY: -310,
+  overJumpBoostVy: 790,
+  overJumpBoostVx: 240,
+  wallSlideMaxSpeed: 150,
+  minFallForWj: 55,
+  wjChargeWindow: 0.25,
+  wjJumpVy: 620,
+  wjPushVx: 245,
+  dashSpeed: 710,
+  dashDuration: 0.15,
+  dashCooldown: 1.1,
+  doubleDashSpeed: 980,
+  doubleDashDuration: 0.24,
+  doubleDashCooldown: 10.0,
+  dashKnockbackX: 540,
+  dashKnockbackY: -240,
+  doubleDashKnockbackX: 760,
+  doubleDashKnockbackY: -320,
+  coyoteTime: 0.12,
+  jumpBuffer: 0.12
+};
+
+const ARENAS = [
+  {
+    name: 'Fenda da Floresta',
+    theme: 'forest',
+    width: 1140,
+    height: 620,
+    startFloorY: 505,
+    abyssY: 585,
+    pSpawnX: 250,
+    rSpawnX: 890,
+    startFloorSegments: [
+      { x: 95, y: 505, w: 380, h: 18 },
+      { x: 665, y: 505, w: 380, h: 18 }
+    ],
+    upperFloors: [
+      { x: 170, y: 345, w: 230, h: 14, color: '#38bdf8' },
+      { x: 740, y: 345, w: 230, h: 14, color: '#2dd4bf' }
+    ],
+    trees: [
+      { x: 145, baseY: 595, h: 255, trunkW: 22, canopyR: 68, hue: '#14532d', glow: '#4ade80' },
+      { x: 570, baseY: 595, h: 295, trunkW: 26, canopyR: 78, hue: '#0f766e', glow: '#2dd4bf' },
+      { x: 995, baseY: 595, h: 265, trunkW: 22, canopyR: 68, hue: '#14532d', glow: '#4ade80' }
+    ]
+  },
+  {
+    name: 'Hardcore: Piso Central',
+    theme: 'hardcore',
+    hardcore: true,
+    width: 1140,
+    height: 620,
+    startFloorY: 470,
+    abyssY: 585,
+    pSpawnX: 525,
+    rSpawnX: 615,
+    startFloorSegments: [
+      { x: 495, y: 470, w: 150, h: 14 }
+    ],
+    upperFloors: []
+  },
+  {
+    name: 'Abismo das Pétalas',
+    theme: 'sakura',
+    width: 1160,
+    height: 630,
+    startFloorY: 510,
+    abyssY: 590,
+    pSpawnX: 255,
+    rSpawnX: 905,
+    startFloorSegments: [
+      { x: 100, y: 510, w: 390, h: 18 },
+      { x: 670, y: 510, w: 390, h: 18 }
+    ],
+    upperFloors: [
+      { x: 210, y: 330, w: 220, h: 14, color: '#f472b6' },
+      { x: 730, y: 330, w: 220, h: 14, color: '#f9a8d4' }
+    ],
+    toriis: [
+      { x: 580, y: 290, w: 190, h: 220, color: '#fb7185' },
+      { x: 230, y: 365, w: 120, h: 145, color: '#38bdf8' },
+      { x: 930, y: 365, w: 120, h: 145, color: '#38bdf8' }
+    ],
+    petals: Array.from({ length: 16 }, (_, i) => ({
+      x: (i * 67) % 1160,
+      y: (i * 41) % 560,
+      r: 2.6 + (i % 3),
+      speedY: 18 + (i % 4) * 7,
+      drift: (i % 2 === 0 ? 1 : -1) * (10 + (i % 3) * 6)
+    }))
+  },
+  {
+    name: 'Clavícula dos Cogumelos',
+    theme: 'mushrooms',
+    width: 1150,
+    height: 620,
+    startFloorY: 505,
+    abyssY: 585,
+    pSpawnX: 250,
+    rSpawnX: 900,
+    startFloorSegments: [
+      { x: 95, y: 505, w: 385, h: 18 },
+      { x: 670, y: 505, w: 385, h: 18 }
+    ],
+    upperFloors: [
+      { x: 155, y: 365, w: 215, h: 14, color: '#22d3ee' },
+      { x: 780, y: 285, w: 215, h: 14, color: '#818cf8' }
+    ],
+    mushrooms: [
+      { x: 165, baseY: 595, stemH: 130, capRx: 56, capRy: 28, color: '#22d3ee' },
+      { x: 575, baseY: 595, stemH: 165, capRx: 72, capRy: 34, color: '#a855f7' },
+      { x: 985, baseY: 595, stemH: 140, capRx: 60, capRy: 28, color: '#38bdf8' }
+    ]
+  },
+  {
+    name: 'Fosso do Dojo',
+    theme: 'dojo',
+    width: 1180,
+    height: 640,
+    startFloorY: 515,
+    abyssY: 595,
+    pSpawnX: 260,
+    rSpawnX: 920,
+    startFloorSegments: [
+      { x: 105, y: 515, w: 395, h: 18 },
+      { x: 680, y: 515, w: 395, h: 18 }
+    ],
+    upperFloors: [
+      { x: 185, y: 360, w: 225, h: 14, color: '#fbbf24' },
+      { x: 770, y: 300, w: 225, h: 14, color: '#38bdf8' }
+    ],
+    lanterns: [
+      { x: 220, y: 160, color: '#38bdf8' },
+      { x: 420, y: 130, color: '#f472b6' },
+      { x: 590, y: 110, color: '#fbbf24' },
+      { x: 760, y: 130, color: '#f472b6' },
+      { x: 960, y: 160, color: '#38bdf8' }
+    ]
+  },
+  {
+    name: 'Vazio Estrelado',
+    theme: 'starcliff',
+    width: 1160,
+    height: 630,
+    startFloorY: 508,
+    abyssY: 588,
+    pSpawnX: 255,
+    rSpawnX: 905,
+    startFloorSegments: [
+      { x: 100, y: 508, w: 385, h: 18 },
+      { x: 675, y: 508, w: 385, h: 18 }
+    ],
+    upperFloors: [
+      { x: 220, y: 315, w: 215, h: 14, color: '#7dd3fc' },
+      { x: 725, y: 315, w: 215, h: 14, color: '#fde047' }
+    ],
+    stars: Array.from({ length: 32 }, (_, i) => ({
+      x: (i * 71 + 40) % 1100,
+      y: (i * 43 + 50) % 410,
+      r: 1.4 + (i % 3) * 0.85,
+      phase: i * 0.7
+    })),
+    pillars: [
+      { x: 130, y: 270, w: 36, h: 318 },
+      { x: 990, y: 240, w: 42, h: 348 }
+    ]
+  },
+  {
+    name: 'Quebra de Cristais',
+    theme: 'crystals',
+    width: 1160,
+    height: 630,
+    startFloorY: 510,
+    abyssY: 590,
+    pSpawnX: 255,
+    rSpawnX: 905,
+    startFloorSegments: [
+      { x: 100, y: 510, w: 380, h: 18 },
+      { x: 680, y: 510, w: 380, h: 18 }
+    ],
+    upperFloors: [
+      { x: 175, y: 355, w: 220, h: 14, color: '#38bdf8' },
+      { x: 765, y: 275, w: 220, h: 14, color: '#c084fc' }
+    ],
+    crystals: [
+      { x: 165, baseY: 595, h: 135, w: 34, color: '#38bdf8' },
+      { x: 580, baseY: 595, h: 170, w: 42, color: '#a855f7' },
+      { x: 995, baseY: 595, h: 145, w: 36, color: '#c084fc' }
+    ]
+  }
+];
+
+currentArena = ARENAS[0];
+
+function buildArenaPlatforms(a) {
+  const list = [
+    { x: 0, y: 0, w: 32, h: a.height, type: 'wall' },
+    { x: a.width - 32, y: 0, w: 32, h: a.height, type: 'wall' },
+    { x: 0, y: 0, w: a.width, h: 32, type: 'wall' }
+  ];
+  for (const seg of a.startFloorSegments) {
+    list.push({ ...seg, type: 'startFloor', hardcore: Boolean(a.hardcore) });
+  }
+  for (const uf of a.upperFloors) {
+    list.push({ ...uf, type: 'upperFloor' });
+  }
+  return list;
+}
+
+const roomConfig = {
+  mapIdx: 0,
+  totalRounds: 4,
+  roomLabel: 'Sala Local'
+};
+
+let activePlatforms = [];
+let lobbyActiveTab = 'create';
+
+let roundNumber = 1;
+let playerRoundWins = 0;
+let rivalRoundWins = 0;
+let roundPaused = false;
+let matchFinished = false;
+let dashHitCooldown = 0;
+let doubleJumpHitCooldown = 0;
+
+const rival = {
+  name: 'Aguardando',
+  skinId: 'sakura_rat',
+  hasConicalHat: true,
+  body: '#f472b6',
+  ear: '#fbcfe8',
+  hat: '#f59e0b',
+  hatShade: '#d97706',
+  x: 890, y: 490, w: 28, h: 30,
+  vx: 0, vy: 0, facing: -1,
+  bounceCooldown: 0, bounces: 0, matchWins: 0
+};
+
+function syncRivalFromPeers() {
+  if (gameMode === 'match' && remotePeers.length > 0) {
+    const peer = remotePeers[0];
+    const sk = getSkinById(peer.skinId);
+    rival.name = peer.name || 'Oponente';
+    rival.skinId = sk.id;
+    rival.hasConicalHat = peer.hasConicalHat !== undefined && peer.hasConicalHat !== null
+      ? parseClientBoolean(peer.hasConicalHat, true)
+      : true;
+    rival.body = sk.body;
+    rival.ear = sk.ear;
+    rival.hat = sk.hat;
+    rival.hatShade = sk.hatShade;
+  } else if (gameMode === 'match') {
+    rival.name = 'Aguardando...';
+    rival.hasConicalHat = true;
+  }
+  drawAvatarPortrait(document.getElementById('ui-rival-avatar'), {
+    body: rival.body || '#f472b6',
+    ear: rival.ear || '#fbcfe8',
+    hat: rival.hat || '#f59e0b',
+    hatShade: rival.hatShade || '#d97706'
+  }, rival.hasConicalHat);
+  updateHUD(true);
+}
+
+const particles = [];
+const floatingTexts = [];
+const MAX_PARTICLES = isMobileDevice() ? 24 : 45;
+
+function getWinsNeeded(rounds) {
+  return Math.floor(rounds / 2) + 1;
+}
+
+function spawnParticles(x, y, color, count = 10, speed = 170) {
+  const scaledCount = isMobileDevice() ? Math.ceil(count * 0.6) : count;
+  const allowed = Math.min(scaledCount, MAX_PARTICLES - particles.length);
+  for (let i = 0; i < allowed; i++) {
+    const a = Math.random() * 6.283185;
+    const s = 35 + Math.random() * speed;
+    particles.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      life: 0.28 + Math.random() * 0.2, maxLife: 0.48,
+      size: 2.5 + Math.random() * 2.5, color
+    });
+  }
+}
+
+function addFloatingText(x, y, text, color = '#fff') {
+  if (floatingTexts.length > 8) floatingTexts.shift();
+  floatingTexts.push({ x, y, text, color, life: 0.9 });
+}
+
+function showBanner(title, sub, durationMs = 1500) {
+  const b = document.getElementById('duel-banner');
+  document.getElementById('banner-title').textContent = title;
+  document.getElementById('banner-sub').textContent = sub;
+  b.classList.add('show');
+  clearTimeout(showBanner._t);
+  if (durationMs > 0) {
+    showBanner._t = setTimeout(() => b.classList.remove('show'), durationMs);
+  }
+}
+
+/* ================= TRANSIÇÃO ENTRE LOBBY E BATALHA ================= */
+function syncBodyModeClasses() {
+  document.body.classList.toggle('in-match', gameMode === 'match');
+  lobbyShowcaseEl.classList.toggle('active', gameMode === 'lobby' && lobbyReady);
+  if (gameMode !== 'lobby') {
+    closeRoomsModal();
+    closeSkinShopModal();
+    closeRankingModal();
+  }
+}
+
+function enterLobbyMode(showWelcome = true) {
+  syncPlayerNameFromLobbyInput();
+  clearTouchInputs();
+  gameMode = 'lobby';
+  activePlatforms = [];
+  roundPaused = false;
+  matchFinished = false;
+  dashHitCooldown = 0;
+  doubleJumpHitCooldown = 0;
+  player.trail = [];
+
+  lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+  syncSoundButtons();
+  renderLobbySkins();
+  renderCreateRoomOptions();
+  renderPublicRooms();
+  renderStagingAndPresence();
+  syncBodyModeClasses();
+  updateHUD(true);
+
+  if (showWelcome) {
+    showBanner('LOBBY PRONTO', 'Gerencie suas skins e o Conical Hat ou entre em uma sala.', 1200);
+  }
+}
+
+function resetPositionsForRound() {
+  const spawnX = isRoomHost ? currentArena.pSpawnX : currentArena.rSpawnX;
+  const spawnFacing = isRoomHost ? 1 : -1;
+  const spawnY = currentArena.startFloorY - player.h * 0.5 - 4;
+  dashHitCooldown = 0;
+  doubleJumpHitCooldown = 0;
+
+  Object.assign(player, {
+    x: spawnX,
+    y: spawnY,
+    vx: 0,
+    vy: 0,
+    facing: spawnFacing,
+    onGround: false,
+    onWall: 0,
+    wjWallSide: 0,
+    wjTimer: 0,
+    wjReady: false,
+    coyoteTimer: PHYSICS.coyoteTime,
+    jumpBufferTimer: 0,
+    doubleJumpCooldown: 0,
+    doubleJumpAnimTimer: 0,
+    doubleJumpAttackTimer: 0,
+    dashTimer: 0,
+    dashCooldown: 0,
+    isDoubleDashActive: false,
+    doubleDashCooldown: 0,
+    staggerTimer: 0,
+    bounceCooldown: 0,
+    trail: []
+  });
+}
+
+function applyServerRoomMatch(room) {
+  currentStagingRoom = null;
+  syncPlayerNameFromLobbyInput();
+  clearTouchInputs();
+  gameMode = 'match';
+  roomConfig.mapIdx = Math.max(0, Math.min(ARENAS.length - 1, Number(room.mapIdx) || 0));
+  roomConfig.totalRounds = Math.max(1, Math.min(8, Number(room.rounds) || 4));
+  roomConfig.roomLabel = room.title || `Sala de ${playerDisplayName}`;
+  currentArena = ARENAS[roomConfig.mapIdx];
+  activePlatforms = buildArenaPlatforms(currentArena);
+
+  roundNumber = 1;
+  playerRoundWins = 0;
+  rivalRoundWins = 0;
+  player.bounces = 0;
+  rival.bounces = 0;
+  roundPaused = false;
+  matchFinished = false;
+
+  resetPositionsForRound();
+  syncBodyModeClasses();
+  sendSocket({
+    type: 'state',
+    x: Math.round(player.x),
+    y: Math.round(player.y),
+    vx: 0,
+    vy: 0,
+    facing: player.facing,
+    mode: gameMode,
+    hasConicalHat: Boolean(hasConicalHat)
+  });
+  syncRivalFromPeers();
+  updateCamera(1, true);
+  updateHUD(true);
+
+  showBanner(
+    `${currentArena.name} • ${roomConfig.totalRounds} Rounds`,
+    currentArena.hardcore
+      ? `HARDCORE — Apenas 1 piso pequeno no meio! Round 1 / ${roomConfig.totalRounds}`
+      : `Sala "${roomConfig.roomLabel}" — Round 1 / ${roomConfig.totalRounds}`,
+    1600
+  );
+  pushChat('Sistema', `Partida iniciada em "${roomConfig.roomLabel}" (${currentArena.name}).`, 'sys');
+}
+
+/* ================= CRIAR, ESPERAR, CONVIDAR & PROCURAR SALA ================= */
+const roomMapListEl = document.getElementById('room-map-list');
+const roomRoundsListEl = document.getElementById('room-rounds-list');
+const panelStagingRoomEl = document.getElementById('panel-staging-room');
+const panelCreateRoomEl = document.getElementById('panel-create-room');
+const panelFindRoomEl = document.getElementById('panel-find-room');
+const roomSearchInputEl = document.getElementById('room-search-input');
+const publicRoomsListEl = document.getElementById('public-rooms-list');
+const stagingMembersGridEl = document.getElementById('staging-members-grid');
+const stagingInviteListEl = document.getElementById('staging-invite-list');
+const findOnlinePlayersListEl = document.getElementById('find-online-players-list');
+const btnStartStagingMatchEl = document.getElementById('btn-start-staging-match');
+const btnLeaveStagingRoomEl = document.getElementById('btn-leave-staging-room');
+
+function setLobbyTab(tab) {
+  lobbyActiveTab = tab;
+  document.getElementById('tab-create-room').classList.toggle('active', tab === 'create');
+  document.getElementById('tab-find-room').classList.toggle('active', tab === 'find');
+  renderStagingAndPresence();
+  if (tab === 'create') renderCreateRoomOptions();
+  else renderPublicRooms();
+}
+
+document.getElementById('tab-create-room').onclick = () => setLobbyTab('create');
+document.getElementById('tab-find-room').onclick = () => setLobbyTab('find');
+
+function renderStagingAndPresence() {
+  const inStaging = Boolean(currentStagingRoom && currentStagingRoom.status !== 'playing' && gameMode === 'lobby');
+
+  if (panelStagingRoomEl) {
+    panelStagingRoomEl.style.display = inStaging ? 'block' : 'none';
+  }
+  if (panelCreateRoomEl) {
+    panelCreateRoomEl.style.display = (!inStaging && lobbyActiveTab === 'create') ? 'block' : 'none';
+  }
+  if (panelFindRoomEl) {
+    panelFindRoomEl.style.display = (!inStaging && lobbyActiveTab === 'find') ? 'block' : 'none';
+  }
+
+  if (inStaging && currentStagingRoom) {
+    const arena = ARENAS[currentStagingRoom.mapIdx] || ARENAS[0];
+    document.getElementById('staging-room-title').textContent = currentStagingRoom.title || 'Sala de Espera';
+    document.getElementById('staging-room-meta').textContent =
+      `${arena.name} • ${currentStagingRoom.rounds || 4} Rounds • ${currentStagingRoom.players || '1/2'}`;
+
+    const members = Array.isArray(currentStagingRoom.members) ? currentStagingRoom.members : [];
+    const slot0 = members[0];
+    const slot1 = members[1];
+
+    const renderSlot = (m, idx) => {
+      if (!m) {
+        return `<div class="staging-slot empty">Vaga ${idx + 1}/2 • Aguardando jogador ou convite</div>`;
+      }
+      const isHostMember = m.id === currentStagingRoom.hostId;
+      const canKick = isRoomHost && m.id !== mySocketId;
+      return `
+        <div class="staging-slot">
+          <div>
+            <div class="staging-member-name">${escapeHtml(m.name)}</div>
+            <div class="staging-member-role">${isHostMember ? 'Anfitrião' : 'Desafiante'} • ${Number(m.matchWins) || 0} Vitórias</div>
+          </div>
+          ${canKick ? `<button type="button" class="ui-btn danger" onclick="kickStagingMember('${escapeHtml(m.id)}')">Remover</button>` : ''}
+        </div>
+      `;
+    };
+
+    stagingMembersGridEl.innerHTML = renderSlot(slot0, 0) + renderSlot(slot1, 1);
+
+    if (btnStartStagingMatchEl) {
+      btnStartStagingMatchEl.disabled = !isRoomHost;
+      btnStartStagingMatchEl.textContent = isRoomHost
+        ? (members.length >= 2 ? 'Iniciar Partida (2/2)' : 'Iniciar Partida')
+        : 'Aguardando o anfitrião iniciar...';
+    }
+
+    const invitable = onlinePlayersList.filter(p => p.id !== mySocketId && !members.some(m => m.id === p.id));
+    if (invitable.length === 0) {
+      stagingInviteListEl.innerHTML = `<div class="room-item-meta">Nenhum outro jogador online disponível para convidar agora.</div>`;
+    } else {
+      stagingInviteListEl.innerHTML = invitable.map(p => {
+        const isBusy = p.status === 'em_partida' || members.length >= 2;
+        const statusText = p.status === 'em_partida' ? 'Em partida' : (p.status === 'na_sala' ? 'Em outra sala' : 'Disponível');
+        return `
+          <div class="online-player-row">
+            <div>
+              <div class="room-item-title">${escapeHtml(p.name)}</div>
+              <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
+            </div>
+            <button type="button" class="invite-btn" ${isBusy ? 'disabled' : ''} onclick="inviteOnlinePlayer('${escapeHtml(p.id)}')">
+              Convidar
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  if (findOnlinePlayersListEl) {
+    const others = onlinePlayersList.filter(p => p.id !== mySocketId);
+    if (others.length === 0) {
+      findOnlinePlayersListEl.innerHTML = `<div class="room-item-meta">Nenhum outro jogador online neste momento.</div>`;
+    } else {
+      findOnlinePlayersListEl.innerHTML = others.map(p => {
+        const statusText = p.status === 'em_partida' ? 'Em partida' : (p.status === 'na_sala' ? 'Na sala' : 'No lobby');
+        return `
+          <div class="online-player-row">
+            <div>
+              <div class="room-item-title">${escapeHtml(p.name)}</div>
+              <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
+            </div>
+            <span class="room-item-meta" style="color:#7dd3fc;font-weight:800;">${statusText}</span>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+window.inviteOnlinePlayer = function(targetId) {
+  markUserInteraction();
+  const sent = sendSocket({ type: 'invitePlayer', targetId });
+  if (sent) {
+    pushChat('Sistema', 'Convite enviado para o jogador.', 'sys');
+  }
+};
+
+window.kickStagingMember = function(targetId) {
+  markUserInteraction();
+  sendSocket({ type: 'kickPlayer', targetId });
+};
+
+if (btnStartStagingMatchEl) {
+  btnStartStagingMatchEl.addEventListener('click', () => {
+    markUserInteraction();
+    if (!isRoomHost) return;
+    sendSocket({ type: 'startRoomMatch' });
+  });
+}
+
+if (btnLeaveStagingRoomEl) {
+  btnLeaveStagingRoomEl.addEventListener('click', () => {
+    markUserInteraction();
+    currentStagingRoom = null;
+    sendSocket({ type: 'leaveRoom' });
+    renderStagingAndPresence();
+  });
+}
+
+function updateLobbySelectionTexts() {
+  const arena = ARENAS[roomConfig.mapIdx] || ARENAS[0];
+  const shortName = arena.name;
+  const rLabel = `${roomConfig.totalRounds}R`;
+  lobbySelectedInfoEl.textContent = `${shortName} • ${rLabel}`;
+  lobbyRoomSummaryEl.textContent = `Quarto • ${shortName} (${rLabel})`;
+}
+
+function renderCreateRoomOptions() {
+  roomMapListEl.innerHTML = ARENAS.map((a, idx) => `
+    <button type="button" class="map-option ${a.hardcore ? 'hardcore' : ''} ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
+      ${a.name}
+    </button>
+  `).join('');
+
+  roomRoundsListEl.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(r => `
+    <button type="button" class="round-chip ${roomConfig.totalRounds === r ? 'selected' : ''}" onclick="selectRoomRounds(${r})">
+      ${r}
+    </button>
+  `).join('');
+
+  updateLobbySelectionTexts();
+}
+
+window.selectRoomMap = function(idx) {
+  markUserInteraction();
+  roomConfig.mapIdx = idx;
+  renderCreateRoomOptions();
+  updateHUD(true);
+};
+
+window.selectRoomRounds = function(r) {
+  markUserInteraction();
+  roomConfig.totalRounds = r;
+  renderCreateRoomOptions();
+  updateHUD(true);
+};
+
+function renderPublicRooms() {
+  const term = (roomSearchInputEl.value || '').trim().toLowerCase();
+  const filtered = serverRooms.filter(r => {
+    const mapName = (ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : '').toLowerCase();
+    return !term ||
+      String(r.title || '').toLowerCase().includes(term) ||
+      String(r.host || '').toLowerCase().includes(term) ||
+      mapName.includes(term);
+  });
+
+  if (filtered.length === 0) {
+    publicRoomsListEl.innerHTML = `<div class="room-item"><span class="room-item-meta">Nenhuma sala ativa no servidor no momento. Crie uma na aba "Criar Sala"!</span></div>`;
+    return;
+  }
+
+  publicRoomsListEl.innerHTML = filtered.map(r => {
+    const mapName = ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : 'Arena';
+    const stageBadge = r.status === 'playing' ? 'Em jogo' : 'Na espera';
+    return `
+      <div class="room-item">
+        <div>
+          <div class="room-item-title">${escapeHtml(r.title)} <span style="color:#fde047;font-size:10px;">[${stageBadge}]</span></div>
+          <div class="room-item-meta">Host: <b>${escapeHtml(r.host)}</b> • ${escapeHtml(mapName)} • ${r.rounds}R • ${r.players}</div>
+        </div>
+        <button type="button" class="join-room-btn" onclick="joinServerRoom('${escapeHtml(r.id)}')">Entrar</button>
+      </div>
+    `;
+  }).join('');
+}
+
+roomSearchInputEl.addEventListener('input', renderPublicRooms);
+document.getElementById('btn-refresh-rooms').onclick = () => {
+  sendSocket({
+    type: 'hello',
+    token: authToken,
+    name: playerDisplayName,
+    skinId: currentSkin.id,
+    hasConicalHat: Boolean(hasConicalHat)
+  });
+  renderPublicRooms();
+  renderStagingAndPresence();
+};
+
+window.joinServerRoom = function(roomId) {
+  markUserInteraction();
+  lockLandscapeAndFullscreen();
+  syncPlayerNameFromLobbyInput();
+  isRoomHost = false;
+  const sent = sendSocket({ type: 'joinRoom', roomId });
+  if (!sent) {
+    pushChat('Sistema', 'Verifique se o servidor está online para entrar na sala.', 'sys');
+  }
+};
+
+function createRoomAction() {
+  markUserInteraction();
+  lockLandscapeAndFullscreen();
+  syncPlayerNameFromLobbyInput();
+  isRoomHost = true;
+  const isHardcore = Boolean(ARENAS[roomConfig.mapIdx]?.hardcore);
+  const title = isHardcore
+    ? `Hardcore • ${playerDisplayName}`
+    : `Sala de ${playerDisplayName}`;
+  const sent = sendSocket({
+    type: 'createRoom',
+    title,
+    mapIdx: roomConfig.mapIdx,
+    rounds: roomConfig.totalRounds
+  });
+  if (!sent) {
+    pushChat('Sistema', 'Verifique se o servidor está online para criar a sala.', 'sys');
+  }
+}
+
+document.getElementById('btn-start-room-fight').onclick = createRoomAction;
+
+/* ================= BOTÕES DO HUD DE BATALHA ================= */
+document.getElementById('hud-buttons').innerHTML = `
+  <button type="button" class="ui-btn" id="hud-leave-room">Voltar ao Lobby</button>
+  <button type="button" class="ui-btn" id="hud-toggle-sound">Som: On</button>
+`;
+document.getElementById('hud-leave-room').onclick = () => {
+  markUserInteraction();
+  currentStagingRoom = null;
+  sendSocket({ type: 'leaveRoom' });
+  enterLobbyMode(true);
+};
+document.getElementById('hud-toggle-sound').onclick = toggleSound;
+
+/* ================= AÇÕES DE MOVIMENTO E COMBATE ================= */
+function requestJump() {
+  player.jumpBufferTimer = PHYSICS.jumpBuffer;
+}
+
+function executeJump(fighter, isPlayer = true) {
+  if (fighter.onGround || fighter.coyoteTimer > 0) {
+    fighter.vy = -PHYSICS.jumpForce;
+    fighter.onGround = false;
+    fighter.coyoteTimer = 0;
+    fighter.jumpBufferTimer = 0;
+    fighter.wjReady = false;
+    fighter.wjTimer = 0;
+    if (isPlayer) {
+      playTone(340, 'sine', 0.12, 0.06, 160);
+      spawnParticles(fighter.x, fighter.y + fighter.h / 2, '#94a3b8', 5, 90);
+    }
+    return true;
+  }
+
+  if (fighter.wjReady && fighter.wjTimer > 0) {
+    const side = fighter.wjWallSide || fighter.onWall || fighter.facing;
+    fighter.vy = -PHYSICS.wjJumpVy;
+    fighter.vx = -side * PHYSICS.wjPushVx;
+    fighter.facing = -side;
+    fighter.wjReady = false;
+    fighter.wjTimer = 0;
+    fighter.jumpBufferTimer = 0;
+    if (isPlayer) {
+      playTone(500, 'triangle', 0.13, 0.075, 240);
+      spawnParticles(fighter.x + side * (fighter.w / 2), fighter.y, '#38bdf8', 8, 130);
+      addFloatingText(fighter.x, fighter.y - 22, 'WJ!', '#38bdf8');
+    }
+    return true;
+  }
+
+  if (isPlayer && (fighter.doubleJumpCooldown || 0) <= 0) {
+    fighter.doubleJumpCooldown = PHYSICS.doubleJumpCooldown;
+    fighter.doubleJumpAnimTimer = 0.35;
+    fighter.doubleJumpAttackTimer = PHYSICS.doubleJumpAttackWindow;
+    fighter.vy = -PHYSICS.doubleJumpForce;
+    fighter.onGround = false;
+    fighter.jumpBufferTimer = 0;
+    playTone(580, 'triangle', 0.18, 0.085, 280);
+    spawnParticles(fighter.x, fighter.y + fighter.h / 2, '#fde047', 14, 180);
+    addFloatingText(fighter.x, fighter.y - 24, 'DOUBLE JUMP!', '#fde047');
+    updateHUD(true);
+    return true;
+  }
+
+  return false;
+}
+
+function triggerDash(fighter, dirX, dirY, isPlayer = true) {
+  if (fighter.dashTimer > 0) return;
+  const canUseDoubleDash = isPlayer && fighter.doubleDashCooldown <= 0;
+
+  if (canUseDoubleDash) {
+    fighter.doubleDashCooldown = PHYSICS.doubleDashCooldown;
+    fighter.dashCooldown = PHYSICS.dashCooldown;
+    fighter.dashTimer = PHYSICS.doubleDashDuration;
+    fighter.dashSpeedActive = PHYSICS.doubleDashSpeed;
+    fighter.isDoubleDashActive = true;
+  } else {
+    if (fighter.dashCooldown > 0) return;
+    fighter.dashCooldown = PHYSICS.dashCooldown;
+    fighter.dashTimer = PHYSICS.dashDuration;
+    fighter.dashSpeedActive = PHYSICS.dashSpeed;
+    fighter.isDoubleDashActive = false;
+  }
+
+  let dx = dirX, dy = dirY;
+  if (dx === 0 && dy === 0) dx = fighter.facing;
+  const len = Math.hypot(dx, dy) || 1;
+  fighter.dashDirX = dx / len;
+  fighter.dashDirY = dy / len;
+
+  if (isPlayer) {
+    if (fighter.isDoubleDashActive) {
+      playTone(620, 'sawtooth', 0.2, 0.09, 320);
+      spawnParticles(fighter.x, fighter.y, '#fde047', 16, 220);
+      addFloatingText(fighter.x, fighter.y - 24, 'DOUBLE DASH!', '#fde047');
+    } else {
+      playTone(460, 'sine', 0.14, 0.08, 220);
+      spawnParticles(fighter.x, fighter.y, currentSkin.body, 9, 140);
+    }
+    updateHUD(true);
+  }
+}
+
+function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+function finishRoundByFall(fallenIsPlayer) {
+  if (roundPaused || matchFinished || gameMode !== 'match') return;
+  roundPaused = true;
+  camera.shake = 9;
+  playTone(150, 'sawtooth', 0.28, 0.09, -90);
+  spawnParticles(player.x, Math.min(player.y, currentArena.abyssY - 6), '#ef4444', 18, 200);
+
+  if (fallenIsPlayer) rivalRoundWins++;
+  else playerRoundWins++;
+  updateHUD(true);
+
+  const roundsPlayed = playerRoundWins + rivalRoundWins;
+  const winsTarget = getWinsNeeded(roomConfig.totalRounds);
+  const reachedTarget = playerRoundWins >= winsTarget || rivalRoundWins >= winsTarget;
+  const reachedMaxRounds = roundsPlayed >= roomConfig.totalRounds && playerRoundWins !== rivalRoundWins;
+
+  if (reachedTarget || reachedMaxRounds) {
+    matchFinished = true;
+    const playerWonMatch = playerRoundWins > rivalRoundWins;
+    if (playerWonMatch) {
+      player.matchWins++;
+      lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+      renderGlobalRanking();
+      sendSocket({
+        type: 'pvpWin',
+        token: authToken,
+        winnerName: playerDisplayName,
+        matchWins: player.matchWins
+      });
+      savePlayerProgress(true);
+      fetchGlobalRankingFromServer();
+      showBanner('VITÓRIA NA PARTIDA!', `Placar final: ${playerRoundWins} x ${rivalRoundWins}. +1 Vitória salva no ranking!`, 1800);
+    } else {
+      rival.matchWins++;
+      showBanner('DERROTA NA PARTIDA', `${rival.name} venceu ${rivalRoundWins} x ${playerRoundWins}. Voltando ao Lobby...`, 1800);
+    }
+    updateHUD(true);
+
+    setTimeout(() => {
+      if (gameMode === 'match') {
+        sendSocket({ type: 'leaveRoom' });
+        enterLobbyMode(true);
+      }
+    }, 1850);
+    return;
+  }
+
+  const isSuddenDeath = roundsPlayed >= roomConfig.totalRounds && playerRoundWins === rivalRoundWins;
+  const nextLabel = isSuddenDeath
+    ? 'ROUND DECISIVO!'
+    : `ROUND ${roundNumber + 1} / ${roomConfig.totalRounds}`;
+
+  showBanner(
+    fallenIsPlayer ? `${rival.name} venceu o round!` : `${playerDisplayName} venceu o round!`,
+    `${nextLabel} — Placar: ${playerRoundWins} - ${rivalRoundWins}`,
+    1400
+  );
+
+  setTimeout(() => {
+    if (gameMode !== 'match' || matchFinished) return;
+    roundNumber++;
+    resetPositionsForRound();
+    roundPaused = false;
+    updateHUD(true);
+  }, 1450);
+}
+
+function resolveFighterCollisions(dt) {
+  if (roundPaused || matchFinished || remotePeers.length === 0) return;
+  dashHitCooldown = Math.max(0, dashHitCooldown - dt);
+  doubleJumpHitCooldown = Math.max(0, doubleJumpHitCooldown - dt);
+
+  for (const peer of remotePeers) {
+    if (peer.mode && peer.mode !== gameMode) continue;
+    const dx = peer.x - player.x;
+    const dy = peer.y - player.y;
+    const overlapX = (player.w + 28) * 0.5 - Math.abs(dx);
+    const overlapY = (player.h + 30) * 0.5 - Math.abs(dy);
+
+    if (overlapX > 0 && overlapY > 0) {
+      if (player.dashTimer > 0 && dashHitCooldown <= 0) {
+        const wasDouble = player.isDoubleDashActive;
+        dashHitCooldown = 0.25;
+        player.dashTimer = 0;
+        player.isDoubleDashActive = false;
+
+        const dirSign = (player.dashDirX >= 0 ? 1 : -1) || (dx >= 0 ? 1 : -1);
+        const kbVx = dirSign * (wasDouble ? PHYSICS.doubleDashKnockbackX : PHYSICS.dashKnockbackX);
+        const kbVy = wasDouble ? PHYSICS.doubleDashKnockbackY : PHYSICS.dashKnockbackY;
+
+        peer.targetVx = kbVx;
+        peer.targetVy = kbVy;
+        peer.targetX += dirSign * (wasDouble ? 56 : 38);
+        peer.targetY -= wasDouble ? 20 : 12;
+        peer.staggerTimer = wasDouble ? 0.68 : 0.5;
+        peer.staggerTilt = dirSign * (wasDouble ? 0.48 : 0.36);
+
+        player.vx = -dirSign * (wasDouble ? 180 : 140);
+        player.vy = wasDouble ? -160 : -120;
+        camera.shake = wasDouble ? 11 : 8;
+
+        playTone(wasDouble ? 165 : 210, 'square', wasDouble ? 0.24 : 0.18, 0.09, -120);
+        spawnParticles(peer.x, peer.y, '#fde047', wasDouble ? 18 : 14, 220);
+        addFloatingText(peer.x, peer.y - 26, wasDouble ? 'DOUBLE DASH!' : 'DESEQUILIBRADO!', '#fde047');
+
+        sendSocket({
+          type: 'dashHit',
+          targetId: peer.id,
+          kbX: kbVx,
+          kbY: kbVy,
+          isDouble: wasDouble
+        });
+      } else if ((player.doubleJumpAttackTimer || 0) > 0 && doubleJumpHitCooldown <= 0) {
+        doubleJumpHitCooldown = 0.35;
+        player.doubleJumpAttackTimer = 0;
+
+        const dirSign = (dx >= 0 ? 1 : -1) || player.facing || 1;
+        const kbVx = dirSign * PHYSICS.doubleJumpKnockbackX;
+        const kbVy = PHYSICS.doubleJumpKnockbackY;
+
+        peer.targetVx = kbVx;
+        peer.targetVy = kbVy;
+        peer.targetX += dirSign * 48;
+        peer.targetY -= 18;
+        peer.staggerTimer = 0.65;
+        peer.staggerTilt = dirSign * 0.45;
+
+        player.vy = Math.min(player.vy, -360);
+        player.vx = -dirSign * 140;
+        camera.shake = 10;
+
+        playTone(520, 'sawtooth', 0.22, 0.09, 260);
+        spawnParticles(peer.x, peer.y, '#fde047', 16, 210);
+        addFloatingText(peer.x, peer.y - 28, 'DOUBLE JUMP HIT!', '#fde047');
+
+        sendSocket({
+          type: 'doubleJumpHit',
+          targetId: peer.id,
+          kbX: kbVx,
+          kbY: kbVy,
+          isDouble: true
+        });
+      } else if (overlapX < overlapY) {
+        const pushDir = dx >= 0 ? 1 : -1;
+        const sep = overlapX * 0.5;
+        player.x -= pushDir * sep;
+        peer.x += pushDir * sep;
+        peer.targetX += pushDir * sep;
+        if (player.vx * pushDir > 0) player.vx *= 0.25;
+      }
+    }
+  }
+}
+
+function stepFighter(fighter, moveInput, dt, isPlayer) {
+  if (roundPaused || matchFinished) return;
+
+  fighter.coyoteTimer = Math.max(0, fighter.coyoteTimer - dt);
+  fighter.jumpBufferTimer = Math.max(0, fighter.jumpBufferTimer - dt);
+  fighter.dashCooldown = Math.max(0, fighter.dashCooldown - dt);
+  fighter.doubleDashCooldown = Math.max(0, (fighter.doubleDashCooldown || 0) - dt);
+  fighter.doubleJumpCooldown = Math.max(0, (fighter.doubleJumpCooldown || 0) - dt);
+  fighter.doubleJumpAnimTimer = Math.max(0, (fighter.doubleJumpAnimTimer || 0) - dt);
+  fighter.doubleJumpAttackTimer = Math.max(0, (fighter.doubleJumpAttackTimer || 0) - dt);
+  fighter.wjTimer = Math.max(0, fighter.wjTimer - dt);
+  fighter.bounceCooldown = Math.max(0, fighter.bounceCooldown - dt);
+  fighter.staggerTimer = Math.max(0, Math.min(0.45, (fighter.staggerTimer || 0) - dt));
+  if (fighter.wjTimer <= 0) fighter.wjReady = false;
+
+  const spdCap = PHYSICS.maxRunSpeed;
+  const effectiveMove = fighter.staggerTimer > 0.25 ? 0 : moveInput;
+
+  if (Math.abs(effectiveMove) > 0.05 && fighter.dashTimer <= 0) {
+    fighter.facing = effectiveMove > 0 ? 1 : -1;
+  }
+
+  if (fighter.dashTimer > 0) {
+    fighter.dashTimer -= dt;
+    const spd = fighter.dashSpeedActive || PHYSICS.dashSpeed;
+    fighter.vx = fighter.dashDirX * spd;
+    fighter.vy = fighter.dashDirY * spd * 0.78;
+    if (isPlayer) {
+      fighter.trail.push({
+        x: fighter.x,
+        y: fighter.y,
+        alpha: 0.5,
+        color: fighter.isDoubleDashActive ? '#fde047' : currentSkin.body
+      });
+      if (fighter.trail.length > 5) fighter.trail.shift();
+    }
+    if (fighter.dashTimer <= 0) fighter.isDoubleDashActive = false;
+    if (isPlayer && Math.random() < 0.45) {
+      spawnParticles(
+        fighter.x,
+        fighter.y,
+        fighter.isDoubleDashActive ? '#fde047' : currentSkin.body,
+        fighter.isDoubleDashActive ? 2 : 1,
+        55
+      );
+    }
+  } else {
+    const accel = fighter.onGround ? PHYSICS.moveAccel : PHYSICS.airAccel;
+    if (Math.abs(effectiveMove) > 0.04) {
+      fighter.vx += effectiveMove * accel * dt;
+      if (Math.abs(fighter.vx) > spdCap && fighter.staggerTimer <= 0) {
+        fighter.vx = Math.sign(fighter.vx) * spdCap;
+      }
+    } else {
+      const decel = (fighter.staggerTimer > 0 ? PHYSICS.friction * 0.5 : PHYSICS.friction) * dt;
+      if (Math.abs(fighter.vx) <= decel) fighter.vx = 0;
+      else fighter.vx -= Math.sign(fighter.vx) * decel;
+    }
+
+    fighter.vy += PHYSICS.gravity * dt;
+    if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.wallSlideMaxSpeed) {
+      fighter.vy = PHYSICS.wallSlideMaxSpeed;
+    }
+  }
+
+  if (isPlayer && Array.isArray(fighter.trail)) {
+    for (let i = fighter.trail.length - 1; i >= 0; i--) {
+      fighter.trail[i].alpha -= dt * 3.4;
+      if (fighter.trail[i].alpha <= 0) fighter.trail.splice(i, 1);
+    }
+  }
+
+  if (fighter.jumpBufferTimer > 0) {
+    executeJump(fighter, isPlayer);
+  }
+
+  const prevVy = fighter.vy;
+  fighter.x += fighter.vx * dt;
+  fighter.onWall = 0;
+
+  for (const p of activePlatforms) {
+    if (p.type === 'startFloor' || p.type === 'upperFloor') continue;
+    if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
+      if (fighter.vx > 0) {
+        fighter.x = p.x - fighter.w / 2;
+        fighter.vx = 0;
+        fighter.onWall = 1;
+        if (!fighter.onGround && prevVy > PHYSICS.minFallForWj) {
+          fighter.wjReady = true; fighter.wjWallSide = 1; fighter.wjTimer = PHYSICS.wjChargeWindow;
+        }
+      } else if (fighter.vx < 0) {
+        fighter.x = p.x + p.w + fighter.w / 2;
+        fighter.vx = 0;
+        fighter.onWall = -1;
+        if (!fighter.onGround && prevVy > PHYSICS.minFallForWj) {
+          fighter.wjReady = true; fighter.wjWallSide = -1; fighter.wjTimer = PHYSICS.wjChargeWindow;
+        }
+      }
+    }
+  }
+
+  if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.minFallForWj) {
+    fighter.wjReady = true;
+    fighter.wjWallSide = fighter.onWall;
+    fighter.wjTimer = Math.max(fighter.wjTimer, PHYSICS.wjChargeWindow);
+  }
+
+  const prevBottom = fighter.y + fighter.h / 2;
+  const wasGround = fighter.onGround;
+  fighter.y += fighter.vy * dt;
+  fighter.onGround = false;
+
+  for (const p of activePlatforms) {
+    if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
+      if (p.type === 'startFloor' || p.type === 'upperFloor') {
+        if (fighter.vy >= 0 && prevBottom <= p.y + 18) {
+          fighter.y = p.y - fighter.h / 2;
+          fighter.vy = 0;
+          fighter.onGround = true;
+          fighter.wjReady = false;
+          fighter.wjTimer = 0;
+          fighter.coyoteTimer = PHYSICS.coyoteTime;
+        }
+      } else if (fighter.vy < 0) {
+        fighter.y = p.y + p.h + fighter.h / 2;
+        fighter.vy = 0;
+      }
+    }
+  }
+
+  if (wasGround && !fighter.onGround && fighter.vy >= 0) {
+    fighter.coyoteTimer = PHYSICS.coyoteTime;
+  }
+
+  if (gameMode === 'match' && fighter.y + fighter.h / 2 >= currentArena.abyssY) {
+    finishRoundByFall(isPlayer);
+  }
+}
+
+function checkAirHeadBounce() {
+  if (roundPaused || matchFinished || player.bounceCooldown > 0 || remotePeers.length === 0) return;
+  for (const peer of remotePeers) {
+    if (peer.mode && peer.mode !== gameMode) continue;
+    const dx = Math.abs(player.x - peer.x);
+    const dy = peer.y - player.y;
+    if (dx < 32 && dy > 6 && dy < 44 && player.vy >= -90) {
+      const forwardDir = (peer.x >= player.x ? 1 : -1) * (player.facing || 1);
+      player.vy = -PHYSICS.overJumpBoostVy;
+      player.vx = forwardDir * PHYSICS.overJumpBoostVx;
+      player.onGround = false;
+      player.dashCooldown = Math.max(0, player.dashCooldown - 0.45);
+      player.bounceCooldown = 0.24;
+      player.bounces++;
+      playTone(680, 'triangle', 0.16, 0.085, 260);
+      spawnParticles(player.x, player.y + player.h / 2, '#fde047', 12, 175);
+      addFloatingText(player.x, player.y - 26, 'IMPULSO EXTRA!', '#fde047');
+      break;
+    }
+  }
+}
+
+/* ================= CONTROLES DE BATALHA ================= */
+const keys = {};
+const btnLeftEl = document.getElementById('btn-left');
+const btnRightEl = document.getElementById('btn-right');
+const activeSlidePointers = new Map();
+
+function clearTouchInputs() {
+  activeSlidePointers.clear();
+  btnLeftEl.classList.remove('pressed');
+  btnRightEl.classList.remove('pressed');
+  document.getElementById('btn-jump').classList.remove('pressed');
+  document.getElementById('btn-dash').classList.remove('pressed');
+}
+
+function syncSlideButtonsVisual() {
+  let leftPressed = false;
+  let rightPressed = false;
+  for (const dir of activeSlidePointers.values()) {
+    if (dir === -1) leftPressed = true;
+    else if (dir === 1) rightPressed = true;
+  }
+  btnLeftEl.classList.toggle('pressed', leftPressed);
+  btnRightEl.classList.toggle('pressed', rightPressed);
+}
+
+function getButtonDirAtPoint(clientX, clientY) {
+  const hit = document.elementFromPoint(clientX, clientY);
+  if (hit) {
+    if (hit === btnLeftEl || btnLeftEl.contains(hit)) return -1;
+    if (hit === btnRightEl || btnRightEl.contains(hit)) return 1;
+  }
+  const lRect = btnLeftEl.getBoundingClientRect();
+  const rRect = btnRightEl.getBoundingClientRect();
+  if (clientY >= lRect.top - 32 && clientY <= lRect.bottom + 32) {
+    if (clientX >= lRect.left - 24 && clientX <= lRect.right + 8) return -1;
+    if (clientX > lRect.right + 8 && clientX <= rRect.right + 24) return 1;
+  }
+  return 0;
+}
+
+function handleSlidePointerDown(e, fallbackDir) {
+  if (gameMode !== 'match') return;
+  markUserInteraction();
+  e.preventDefault();
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+  activeSlidePointers.set(e.pointerId, getButtonDirAtPoint(e.clientX, e.clientY) || fallbackDir);
+  syncSlideButtonsVisual();
+}
+
+function handleSlidePointerMove(e) {
+  if (!activeSlidePointers.has(e.pointerId)) return;
+  e.preventDefault();
+  activeSlidePointers.set(e.pointerId, getButtonDirAtPoint(e.clientX, e.clientY));
+  syncSlideButtonsVisual();
+}
+
+function handleSlidePointerUp(e) {
+  if (!activeSlidePointers.has(e.pointerId)) return;
+  e.preventDefault();
+  activeSlidePointers.delete(e.pointerId);
+  syncSlideButtonsVisual();
+}
+
+btnLeftEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, -1));
+btnRightEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, 1));
+btnLeftEl.addEventListener('pointermove', handleSlidePointerMove);
+btnRightEl.addEventListener('pointermove', handleSlidePointerMove);
+btnLeftEl.addEventListener('pointerup', handleSlidePointerUp);
+btnRightEl.addEventListener('pointerup', handleSlidePointerUp);
+btnLeftEl.addEventListener('pointercancel', handleSlidePointerUp);
+btnRightEl.addEventListener('pointercancel', handleSlidePointerUp);
+window.addEventListener('pointerup', handleSlidePointerUp);
+window.addEventListener('pointercancel', handleSlidePointerUp);
+window.addEventListener('blur', clearTouchInputs);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearTouchInputs();
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeRoomsModal();
+    closeSkinShopModal();
+    closeRankingModal();
+  }
+  if (gameMode !== 'match' || document.activeElement === chatInputEl || document.activeElement === roomSearchInputEl) return;
+  markUserInteraction();
+  const k = e.key.toLowerCase();
+  if (!e.repeat && !keys[k]) {
+    if (k === 'w' || k === 'arrowup' || e.code === 'Space') {
+      e.preventDefault();
+      requestJump();
+    }
+    if (k === 'shift' || k === 'k') {
+      e.preventDefault();
+      const dx = (keys['a'] || keys['arrowleft']) ? -1 : ((keys['d'] || keys['arrowright']) ? 1 : player.facing);
+      const dy = (keys['w'] || keys['arrowup']) ? -0.55 : -0.25;
+      triggerDash(player, dx, dy, true);
+    }
+  }
+  keys[k] = true;
+});
+
+window.addEventListener('keyup', e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function bindPulse(id, fn) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => {
+    if (gameMode !== 'match') return;
+    markUserInteraction();
+    e.preventDefault();
+    el.classList.add('pressed');
+    fn();
+  });
+  const clear = () => el.classList.remove('pressed');
+  el.addEventListener('pointerup', clear);
+  el.addEventListener('pointercancel', clear);
+  el.addEventListener('pointerleave', clear);
+}
+
+bindPulse('btn-jump', requestJump);
+bindPulse('btn-dash', () => {
+  let touchDir = 0;
+  for (const dir of activeSlidePointers.values()) {
+    if (dir === -1 || dir === 1) { touchDir = dir; break; }
+  }
+  triggerDash(player, touchDir || player.facing, -0.45, true);
+});
+
+/* ================= HUD DA BATALHA ================= */
+const hudEls = {
+  dashFill: document.getElementById('dash-fill'),
+  dashTxt: document.getElementById('ui-dash-txt'),
+  jumpSpecialFill: document.getElementById('jump-special-fill'),
+  jumpTxt: document.getElementById('ui-jump-txt'),
+  playerName: document.getElementById('ui-player-name'),
+  modeBadge: document.getElementById('ui-mode-badge'),
+  roomCfg: document.getElementById('ui-room-cfg'),
+  bounces: document.getElementById('ui-bounces'),
+  rivalName: document.getElementById('ui-rival-name'),
+  score: document.getElementById('ui-score'),
+  matchWins: document.getElementById('ui-match-wins'),
+  btnDash: document.getElementById('btn-dash'),
+  dashCooldownLabel: document.getElementById('dash-cooldown-label'),
+  btnJump: document.getElementById('btn-jump'),
+  jumpCooldownLabel: document.getElementById('jump-cooldown-label')
+};
+
+let lastHudSyncAt = 0;
+function updateHUD(force = false) {
+  const now = performance.now();
+  if (!force && now - lastHudSyncAt < 80) return;
+  lastHudSyncAt = now;
+
+  const ddCd = Math.max(0, player.doubleDashCooldown || 0);
+  const isDashReady = ddCd <= 0;
+  const dashPct = Math.round(Math.max(0, Math.min(100, (1 - ddCd / PHYSICS.doubleDashCooldown) * 100)));
+
+  const djCd = Math.max(0, player.doubleJumpCooldown || 0);
+  const isJumpReady = djCd <= 0;
+  const jumpPct = Math.round(Math.max(0, Math.min(100, (1 - djCd / PHYSICS.doubleJumpCooldown) * 100)));
+
+  hudEls.btnDash.classList.toggle('special-ready', isDashReady);
+  hudEls.btnDash.classList.toggle('cooling', !isDashReady);
+  hudEls.dashCooldownLabel.textContent = isDashReady ? '2X DASH' : `${ddCd.toFixed(1)}s`;
+  hudEls.dashFill.style.width = `${dashPct}%`;
+  hudEls.dashFill.style.background = isDashReady ? 'linear-gradient(90deg, #eab308, #fde047)' : 'linear-gradient(90deg, #0284c7, #38bdf8)';
+  hudEls.dashTxt.textContent = isDashReady ? '2X Pronto!' : `${ddCd.toFixed(1)}s`;
+
+  hudEls.btnJump.classList.toggle('special-ready', isJumpReady);
+  hudEls.btnJump.classList.toggle('cooling', !isJumpReady);
+  hudEls.jumpCooldownLabel.textContent = isJumpReady ? '2X PULO' : `${djCd.toFixed(1)}s`;
+  hudEls.jumpSpecialFill.style.width = `${jumpPct}%`;
+  hudEls.jumpSpecialFill.style.background = isJumpReady ? 'linear-gradient(90deg, #eab308, #fde047)' : 'linear-gradient(90deg, #0284c7, #38bdf8)';
+  hudEls.jumpTxt.textContent = isJumpReady ? '2X Pronto!' : `${djCd.toFixed(1)}s`;
+
+  hudEls.playerName.textContent = playerDisplayName;
+  hudEls.modeBadge.textContent = roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`;
+  hudEls.roomCfg.textContent = `${currentArena.name} • ${roomConfig.totalRounds}R`;
+  hudEls.bounces.textContent = player.bounces;
+  hudEls.rivalName.textContent = rival.name;
+  hudEls.score.textContent = `${playerRoundWins} - ${rivalRoundWins}`;
+  hudEls.matchWins.textContent = player.matchWins;
+}
+
+/* ================= LOOP & RENDERIZAÇÃO ================= */
+let lastTime = performance.now();
+const STATE_SEND_INTERVAL = isMobileDevice() ? 50 : 33;
+
+function update(dt, now) {
+  if (!lobbyReady) return;
+
+  if (gameMode === 'match') {
+    let moveInput = 0;
+    if (document.activeElement !== chatInputEl && document.activeElement !== roomSearchInputEl) {
+      if (keys['a'] || keys['arrowleft']) moveInput -= 1;
+      if (keys['d'] || keys['arrowright']) moveInput += 1;
+      for (const dir of activeSlidePointers.values()) {
+        if (dir === -1 || dir === 1) { moveInput = dir; break; }
+      }
+    }
+
+    if (!roundPaused && !matchFinished) {
+      stepFighter(player, moveInput, dt, true);
+      resolveFighterCollisions(dt);
+      checkAirHeadBounce();
+    }
+
+    const smoothFactor = Math.min(1, 20 * dt);
+    for (const peer of remotePeers) {
+      peer.staggerTimer = Math.max(0, (peer.staggerTimer || 0) - dt);
+      if (peer.staggerTimer <= 0) peer.staggerTilt = (peer.staggerTilt || 0) * Math.pow(0.05, dt);
+      if (Number.isFinite(peer.targetX)) {
+        peer.targetX += (peer.targetVx || 0) * dt * 0.65;
+        peer.x += (peer.targetX - peer.x) * smoothFactor;
+      }
+      if (Number.isFinite(peer.targetY)) {
+        peer.targetY += (peer.targetVy || 0) * dt * 0.65;
+        peer.y += (peer.targetY - peer.y) * smoothFactor;
+      }
+    }
+
+    if (now - lastStateSentAt >= STATE_SEND_INTERVAL) {
+      lastStateSentAt = now;
+      sendSocket({
+        type: 'state',
+        x: Math.round(player.x),
+        y: Math.round(player.y),
+        vx: Math.round(player.vx),
+        vy: Math.round(player.vy),
+        facing: player.facing,
+        mode: gameMode,
+        hasConicalHat: Boolean(hasConicalHat)
+      });
+    }
+
+    if (currentArena.petals) {
+      for (const pt of currentArena.petals) {
+        pt.y += pt.speedY * dt;
+        pt.x += pt.drift * dt;
+        if (pt.y > currentArena.abyssY) { pt.y = 40; pt.x = Math.random() * currentArena.width; }
+        if (pt.x < 32) pt.x = currentArena.width - 40;
+        if (pt.x > currentArena.width - 32) pt.x = 40;
+      }
+    }
+
+    updateCamera(dt, false);
+    camera.shake = Math.max(0, camera.shake - 24 * dt);
+    updateHUD(false);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 30 * dt; ft.life -= dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+function drawArenaBackdrop() {
+  const cx = currentArena.width * 0.5;
+  const cy = currentArena.height * 0.42;
+  const aura = ctx.createRadialGradient(cx, cy, 30, cx, cy, 520);
+  aura.addColorStop(0, currentArena.hardcore ? 'rgba(250, 204, 21, 0.12)' : 'rgba(56, 189, 248, 0.14)');
+  aura.addColorStop(1, 'rgba(8, 16, 36, 0)');
+  ctx.fillStyle = aura;
+  ctx.fillRect(0, 0, currentArena.width, currentArena.height);
+
+  if (currentArena.theme === 'hardcore') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(570, 80);
+    ctx.lineTo(570, currentArena.abyssY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.72)';
+    ctx.font = 'bold 11.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('HARDCORE • PISO ÚNICO CENTRAL', 570, 435);
+    ctx.restore();
+  } else if (currentArena.theme === 'forest') {
+    for (const t of currentArena.trees) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(t.x - t.trunkW * 0.5, t.baseY - t.h, t.trunkW, t.h);
+      ctx.beginPath();
+      ctx.arc(t.x, t.baseY - t.h, t.canopyR, 0, 6.283185);
+      ctx.fillStyle = t.hue;
+      ctx.globalAlpha = 0.85;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = t.glow;
+      ctx.globalAlpha = 0.52;
+      ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.arc(t.x - t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, 6.283185);
+      ctx.arc(t.x + t.canopyR * 0.45, t.baseY - t.h + 14, t.canopyR * 0.68, 0, 6.283185);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  } else if (currentArena.theme === 'sakura') {
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 8;
+    for (const g of currentArena.toriis) {
+      ctx.strokeStyle = g.color;
+      ctx.beginPath();
+      ctx.moveTo(g.x - g.w * 0.36, g.y + g.h);
+      ctx.lineTo(g.x - g.w * 0.36, g.y);
+      ctx.moveTo(g.x + g.w * 0.36, g.y + g.h);
+      ctx.lineTo(g.x + g.w * 0.36, g.y);
+      ctx.moveTo(g.x - g.w * 0.56, g.y - 6);
+      ctx.quadraticCurveTo(g.x, g.y + 8, g.x + g.w * 0.56, g.y - 6);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fbcfe8';
+    ctx.globalAlpha = 0.85;
+    for (const pt of currentArena.petals) {
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, pt.r * 1.4, pt.r * 0.8, 0.5, 0, 6.283185);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (currentArena.theme === 'mushrooms') {
+    for (const m of currentArena.mushrooms) {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(m.x - 9, m.baseY - m.stemH, 18, m.stemH);
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.baseY - m.stemH, m.capRx, m.capRy, 0, Math.PI, 6.283185);
+      ctx.fillStyle = m.color;
+      ctx.globalAlpha = 0.78;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(m.x - m.capRx * 0.35, m.baseY - m.stemH - m.capRy * 0.35, 4.2, 0, 6.283185);
+      ctx.arc(m.x + m.capRx * 0.25, m.baseY - m.stemH - m.capRy * 0.45, 3.2, 0, 6.283185);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  } else if (currentArena.theme === 'dojo') {
+    for (const l of currentArena.lanterns) {
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(l.x, 32);
+      ctx.lineTo(l.x, l.y - 12);
+      ctx.stroke();
+
+      const glow = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, 32);
+      glow.addColorStop(0, l.color);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, 32, 0, 6.283185);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, 12, 0, 6.283185);
+      ctx.fillStyle = l.color;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  } else if (currentArena.theme === 'starcliff') {
+    const nowSec = performance.now() * 0.003;
+    ctx.fillStyle = '#f0f9ff';
+    for (const st of currentArena.stars) {
+      ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(nowSec + st.phase));
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, 6.283185);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fef08a';
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.arc(920, 125, 28, 0, 6.283185);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#1e3557';
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.5)';
+    ctx.lineWidth = 1.6;
+    for (const pil of currentArena.pillars) {
+      ctx.fillRect(pil.x, pil.y, pil.w, pil.h);
+      ctx.strokeRect(pil.x, pil.y, pil.w, pil.h);
+    }
+  } else if (currentArena.theme === 'crystals') {
+    ctx.lineWidth = 2;
+    for (const cr of currentArena.crystals) {
+      ctx.fillStyle = cr.color;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.globalAlpha = 0.68;
+      ctx.beginPath();
+      ctx.moveTo(cr.x - cr.w * 0.5, cr.baseY);
+      ctx.lineTo(cr.x - cr.w * 0.22, cr.baseY - cr.h);
+      ctx.lineTo(cr.x + cr.w * 0.22, cr.baseY - cr.h);
+      ctx.lineTo(cr.x + cr.w * 0.5, cr.baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 0.85;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawGroundShadow(f) {
+  let nearestY = null;
+  for (const p of activePlatforms) {
+    if (p.type === 'wall') continue;
+    if (f.x >= p.x - 6 && f.x <= p.x + p.w + 6 && p.y >= f.y + f.h * 0.5 - 4) {
+      if (nearestY === null || p.y < nearestY) {
+        nearestY = p.y;
+      }
+    }
+  }
+  if (nearestY === null) return;
+  const dist = Math.max(0, nearestY - (f.y + f.h * 0.5));
+  if (dist > 140) return;
+  const factor = 1 - dist / 140;
+  ctx.save();
+  ctx.fillStyle = `rgba(2, 6, 23, ${0.48 * factor})`;
+  ctx.beginPath();
+  ctx.ellipse(f.x, nearestY + 1, (f.w * 0.55) * (0.5 + 0.5 * factor), 3.5 * factor, 0, 0, 6.283185);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
+  drawGroundShadow(f);
+
+  if (Array.isArray(f.trail)) {
+    for (const tr of f.trail) {
+      ctx.save();
+      ctx.translate(tr.x, tr.y);
+      ctx.globalAlpha = Math.max(0, tr.alpha * 0.55);
+      ctx.fillStyle = tr.color || skinObj.body;
+      drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.save();
+  ctx.translate(f.x, f.y);
+
+  let scaleX = 1, scaleY = 1, rotAngle = f.tilt || 0, earLift = 0;
+  if (f.dashTimer > 0) {
+    scaleX = f.isDoubleDashActive ? 1.24 : 1.15;
+    scaleY = f.isDoubleDashActive ? 0.82 : 0.88;
+    rotAngle = (f.facing || 1) * (f.isDoubleDashActive ? 0.22 : 0.14);
+    earLift = -2;
+  } else if (!f.onGround) {
+    const vy = f.vy || 0;
+    if (vy < -80) { scaleX = 0.91; scaleY = 1.1; earLift = 2.5; }
+    else if (vy > 120) { scaleX = 1.07; scaleY = 0.93; earLift = -1.5; }
+  }
+
+  ctx.rotate(rotAngle);
+  ctx.scale(scaleX, scaleY);
+
+  if (isMe && (f.doubleJumpAnimTimer || 0) > 0) {
+    const p = 1 - (f.doubleJumpAnimTimer / 0.35);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, f.h * 0.5 + 4, 14 + p * 16, 5 + p * 5, 0, 0, 6.283185);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (isMe && f.wjReady) {
+    ctx.beginPath();
+    ctx.arc(0, 0, f.w * 0.85, 0, 6.283185);
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (isMe && f.isDoubleDashActive) {
+    ctx.beginPath();
+    ctx.arc(0, 0, f.w * 0.95, 0, 6.283185);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  drawCharacterSprite(ctx, skinObj, {
+    earLift,
+    bambooSway: Math.sin(nowSec * 4 + (f.x || 0) * 0.02) * 0.6,
+    facing: f.facing || 1,
+    strokeColor: f.staggerTimer > 0 ? '#facc15' : (isMe && f.isDoubleDashActive ? '#fde047' : (isMe ? '#ffffff' : '#0f172a')),
+    lineWidth: isMe ? 2.3 : 1.8,
+    showTail: true,
+    tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5,
+    conicalHat: f.hasConicalHat !== undefined && f.hasConicalHat !== null
+      ? parseClientBoolean(f.hasConicalHat, true)
+      : true
+  });
+
+  ctx.restore();
+
+  ctx.fillStyle = isMe ? '#f8fafc' : '#e2e8f0';
+  ctx.font = isMe ? 'bold 11.5px sans-serif' : 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, f.x, f.y - f.h * 0.5 - 22);
+}
+
+function draw(now = performance.now()) {
+  const nowSec = now * 0.001;
+
+  if (gameMode !== 'match') {
+    ctx.fillStyle = cachedBgLobby;
+    ctx.fillRect(0, 0, W, H);
+
+    const glowGrad = ctx.createRadialGradient(W * 0.5, H * 0.52, 16, W * 0.5, H * 0.52, Math.max(W, H) * 0.45);
+    glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+    glowGrad.addColorStop(0.45, 'rgba(250, 204, 21, 0.07)');
+    glowGrad.addColorStop(1, 'rgba(6, 10, 20, 0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.55, Math.min(W, H) * 0.34, 0, 6.283185);
+    ctx.stroke();
+
+    if (lobbyReady) {
+      drawHeroShowcaseCanvas(nowSec);
+    }
+    return;
+  }
+
+  const sx = camera.shake > 0.1 ? (Math.random() - 0.5) * camera.shake : 0;
+  const sy = camera.shake > 0.1 ? (Math.random() - 0.5) * camera.shake : 0;
+
+  ctx.fillStyle = cachedBgMatch;
+  ctx.fillRect(0, 0, W, H);
+
+  if (!isMobileDevice()) {
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.055)';
+    ctx.lineWidth = 1;
+    const gridSize = 60 * camera.zoom;
+    const offsetX = -((camera.x * camera.zoom) % gridSize);
+    const offsetY = -((camera.y * camera.zoom) % gridSize);
+    ctx.beginPath();
+    for (let x = offsetX; x < W; x += gridSize) {
+      ctx.moveTo(x, 0); ctx.lineTo(x, H);
+    }
+    for (let y = offsetY; y < H; y += gridSize) {
+      ctx.moveTo(0, y); ctx.lineTo(W, y);
+    }
+    ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.scale(camera.zoom, camera.zoom);
+  ctx.translate(-camera.x + sx, -camera.y + sy);
+
+  drawArenaBackdrop();
+
+  const viewW = W / camera.zoom;
+  const viewH = H / camera.zoom;
+  const abyssLeft = Math.min(-40, camera.x - 40);
+  const abyssWidth = Math.max(viewW + 160, currentArena.width + 160);
+  const abyssHeight = Math.max(180, (camera.y + viewH) - currentArena.abyssY + 120);
+
+  ctx.fillStyle = 'rgba(185, 28, 28, 0.36)';
+  ctx.fillRect(abyssLeft, currentArena.abyssY, abyssWidth, abyssHeight);
+
+  ctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(abyssLeft, currentArena.abyssY);
+  ctx.lineTo(abyssLeft + abyssWidth, currentArena.abyssY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  for (const p of activePlatforms) {
+    if (p.type === 'wall') continue;
+    if (p.type === 'upperFloor') {
+      const uGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      uGrad.addColorStop(0, '#1e3a5f');
+      uGrad.addColorStop(1, '#0d1f38');
+      ctx.fillStyle = uGrad;
+      ctx.strokeStyle = p.color || '#38bdf8';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2);
+    } else if (p.hardcore) {
+      const hGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      hGrad.addColorStop(0, '#452b0d');
+      hGrad.addColorStop(1, '#271a0a');
+      ctx.fillStyle = hGrad;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2);
+    } else {
+      const fGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      fGrad.addColorStop(0, '#193b63');
+      fGrad.addColorStop(1, '#0f2942');
+      ctx.fillStyle = fGrad;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.42)';
+      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2.5);
+    }
+  }
+
+  for (const peer of remotePeers) {
+    if (peer.mode && peer.mode !== 'match') continue;
+    const sk = getSkinById(peer.skinId);
+    const peerOnGround = Math.abs((peer.y + 15) - currentArena.startFloorY) < 4;
+    drawFighter(
+      {
+        x: peer.x,
+        y: peer.y,
+        vy: peer.targetVy || 0,
+        onGround: peerOnGround,
+        dashTimer: 0,
+        w: 28,
+        h: 30,
+        facing: peer.facing || 1,
+        wjReady: false,
+        staggerTimer: peer.staggerTimer || 0,
+        tilt: peer.staggerTilt || 0,
+        hasConicalHat: peer.hasConicalHat !== undefined && peer.hasConicalHat !== null
+          ? parseClientBoolean(peer.hasConicalHat, true)
+          : true
+      },
+      sk,
+      peer.name || 'Jogador',
+      false,
+      nowSec
+    );
+  }
+
+  drawFighter(
+    { ...player, tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0, hasConicalHat: Boolean(hasConicalHat) },
+    currentSkin,
+    playerDisplayName,
+    true,
+    nowSec
+  );
+
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283185); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  for (const ft of floatingTexts) {
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.fillStyle = ft.color;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt, now);
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+syncSoundButtons();
+renderLobbySkins();
+renderCreateRoomOptions();
+renderPublicRooms();
+renderStagingAndPresence();
+tryAutoLoginWithSavedToken();
+requestAnimationFrame(loop);
+</script>
+
+<script id="eldash-store-update-js">
+(function () {
+  const SHOP_ITEM_META = {
+    cyan_rat: { category: 'skins', price: 0, accent: '#38bdf8' },
+    sakura_rat: { category: 'skins', price: 1, accent: '#f472b6' },
+    amber_rat: { category: 'skins', price: 2, accent: '#fbbf24' },
+    mint_rat: { category: 'skins', price: 3, accent: '#34d399' },
+    violet_rat: { category: 'skins', price: 4, accent: '#c084fc' },
+    crimson_rat: { category: 'skins', price: 6, accent: '#f87171' },
+    conical_hat_acc: { category: 'accessories', price: 0, accent: '#f59e0b' },
+    trail_spark_eff: { category: 'effects', price: 2, accent: '#fde047' },
+    trail_sakura_eff: { category: 'effects', price: 3, accent: '#fbcfe8' }
+  };
+
+  let activeShopTab = 'skins';
+  let activeShopSection = 'shop';
+  let previewSpinAngle = 0;
+  let previewSpinTimer = null;
+  let previewFrame = null;
+
+  function getSkinCatalog() {
+    try {
+      if (typeof SKINS !== 'undefined' && Array.isArray(SKINS) && SKINS.length) return SKINS;
+      if (typeof currentSkin !== 'undefined' && currentSkin) return [currentSkin];
+    } catch (e) {}
+    return [{
+      id: 'cyan_rat', name: 'Aether Ciano',
+      body: '#38bdf8', ear: '#bae6fd', hat: '#f59e0b', hatShade: '#d97706'
+    }];
+  }
+
+  function getCurrentSkinObj() {
+    const catalog = getSkinCatalog();
+    try {
+      if (typeof currentSkin !== 'undefined' && currentSkin) {
+        return catalog.find(s => s.id === currentSkin.id) || currentSkin;
+      }
+    } catch (e) {}
+    return catalog[0];
+  }
+
+  function ensurePreviewState() {
+    const catalog = getSkinCatalog();
+    const base = getCurrentSkinObj();
+    if (!window.previewSkin || !catalog.some(s => s.id === window.previewSkin.id)) {
+      window.previewSkin = { ...base };
+    }
+    return window.previewSkin;
+  }
+
+  function getOwnedSkinIds() {
+    try {
+      if (typeof player !== 'undefined' && player && Array.isArray(player.ownedSkins)) {
+        return new Set(player.ownedSkins);
+      }
+    } catch (e) {}
+    return new Set(getSkinCatalog().map(s => s.id));
+  }
+
+  function getHatEquippedState() {
+    try {
+      if (typeof hasConicalHat !== 'undefined') return Boolean(hasConicalHat);
+    } catch (e) {}
+    return true;
+  }
+
+  function setHatEquippedState(value) {
+    try {
+      if (typeof hasConicalHat !== 'undefined') hasConicalHat = Boolean(value);
+      if (typeof syncHatVisuals === 'function') syncHatVisuals();
+      if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
+      if (typeof renderLobbySkins === 'function') renderLobbySkins();
+    } catch (e) {
+      console.warn('Não foi possível atualizar o chapéu:', e);
+    }
+  }
+
+  function paintCardBackdrop(canvas, skinObj, index) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width || 180, h = canvas.height || 120;
+    const accent = (SHOP_ITEM_META[skinObj.id] || {}).accent || skinObj.body || '#38bdf8';
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.globalAlpha = .16;
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(w * (.25 + (index % 3) * .22), h * .35, Math.max(w, h) * .38, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = skinObj.ear || '#bae6fd';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(0, h * (.72 + (index % 2) * .08));
+    ctx.quadraticCurveTo(w * .5, h * .45, w, h * .78);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawShopFittingStage() {
+    const canvas = document.getElementById('shop-preview-avatar');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const skin = ensurePreviewState();
+    const hatOn = getHatEquippedState();
+    const t = performance.now() * .001;
+    const w = canvas.width, h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(125,211,252,.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(w * .5, h * .78, w * .28, 10, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    const bob = Math.sin(t * 3.2) * 3;
+    const scaleX = Math.max(.28, Math.abs(Math.cos(previewSpinAngle)));
+    ctx.save();
+    ctx.translate(w * .5, h * .56 + bob);
+    ctx.scale(scaleX * 1.65, 1.65);
+    try {
+      if (typeof drawCharacterSprite === 'function') {
+        drawCharacterSprite(ctx, skin, {
+          earLift: Math.sin(t * 4) * 1.2,
+          bambooSway: Math.sin(t * 3.5) * .6,
+          facing: Math.cos(previewSpinAngle) >= 0 ? 1 : -1,
+          strokeColor: '#fff', lineWidth: 2, showTail: true,
+          tailWave: Math.sin(t * 5.5) * 2.2, conicalHat: hatOn
+        });
+      } else {
+        ctx.fillStyle = skin.body || '#38bdf8';
+        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+      }
+    } catch (e) {
+      ctx.fillStyle = skin.body || '#38bdf8';
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    const title = document.getElementById('shop-active-skin-title');
+    const subtitle = document.getElementById('shop-hat-status-caption');
+    const equipBtn = document.getElementById('btn-equip-preview');
+    const active = getCurrentSkinObj();
+    const owned = getOwnedSkinIds();
+    if (title) title.textContent = skin.name || 'Personagem';
+    if (subtitle) subtitle.textContent = `Conical Hat: ${hatOn ? 'Equipado' : 'Desequipado'}`;
+    if (equipBtn) {
+      const equipped = active && active.id === skin.id;
+      const isOwned = owned.has(skin.id);
+      const price = (SHOP_ITEM_META[skin.id] || {}).price || 0;
+      equipBtn.textContent = equipped ? 'Equipado' : (isOwned ? 'Equipar' : `Desbloquear (${price} vitórias)`);
+      equipBtn.disabled = Boolean(equipped);
+    }
+  }
+
+  window.drawShopFittingStage = drawShopFittingStage;
+
+  window.rotateShopPreview360 = function () {
+    if (previewSpinTimer) clearInterval(previewSpinTimer);
+    let steps = 0;
+    const total = 24;
+    previewSpinTimer = setInterval(() => {
+      steps++;
+      previewSpinAngle += Math.PI * 2 / total;
+      drawShopFittingStage();
+      if (steps >= total) {
+        clearInterval(previewSpinTimer);
+        previewSpinTimer = null;
+        previewSpinAngle = 0;
+        drawShopFittingStage();
+      }
+    }, 24);
+  };
+
+  window.previewSkinInShop = function (id) {
+    const found = getSkinCatalog().find(s => s.id === id);
+    if (!found) return;
+    window.previewSkin = { ...found };
+    drawShopFittingStage();
+    renderSkinShopModal();
+  };
+
+  window.equipSkinFromShop = function (id) {
+    const found = getSkinCatalog().find(s => s.id === id);
+    if (!found) return;
+    const owned = getOwnedSkinIds();
+    const meta = SHOP_ITEM_META[id] || { price: 0 };
+    if (!owned.has(id)) {
+      const wins = (typeof player !== 'undefined' && player) ? Number(player.matchWins) || 0 : 0;
+      if (wins < meta.price) {
+        if (typeof showBanner === 'function') showBanner('VITÓRIAS INSUFICIENTES', `Você precisa de ${meta.price} vitória(s) para desbloquear ${found.name}.`, 1600);
+        return;
+      }
+      if (typeof player !== 'undefined' && player) {
+        if (!Array.isArray(player.ownedSkins)) player.ownedSkins = Array.from(owned);
+        if (!player.ownedSkins.includes(id)) player.ownedSkins.push(id);
+      }
+    }
+    try {
+      if (typeof currentSkin !== 'undefined') currentSkin = found;
+      window.previewSkin = { ...found };
+      if (typeof applySkinSelection === 'function') applySkinSelection(found.id, true);
+      if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
+      if (typeof renderLobbySkins === 'function') renderLobbySkins();
+    } catch (e) {
+      console.warn('Falha ao equipar skin:', e);
+    }
+    drawShopFittingStage();
+    renderSkinShopModal();
+  };
+
+  window.setShopCategoryTab = function (cat) {
+    activeShopTab = cat;
+    renderSkinShopModal();
+  };
+  window.setShopSectionTab = function (section) {
+    activeShopSection = section;
+    renderSkinShopModal();
+  };
+
+  function renderSkinShopModal() {
+    const grid = document.getElementById('shop-skins-grid');
+    if (!grid) return;
+    const catalog = getSkinCatalog();
+    const owned = getOwnedSkinIds();
+    const active = getCurrentSkinObj();
+    const preview = ensurePreviewState();
+
+    ['skins', 'accessories', 'effects'].forEach(cat => {
+      const el = document.getElementById(`cat-tab-${cat}`);
+      if (el) el.classList.toggle('active', activeShopTab === cat);
+    });
+    const shopTab = document.getElementById('tab-shop-catalog');
+    const mineTab = document.getElementById('tab-shop-mine');
+    if (shopTab) shopTab.classList.toggle('active', activeShopSection === 'shop');
+    if (mineTab) mineTab.classList.toggle('active', activeShopSection === 'mine');
+
+    const hatOn = getHatEquippedState();
+    const hatBtn = document.getElementById('btn-toggle-conical-hat');
+    const hatBadge = document.getElementById('shop-hat-badge');
+    if (hatBtn) {
+      hatBtn.textContent = hatOn ? 'Desequipar' : 'Equipar';
+      hatBtn.classList.toggle('equipped', hatOn);
+      hatBtn.onclick = () => {
+        setHatEquippedState(!getHatEquippedState());
+        drawShopFittingStage();
+        renderSkinShopModal();
+      };
+    }
+    if (hatBadge) hatBadge.textContent = hatOn ? 'Ativo' : 'Inativo';
+
+    let items = activeShopTab === 'skins' ? catalog : [];
+    if (activeShopSection === 'mine') items = items.filter(item => owned.has(item.id));
+    const title = document.getElementById('shop-grid-section-title');
+    const count = document.getElementById('shop-my-skins-count');
+    if (title) title.textContent = activeShopTab === 'skins'
+      ? (activeShopSection === 'mine' ? 'Minhas Skins' : 'Catálogo de Skins')
+      : (activeShopTab === 'accessories' ? 'Acessórios' : 'Efeitos');
+    if (count) count.textContent = `${owned.size}/${catalog.length} Skins`;
+
+    if (!items.length) {
+      grid.innerHTML = `<div class="shop-empty-state">${activeShopTab === 'skins' ? 'Você ainda não possui skins nesta lista.' : 'Novos itens desta categoria serão adicionados em uma próxima atualização.'}</div>`;
+      drawShopFittingStage();
+      return;
+    }
+
+    grid.innerHTML = items.map((skin) => {
+      const equipped = active && active.id === skin.id;
+      const isPreview = preview && preview.id === skin.id;
+      const isOwned = owned.has(skin.id);
+      const price = (SHOP_ITEM_META[skin.id] || {}).price || 0;
+      const label = isOwned ? (equipped ? 'EQUIPADA' : 'OBTIDA') : (price === 0 ? 'GRÁTIS' : `${price} VITÓRIA${price > 1 ? 'S' : ''}`);
+      return `<div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreview ? 'previewing' : ''}" data-shop-skin="${skin.id}">
+        <canvas class="shop-card-bg-canvas" width="180" height="120"></canvas>
+        <div class="shop-skin-top"><span class="shop-skin-price">${label}</span></div>
+        <canvas class="shop-skin-avatar" data-skin-id="${skin.id}" width="96" height="96"></canvas>
+        <div class="shop-skin-name">${String(skin.name || 'Skin').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</div>
+        <button type="button" class="shop-skin-action-btn ${equipped ? 'equipped' : 'equip'}" data-equip-skin="${skin.id}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipado' : (isOwned ? 'Equipar' : 'Desbloquear')}</button>
+      </div>`;
+    }).join('');
+
+    grid.querySelectorAll('.shop-skin-item').forEach(card => {
+      const id = card.getAttribute('data-shop-skin');
+      card.addEventListener('click', () => window.previewSkinInShop(id));
+      const bg = card.querySelector('.shop-card-bg-canvas');
+      const skin = catalog.find(item => item.id === id);
+      paintCardBackdrop(bg, skin, catalog.indexOf(skin));
+    });
+    grid.querySelectorAll('[data-equip-skin]').forEach(button => {
+      button.addEventListener('click', event => {
+        event.stopPropagation();
+        window.equipSkinFromShop(button.getAttribute('data-equip-skin'));
+      });
+    });
+    grid.querySelectorAll('.shop-skin-avatar').forEach(canvas => {
+      const skin = catalog.find(item => item.id === canvas.dataset.skinId);
+      try {
+        if (typeof drawAvatarPortrait === 'function') drawAvatarPortrait(canvas, skin, hatOn);
+        else {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = skin.body || '#38bdf8';
+          ctx.beginPath(); ctx.arc(48, 48, 28, 0, Math.PI * 2); ctx.fill();
+        }
+      } catch (e) {}
+    });
+    drawShopFittingStage();
+  }
+
+  window.renderSkinShopModal = renderSkinShopModal;
+
+  window.openSkinShopModal = function () {
+    const backdrop = document.getElementById('skin-shop-modal-backdrop');
+    if (!backdrop) return;
+    ensurePreviewState();
+    renderSkinShopModal();
+    backdrop.classList.add('open');
+  };
+  window.closeSkinShopModal = function () {
+    const backdrop = document.getElementById('skin-shop-modal-backdrop');
+    if (backdrop) backdrop.classList.remove('open');
+    if (previewSpinTimer) {
+      clearInterval(previewSpinTimer);
+      previewSpinTimer = null;
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const openBtn = document.getElementById('btn-open-skin-shop');
+    const closeBtn = document.getElementById('btn-close-skin-shop');
+    const backdrop = document.getElementById('skin-shop-modal-backdrop');
+    if (openBtn) openBtn.addEventListener('click', window.openSkinShopModal);
+    if (closeBtn) closeBtn.addEventListener('click', window.closeSkinShopModal);
+    if (backdrop) backdrop.addEventListener('click', event => {
+      if (event.target === backdrop) window.closeSkinShopModal();
+    });
+    const rotateBtn = document.getElementById('btn-rotate-preview');
+    const equipPreviewBtn = document.getElementById('btn-equip-preview');
+    if (equipPreviewBtn) equipPreviewBtn.addEventListener('click', () => {
+      const skin = ensurePreviewState();
+      window.equipSkinFromShop(skin.id);
+    });
+    if (rotateBtn) rotateBtn.addEventListener('click', window.rotateShopPreview360);
+    if (backdrop) {
+      previewFrame = window.setInterval(() => {
+        if (backdrop.classList.contains('open')) drawShopFittingStage();
+      }, 50);
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
