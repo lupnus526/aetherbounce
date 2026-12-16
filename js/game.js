@@ -456,15 +456,7 @@ const btnAcceptInviteEl = document.getElementById("btn-accept-invite");
 const btnDeclineInviteEl = document.getElementById("btn-decline-invite");
 
 // Referências da loja de skins (reutilizadas caso já tenham sido declaradas noutro script)
-const skinShopModalBackdropEl = window.skinShopModalBackdropEl || document.getElementById("skin-shop-modal-backdrop");
-const btnCloseSkinShopEl = window.btnCloseSkinShopEl || document.getElementById("btn-close-skin-shop");
-const shopPreviewAvatarEl = window.shopPreviewAvatarEl || document.getElementById("shop-preview-avatar");
-const shopActiveSkinTitleEl = window.shopActiveSkinTitleEl || document.getElementById("shop-active-skin-title");
-const shopHatStatusCaptionEl = window.shopHatStatusCaptionEl || document.getElementById("shop-hat-status-caption");
-const shopHatBadgeEl = window.shopHatBadgeEl || document.getElementById("shop-hat-badge");
-const btnToggleConicalHatEl = window.btnToggleConicalHatEl || document.getElementById("btn-toggle-conical-hat");
-const shopSkinsGridEl = window.shopSkinsGridEl || document.getElementById("shop-skins-grid");
-const shopMySkinsCountEl = window.shopMySkinsCountEl || document.getElementById("shop-my-skins-count");
+
 
 const playerAvatarEl = document.getElementById("ui-player-avatar");
 const rivalAvatarEl = document.getElementById("ui-rival-avatar");
