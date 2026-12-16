@@ -1,5 +1,5 @@
 /* =============== ESTILOS BÁSICOS + LOJA COM PROVADOR FLUTUANTE =============== */
-const SKINS = [
+const SKINS = window.SKINS || [
   {
     id: 'cyan_rat',
     name: 'Aether Ciano',
@@ -86,7 +86,7 @@ const SKINS = [
   }
 ];
 
-const SHOP_ACCESSORIES = [
+const SHOP_ACCESSORIES = window.SHOP_ACCESSORIES || [
   {
     id: 'conical_hat',
     name: 'Conical Hat',
@@ -98,7 +98,7 @@ const SHOP_ACCESSORIES = [
   }
 ];
 
-const SHOP_EFFECTS = [
+const SHOP_EFFECTS = window.SHOP_EFFECTS || [
   {
     id: 'aura_default',
     name: 'Brilho Padrão',
@@ -110,15 +110,15 @@ const SHOP_EFFECTS = [
   }
 ];
 
-let currentSkin = SKINS[0];
-let hasConicalHat = true;
-let previewSkin = SKINS[0];
-let previewConicalHat = true;
-let previewYawAngle = 0;
-let activeShopTab = 'skins';
-let activeShopSection = 'shop';
-let playerDisplayName = 'Jogador';
-let lobbyReady = false;
+var currentSkin = window.currentSkin || SKINS[0];
+var hasConicalHat = window.hasConicalHat !== undefined ? window.hasConicalHat : true;
+var previewSkin = window.previewSkin || SKINS[0];
+var previewConicalHat = window.previewConicalHat !== undefined ? window.previewConicalHat : true;
+var previewYawAngle = window.previewYawAngle || 0;
+var activeShopTab = window.activeShopTab || 'skins';
+var activeShopSection = window.activeShopSection || 'shop';
+var playerDisplayName = window.playerDisplayName || 'Jogador';
+var lobbyReady = window.lobbyReady || false;
 
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
@@ -152,10 +152,10 @@ function formatItemPrice(price) {
 }
 
 /* =============== CÓDIGO DA BANCADA DE SKINS =============== */
-const EAR_CONFIG = { mode: 'long', rx: 4, ry: 9.5, y: -22, color: '#000000' };
-const HAT_CONFIG = { type: 'kawaii', y: -2.5, color: '#322a2a' };
-const BACK_CONFIG = { type: 'bow', x: -10.5, rot: -0.4 };
-const BODY_RGB = { r: 0, g: 0, b: 0 };
+const EAR_CONFIG = window.EAR_CONFIG || { mode: 'long', rx: 4, ry: 9.5, y: -22, color: '#000000' };
+const HAT_CONFIG = window.HAT_CONFIG || { type: 'kawaii', y: -2.5, color: '#322a2a' };
+const BACK_CONFIG = window.BACK_CONFIG || { type: 'bow', x: -10.5, rot: -0.4 };
+const BODY_RGB = window.BODY_RGB || { r: 0, g: 0, b: 0 };
 
 function rgbToHex(r, g, b) {
   return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
