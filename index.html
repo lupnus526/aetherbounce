@@ -4238,6 +4238,7 @@ window.addEventListener('keydown', e => {
 });
 
 window.addEventListener('keyup', e => {
+  if (!e || typeof e.key !== 'string') return;
   keys[e.key.toLowerCase()] = false;
 });
 
