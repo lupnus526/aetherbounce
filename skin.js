@@ -8,7 +8,7 @@ const SHOP_ACCESSORIES = [
     category: 'accessories',
     subtitle: 'Chapéu Cônico',
     price: 100,
-    unlocked: true,
+    unlocked: false,
     bgTheme: 'solar'
   }
 ];
@@ -60,13 +60,18 @@ const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
 const shopHatStatusCaptionEl = document.getElementById('shop-hat-status-caption');
 const shopHatBadgeEl = document.getElementById('shop-hat-badge');
 
-function getHeadAccessoryBoxEl() {
-  return (
-    document.getElementById('shop-head-accessory-box') ||
-    document.getElementById('shop-accessory-box') ||
-    document.querySelector('[data-head-accessory-box]') ||
-    (btnToggleConicalHatEl ? btnToggleConicalHatEl.closest('.shop-accessory-card, .head-accessory-panel, .shop-card, div[class*="accessory"]') : null)
-  );
+function hideStaticHeadAccessoryPanel() {
+  if (btnToggleConicalHatEl) {
+    const parentCard = btnToggleConicalHatEl.closest('div');
+    if (parentCard && parentCard.parentElement) {
+      parentCard.parentElement.style.display = 'none';
+    }
+  }
+  document.querySelectorAll('div, section').forEach(el => {
+    if (el.children.length <= 4 && /ACESSÓRIO DE CABEÇA/i.test(el.textContent) && /Conical Hat/i.test(el.textContent)) {
+      el.style.display = 'none';
+    }
+  });
 }
 
 function getAllCatalogItems() {
@@ -86,11 +91,6 @@ function formatItemPrice(price) {
     return `${price} moedas`;
   }
   return 'Grátis';
-}
-
-function getSellValue(item) {
-  const base = typeof item.price === 'number' && item.price > 0 ? item.price : 50;
-  return Math.max(10, Math.floor(base * 0.5));
 }
 
 function isItemEquipped(item) {
@@ -544,7 +544,6 @@ function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previe
   context.restore();
 }
 
-/* Desenha APENAS o ícone/desenho do item (sem modelo do personagem) */
 function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   if (!targetCanvas || !item) return;
   const ctx = targetCanvas.getContext('2d');
@@ -712,25 +711,7 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
 }
 
 function syncConicalHatUI() {
-  const headBoxEl = getHeadAccessoryBoxEl();
-  if (headBoxEl) {
-    // O bloco/botão de equipar acessório de cabeça só aparece em "Minhas Skins", nunca na "Loja de Skins"
-    headBoxEl.style.display = activeShopSection === 'mine' ? '' : 'none';
-  }
-
-  if (btnToggleConicalHatEl) {
-    btnToggleConicalHatEl.textContent = hasConicalHat ? 'Desequipar' : 'Equipar';
-    btnToggleConicalHatEl.classList.toggle('equipped', hasConicalHat);
-    btnToggleConicalHatEl.classList.toggle('unequipped', !hasConicalHat);
-  }
-  if (shopHatStatusCaptionEl) {
-    shopHatStatusCaptionEl.textContent = hasConicalHat
-      ? 'Conical Hat: Equipado'
-      : 'Conical Hat: Desequipado';
-  }
-  if (shopHatBadgeEl) {
-    shopHatBadgeEl.textContent = hasConicalHat ? 'Equipado' : 'Desequipado';
-  }
+  hideStaticHeadAccessoryPanel();
   if (heroSkinLabelEl) {
     heroSkinLabelEl.textContent = hasConicalHat
       ? `${currentSkin.name} • Conical Hat Equipado`
@@ -791,11 +772,12 @@ function getActivePreviewLabel() {
 }
 
 function renderSkinShopModal() {
+  hideStaticHeadAccessoryPanel();
+
   const titleEl = document.getElementById('shop-active-skin-title');
   if (titleEl) {
     titleEl.textContent = getActivePreviewLabel();
   }
-  syncConicalHatUI();
   drawShopFittingStage();
 
   if (!shopSkinsGridEl) return;
@@ -819,7 +801,6 @@ function renderSkinShopModal() {
     const equipped = isItemEquipped(item);
     const isPreviewing = item.id === 'conical_hat' && previewConicalHat;
     const priceLabel = formatItemPrice(item.price);
-    const sellValue = getSellValue(item);
 
     let actionButtonHtml = '';
     if (isMineSection) {
@@ -830,9 +811,7 @@ function renderSkinShopModal() {
       `;
     } else if (owned) {
       actionButtonHtml = `
-        <button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); sellItemInShop('${item.id}')">
-          Vender (+${sellValue})
-        </button>
+        <span class="shop-skin-badge owned">Possui</span>
       `;
     } else {
       actionButtonHtml = `
@@ -847,7 +826,6 @@ function renderSkinShopModal() {
         <div class="shop-skin-top">
           ${!isMineSection && !owned && priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : '<span></span>'}
           ${isMineSection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
-          ${!isMineSection && owned ? '<span style="font-size:9.5px;font-weight:900;color:#93c5fd;">POSSUI</span>' : ''}
         </div>
         <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="54" height="54"></canvas>
         <div class="shop-skin-name">${item.name}</div>
@@ -893,23 +871,6 @@ window.buyItemInShop = function(id) {
   if (typeof playTone === 'function') playTone(620, 'triangle', 0.09, 0.06, 140);
 };
 
-window.sellItemInShop = function(id) {
-  if (typeof markUserInteraction === 'function') markUserInteraction();
-  const item = getItemById(id);
-  if (!item || !item.unlocked) return;
-
-  if (item.id === 'conical_hat') {
-    hasConicalHat = false;
-    previewConicalHat = false;
-  }
-
-  item.unlocked = false;
-  playerCoins += getSellValue(item);
-
-  renderLobbySkins();
-  if (typeof playTone === 'function') playTone(380, 'sine', 0.08, 0.05, -90);
-};
-
 window.equipItemFromShop = function(id) {
   if (typeof markUserInteraction === 'function') markUserInteraction();
   if (activeShopSection !== 'mine') return;
@@ -945,8 +906,11 @@ window.equipSkinFromShop = function(id) {
   window.equipItemFromShop(id);
 };
 
+hideStaticHeadAccessoryPanel();
+
 setInterval(() => {
   if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
+    hideStaticHeadAccessoryPanel();
     drawShopFittingStage();
     animateShopAvatars();
   }
