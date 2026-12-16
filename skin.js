@@ -99,14 +99,21 @@ let previewYawAngle = 0;
 let activeShopTab = 'skins';
 let activeShopSection = 'shop';
 let playerDisplayName = 'Jogador';
+let lobbyReady = false;
 let isSyncingShopUI = false;
 
+const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
 const lobbySkinCountEl = document.getElementById('lobby-skin-count');
 const shopSkinsGridEl = document.getElementById('shop-skins-grid');
 const shopMySkinsCountEl = document.getElementById('shop-my-skins-count');
+const heroTitleNameEl = document.getElementById('hero-title-name');
 const heroSkinLabelEl = document.getElementById('hero-skin-label');
+const lobbyRoomSummaryEl = document.getElementById('lobby-room-summary');
+const lobbyWinsChipEl = document.getElementById('lobby-wins-chip');
+const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
+const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
 
