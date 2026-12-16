@@ -416,7 +416,7 @@ const btnOpenRankingLobbyEl = document.getElementById("btn-open-ranking-lobby");
 const lobbySkinGridEl = document.getElementById("lobby-skin-grid");
 const lobbySkinCountEl = document.getElementById("lobby-skin-count");
 const btnOpenSkinShopEl = document.getElementById("btn-open-skin-shop");
-const heroTitleNameEl = document.getElementById("hero-title-name");
+
 const heroSkinLabelEl = document.getElementById("hero-skin-label");
 const heroPreviewCanvasEl = document.getElementById("hero-preview-canvas");
 const lobbySelectedInfoEl = document.getElementById("lobby-selected-info");
