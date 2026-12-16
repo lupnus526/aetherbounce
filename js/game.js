@@ -151,9 +151,7 @@ const SKINS = [
 let currentSkin = SKINS[0];
 let previewSkin = SKINS[0];
 let hasConicalHat = true;
-let activeShopTab = "shop";
-let previewSpinAngle = 0;
-let previewSpinTimer = null;
+// activeShopTab removido daqui para não conflitar com store.js / skin.js
 
 function getSkinById(id) {
   return SKINS.find((s) => s.id === id) || SKINS[0];
@@ -1060,7 +1058,6 @@ function updateHudIdentity() {
   drawAvatarPortrait(playerAvatarEl, currentSkin, hasConicalHat);
   drawAvatarPortrait(lobbyTopAvatarEl, currentSkin, hasConicalHat);
 }
-
 // ================= MENU DE SALAS, ESPERA (STAGING) & CONVITES =================
 let selectedMapId = "forest";
 let selectedRounds = 4;
