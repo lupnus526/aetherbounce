@@ -1,90 +1,5 @@
 /* =============== ESTILOS BÁSICOS + LOJA COM PROVADOR FLUTUANTE =============== */
-const SKINS = [
-  {
-    id: 'cyan_rat',
-    name: 'Aether Ciano',
-    category: 'skins',
-    animal: 'rat',
-    animalLabel: 'Rato Básico',
-    price: 0,
-    unlocked: true,
-    body: '#38bdf8',
-    ear: '#bae6fd',
-    hat: '#eab308',
-    hatShade: '#ca8a04',
-    bgTheme: 'cyan'
-  },
-  {
-    id: 'sakura_rat',
-    name: 'Rato Sakura',
-    category: 'skins',
-    animal: 'rat',
-    animalLabel: 'Rato Básico',
-    price: 120,
-    unlocked: true,
-    body: '#f472b6',
-    ear: '#fbcfe8',
-    hat: '#f59e0b',
-    hatShade: '#d97706',
-    bgTheme: 'sakura'
-  },
-  {
-    id: 'emerald_rat',
-    name: 'Rato Esmeralda',
-    category: 'skins',
-    animal: 'rat',
-    animalLabel: 'Rato Básico',
-    price: 120,
-    unlocked: true,
-    body: '#34d399',
-    ear: '#a7f3d0',
-    hat: '#eab308',
-    hatShade: '#ca8a04',
-    bgTheme: 'emerald'
-  },
-  {
-    id: 'gold_rat',
-    name: 'Rato Solar',
-    category: 'skins',
-    animal: 'rat',
-    animalLabel: 'Rato Básico',
-    price: 180,
-    unlocked: true,
-    body: '#fbbf24',
-    ear: '#fef08a',
-    hat: '#d97706',
-    hatShade: '#b45309',
-    bgTheme: 'solar'
-  },
-  {
-    id: 'indigo_rat',
-    name: 'Rato Noturno',
-    category: 'skins',
-    animal: 'rat',
-    animalLabel: 'Rato Básico',
-    price: 180,
-    unlocked: true,
-    body: '#818cf8',
-    ear: '#c7d2fe',
-    hat: '#eab308',
-    hatShade: '#ca8a04',
-    bgTheme: 'night'
-  },
-  {
-    id: 'coral_rat',
-    name: 'Rato Coral',
-    category: 'skins',
-    animal: 'rat',
-    animalLabel: 'Rato Básico',
-    price: 150,
-    unlocked: true,
-    body: '#fb923c',
-    ear: '#fed7aa',
-    hat: '#eab308',
-    hatShade: '#ca8a04',
-    bgTheme: 'coral'
-  }
-];
+const SKINS = [];
 
 const SHOP_ACCESSORIES = [
   {
@@ -93,32 +8,37 @@ const SHOP_ACCESSORIES = [
     category: 'accessories',
     subtitle: 'Chapéu Cônico',
     price: 100,
-    unlocked: true,
+    unlocked: false,
     bgTheme: 'solar'
   }
 ];
 
-const SHOP_EFFECTS = [
-  {
-    id: 'aura_default',
-    name: 'Brilho Padrão',
-    category: 'effects',
-    subtitle: 'Aura de Arena',
-    price: 80,
-    unlocked: true,
-    bgTheme: 'cyan'
-  }
-];
+const SHOP_EFFECTS = [];
+
+const DEFAULT_BASE_MODEL = {
+  id: 'base_model',
+  name: 'Modelo Base',
+  category: 'skins',
+  animal: 'rat',
+  animalLabel: 'Personagem',
+  price: 0,
+  unlocked: true,
+  body: '#38bdf8',
+  ear: '#bae6fd',
+  hat: '#eab308',
+  hatShade: '#ca8a04',
+  bgTheme: 'cyan'
+};
 
 let playerCoins = 500;
-let currentSkin = SKINS[0];
-let hasConicalHat = true;
-let currentEffectId = SHOP_EFFECTS[0].id;
-let previewSkin = SKINS[0];
-let previewConicalHat = true;
-let previewEffectId = SHOP_EFFECTS[0].id;
+let currentSkin = DEFAULT_BASE_MODEL;
+let hasConicalHat = false;
+let currentEffectId = null;
+let previewSkin = DEFAULT_BASE_MODEL;
+let previewConicalHat = false;
+let previewEffectId = null;
 let previewYawAngle = 0;
-let activeShopTab = 'skins';
+let activeShopTab = 'accessories';
 let activeShopSection = 'shop';
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
@@ -145,11 +65,11 @@ function getAllCatalogItems() {
 }
 
 function getSkinById(id) {
-  return SKINS.find(s => s.id === id) || SKINS[0];
+  return SKINS.find(s => s.id === id) || DEFAULT_BASE_MODEL;
 }
 
 function getItemById(id) {
-  return getAllCatalogItems().find(item => item.id === id) || SKINS[0];
+  return getAllCatalogItems().find(item => item.id === id) || null;
 }
 
 function formatItemPrice(price) {
@@ -176,7 +96,7 @@ function updateOwnedCounters() {
   const ownedSkinsCount = SKINS.filter(s => s.unlocked).length;
   const totalOwnedCount = getAllCatalogItems().filter(i => i.unlocked).length;
   if (lobbySkinCountEl) lobbySkinCountEl.textContent = String(ownedSkinsCount);
-  if (shopMySkinsCountEl) shopMySkinsCountEl.textContent = `${totalOwnedCount} Itens`;
+  if (shopMySkinsCountEl) shopMySkinsCountEl.textContent = `${totalOwnedCount} ${totalOwnedCount === 1 ? 'Item' : 'Itens'}`;
 }
 
 updateOwnedCounters();
@@ -615,38 +535,21 @@ function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previe
   context.restore();
 }
 
-/* Desenha APENAS o item isolado nos cards da Loja (sem modelo do personagem) */
+/* Desenha APENAS o item isolado nos cards da loja (sem modelo do personagem) */
 function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   if (!targetCanvas || !item) return;
   const ctx = targetCanvas.getContext('2d');
   const w = targetCanvas.width;
   const h = targetCanvas.height;
   const t = performance.now() * 0.001;
-  const floatY = Math.sin(t * 2.6 + phaseIndex) * 1.5;
+  const floatY = Math.sin(t * 2.6 + phaseIndex) * 1.2;
 
   ctx.clearRect(0, 0, w, h);
   ctx.save();
   ctx.translate(w * 0.5, h * 0.5 + floatY);
 
-  if (item.category === 'skins') {
-    const baseColor = item.body || '#38bdf8';
-    const grad = ctx.createLinearGradient(-22, -22, 22, 22);
-    grad.addColorStop(0, shadeHex(baseColor, 35));
-    grad.addColorStop(0.6, baseColor);
-    grad.addColorStop(1, shadeHex(baseColor, -35));
-
-    ctx.fillStyle = grad;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.2;
-    drawRoundedRect(ctx, -20, -20, 40, 40, 12);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    drawRoundedRect(ctx, -14, -14, 14, 10, 4);
-    ctx.fill();
-  } else if (item.category === 'accessories') {
-    ctx.scale(1.35, 1.35);
+  if (item.id === 'conical_hat' || item.category === 'accessories') {
+    ctx.scale(1.25, 1.25);
     const hatColor = HAT_CONFIG.color || '#eab308';
     const grad = ctx.createLinearGradient(-18, -14, 18, 12);
     grad.addColorStop(0, shadeHex(hatColor, 42));
@@ -672,25 +575,6 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
     ctx.moveTo(-11, 4);
     ctx.quadraticCurveTo(0, 7.5, 11, 4);
     ctx.stroke();
-  } else if (item.category === 'effects') {
-    const pulse = 1 + Math.sin(t * 3.5 + phaseIndex) * 0.08;
-    ctx.scale(pulse, pulse);
-
-    const auraGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
-    auraGrad.addColorStop(0, 'rgba(125, 211, 252, 0.85)');
-    auraGrad.addColorStop(0.6, 'rgba(56, 189, 248, 0.35)');
-    auraGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-
-    ctx.fillStyle = auraGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, 24, 0, 6.283185);
-    ctx.fill();
-
-    ctx.strokeStyle = '#bae6fd';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 14, 0, 6.283185);
-    ctx.stroke();
   }
 
   ctx.restore();
@@ -705,7 +589,7 @@ function drawCharacterSprite(context, skinObj, options = {}) {
     lineWidth = 2.1,
     showTail = false,
     tailWave = 0,
-    conicalHat = true
+    conicalHat = false
   } = options;
 
   const t = performance.now() * 0.001;
@@ -717,7 +601,7 @@ function drawCharacterSprite(context, skinObj, options = {}) {
   drawEarsPanel(context, earLift, t, cfg);
 }
 
-function drawAvatarPortrait(targetCanvas, skinObj, conicalHat = true, phaseIndex = 0) {
+function drawAvatarPortrait(targetCanvas, skinObj, conicalHat = false, phaseIndex = 0) {
   if (!targetCanvas) return;
   const actx = targetCanvas.getContext('2d');
   const cw = targetCanvas.width;
@@ -790,27 +674,27 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
 
   sctx.clearRect(0, 0, w, h);
 
-  const bob = Math.sin(t * 3.2) * 4.2;
+  const bob = Math.sin(t * 3.2) * 4.5;
   const facingFromYaw = Math.abs(Math.sin(previewYawAngle)) < 0.35 ? 0 : (Math.sin(previewYawAngle) > 0 ? 1 : -1);
   const scaleXFromYaw = Math.max(0.32, Math.abs(Math.cos(previewYawAngle)));
 
   sctx.save();
-  sctx.fillStyle = 'rgba(15, 23, 42, 0.4)';
+  sctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
   sctx.beginPath();
-  sctx.ellipse(w * 0.5, h * 0.84, Math.min(w, h) * 0.24 - Math.abs(bob) * 0.8, 4.8, 0, 0, 6.283185);
+  sctx.ellipse(w * 0.5, h * 0.85, Math.min(w, h) * 0.25 - Math.abs(bob) * 0.8, 5.5, 0, 0, 6.283185);
   sctx.fill();
   sctx.restore();
 
   sctx.save();
   sctx.translate(w * 0.52, h * 0.57 + bob);
-  const baseScale = (Math.min(w, h) / 56) * 1.18;
+  const baseScale = (Math.min(w, h) / 48) * 1.15;
   sctx.scale(baseScale * scaleXFromYaw, baseScale);
   drawCharacterSprite(sctx, previewSkin, {
     earLift: Math.cos(t * 4.5) * 1.1,
     bambooSway: Math.sin(t * 2.6) * 0.6,
     facing: facingFromYaw,
     strokeColor: '#ffffff',
-    lineWidth: 2.0,
+    lineWidth: 2.1,
     showTail: true,
     tailWave: Math.sin(t * 4) * 2.5,
     conicalHat: previewConicalHat
@@ -847,7 +731,7 @@ function renderLobbySkins() {
     lobbySkinGridEl.innerHTML = ownedSkins.map(s => {
       const isEquipped = s.id === currentSkin.id;
       return `
-        <div class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${s.name} (Minhas Skins)">
+        <div class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${s.name}">
           <span class="color-dot" style="background:${s.body}"></span>
         </div>
       `;
@@ -864,8 +748,9 @@ function renderLobbySkins() {
 }
 
 function getItemsForCurrentTab() {
-  let baseList = SKINS;
-  if (activeShopTab === 'accessories') baseList = SHOP_ACCESSORIES;
+  let baseList = [];
+  if (activeShopTab === 'skins') baseList = SKINS;
+  else if (activeShopTab === 'accessories') baseList = SHOP_ACCESSORIES;
   else if (activeShopTab === 'effects') baseList = SHOP_EFFECTS;
 
   if (activeShopSection === 'mine') {
@@ -879,9 +764,7 @@ function animateShopAvatars() {
   shopSkinsGridEl.querySelectorAll('.shop-skin-avatar').forEach((canvasEl, idx) => {
     const itemId = canvasEl.dataset.skinId;
     const itemObj = getItemById(itemId);
-    if (activeShopSection === 'mine' && itemObj.category === 'skins') {
-      drawAvatarPortrait(canvasEl, getSkinById(itemObj.id), hasConicalHat, idx);
-    } else {
+    if (itemObj) {
       drawIsolatedShopItem(canvasEl, itemObj, idx);
     }
   });
@@ -905,9 +788,12 @@ function renderSkinShopModal() {
   const isMineSection = activeShopSection === 'mine';
 
   if (items.length === 0) {
+    const emptyMsg = activeShopTab === 'skins'
+      ? 'Nenhuma skin disponível no momento.'
+      : (isMineSection ? 'Você ainda não possui itens nesta aba.' : 'Nenhum item disponível nesta aba.');
     shopSkinsGridEl.innerHTML = `
-      <div style="grid-column:1/-1;padding:18px;text-align:center;opacity:0.8;">
-        Nenhum item disponível nesta seção.
+      <div style="grid-column:1/-1;padding:20px;text-align:center;opacity:0.75;font-size:12px;">
+        ${emptyMsg}
       </div>
     `;
     return;
@@ -916,11 +802,7 @@ function renderSkinShopModal() {
   shopSkinsGridEl.innerHTML = items.map(item => {
     const owned = Boolean(item.unlocked);
     const equipped = isItemEquipped(item);
-    const isPreviewing =
-      (item.category === 'skins' && item.id === previewSkin.id) ||
-      (item.category === 'accessories' && item.id === 'conical_hat' && previewConicalHat) ||
-      (item.category === 'effects' && item.id === previewEffectId);
-
+    const isPreviewing = item.id === 'conical_hat' && previewConicalHat;
     const priceLabel = formatItemPrice(item.price);
     const sellValue = getSellValue(item);
 
@@ -952,7 +834,7 @@ function renderSkinShopModal() {
           ${isMineSection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
           ${!isMineSection && owned ? '<span style="font-size:9.5px;font-weight:900;color:#93c5fd;">POSSUI</span>' : ''}
         </div>
-        <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="76" height="76"></canvas>
+        <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="54" height="54"></canvas>
         <div class="shop-skin-name">${item.name}</div>
         ${actionButtonHtml}
       </div>
@@ -966,12 +848,8 @@ window.previewItemInShop = function(id) {
   const item = getItemById(id);
   if (!item) return;
 
-  if (item.category === 'skins') {
-    previewSkin = getSkinById(item.id);
-  } else if (item.category === 'accessories' && item.id === 'conical_hat') {
+  if (item.id === 'conical_hat') {
     previewConicalHat = !previewConicalHat;
-  } else if (item.category === 'effects') {
-    previewEffectId = item.id;
   }
 
   renderSkinShopModal();
@@ -992,8 +870,10 @@ window.buyItemInShop = function(id) {
   playerCoins -= cost;
   item.unlocked = true;
 
-  // Ao clicar no item, já mostra no modelo da prévia (sem equipar automaticamente)
-  window.previewItemInShop(item.id);
+  if (item.id === 'conical_hat') {
+    previewConicalHat = true;
+  }
+
   renderLobbySkins();
   if (typeof playTone === 'function') playTone(620, 'triangle', 0.09, 0.06, 140);
 };
@@ -1003,21 +883,9 @@ window.sellItemInShop = function(id) {
   const item = getItemById(id);
   if (!item || !item.unlocked) return;
 
-  // Impede vender a última skin equipada se não sobrar outra skin desbloqueada
-  if (item.category === 'skins') {
-    const otherSkins = SKINS.filter(s => s.id !== item.id && s.unlocked);
-    if (otherSkins.length === 0) return;
-    if (currentSkin.id === item.id) {
-      currentSkin = otherSkins[0];
-    }
-    if (previewSkin.id === item.id) {
-      previewSkin = currentSkin;
-    }
-  } else if (item.category === 'accessories' && item.id === 'conical_hat') {
+  if (item.id === 'conical_hat') {
     hasConicalHat = false;
     previewConicalHat = false;
-  } else if (item.category === 'effects' && currentEffectId === item.id) {
-    currentEffectId = SHOP_EFFECTS[0].id;
   }
 
   item.unlocked = false;
@@ -1029,21 +897,14 @@ window.sellItemInShop = function(id) {
 
 window.equipItemFromShop = function(id) {
   if (typeof markUserInteraction === 'function') markUserInteraction();
-  // Só permite equipar na aba "Minhas Skins" e para itens que a conta possui
   if (activeShopSection !== 'mine') return;
 
   const item = getItemById(id);
   if (!item || !item.unlocked) return;
 
-  if (item.category === 'skins') {
-    currentSkin = getSkinById(item.id);
-    previewSkin = currentSkin;
-  } else if (item.category === 'accessories' && item.id === 'conical_hat') {
+  if (item.id === 'conical_hat') {
     hasConicalHat = !hasConicalHat;
     previewConicalHat = hasConicalHat;
-  } else if (item.category === 'effects') {
-    currentEffectId = item.id;
-    previewEffectId = item.id;
   }
 
   renderLobbySkins();
@@ -1072,8 +933,6 @@ window.equipSkinFromShop = function(id) {
 setInterval(() => {
   if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
     drawShopFittingStage();
-    if (activeShopSection === 'mine') {
-      animateShopAvatars();
-    }
+    animateShopAvatars();
   }
 }, 33);
