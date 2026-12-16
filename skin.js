@@ -92,6 +92,7 @@ const DEFAULT_BASE_MODEL = {
 let playerCoins = 1000;
 let currentSkin = DEFAULT_BASE_MODEL;
 let hasKawaiiHat = false;
+let hasConicalHat = false;
 let currentEffectId = null;
 let previewSkin = DEFAULT_BASE_MODEL;
 let previewKawaiiHat = false;
@@ -158,11 +159,16 @@ function hideStaticHeadAccessoryPanel() {
 }
 
 function getAllCatalogItems() {
-  return [...SKINS, ...SHOP_ACCESSORIES, ...SHOP_EFFECTS];
+  return [DEFAULT_BASE_MODEL, ...SKINS, ...SHOP_ACCESSORIES, ...SHOP_EFFECTS];
 }
 
 function getItemById(id) {
-  return getAllCatalogItems().find(item => item.id === id) || null;
+  if (!id || id === DEFAULT_BASE_MODEL.id) return DEFAULT_BASE_MODEL;
+  return getAllCatalogItems().find(item => item.id === id) || DEFAULT_BASE_MODEL;
+}
+
+function getSkinById(id) {
+  return getItemById(id);
 }
 
 function formatItemPrice(price) {
@@ -192,15 +198,15 @@ function updateOwnedCounters() {
 const EAR_CONFIG = { mode: 'long', rx: 4, ry: 9.5, y: -22, color: '#000000' };
 const HAT_CONFIG = { type: 'kawaii', y: -2.5, color: '#322a2a' };
 const BACK_CONFIG = { type: 'bow', x: -10.5, rot: -0.4 };
-const BODY_RGB = { r: 0, g: 0, b: 0 };
 
 function rgbToHex(r, g, b) {
   return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 }
 
 function shadeHex(hex, amount) {
-  const clean = hex.replace('#', '');
+  const clean = String(hex || '#38bdf8').replace('#', '');
   const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+  if (Number.isNaN(num)) return '#38bdf8';
   const clamp = v => Math.max(0, Math.min(255, v));
   return rgbToHex(clamp(((num >> 16) & 255) + amount), clamp(((num >> 8) & 255) + amount), clamp((num & 255) + amount));
 }
@@ -249,7 +255,8 @@ function drawSingleStyledEar(context, x, y, rx, ry, rot, baseColor, isLong = fal
 }
 
 function buildBenchConfig(skinObj, kawaiiHat) {
-  const bodyHex = (skinObj && skinObj.body) ? skinObj.body : DEFAULT_BASE_MODEL.body;
+  const safeSkin = skinObj || DEFAULT_BASE_MODEL;
+  const bodyHex = safeSkin.body || DEFAULT_BASE_MODEL.body;
   return {
     backType: BACK_CONFIG.type,
     backX: BACK_CONFIG.x,
@@ -259,7 +266,7 @@ function buildBenchConfig(skinObj, kawaiiHat) {
     earRx: EAR_CONFIG.rx,
     earRy: EAR_CONFIG.ry,
     earY: EAR_CONFIG.y,
-    earColor: EAR_CONFIG.color === '#000000' && skinObj && skinObj.ear ? skinObj.ear : EAR_CONFIG.color,
+    earColor: EAR_CONFIG.color === '#000000' && safeSkin.ear ? safeSkin.ear : EAR_CONFIG.color,
     hatType: kawaiiHat ? HAT_CONFIG.type : 'none',
     hatY: HAT_CONFIG.y,
     hatColor: HAT_CONFIG.color
@@ -418,35 +425,35 @@ function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previe
 
 function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   if (!targetCanvas || !item) return;
-  const ctx = targetCanvas.getContext('2d');
+  const sctx = targetCanvas.getContext('2d');
   const w = targetCanvas.width;
   const h = targetCanvas.height;
   const t = performance.now() * 0.001;
   const floatY = Math.sin(t * 2.6 + phaseIndex) * 1.2;
 
-  ctx.clearRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(w * 0.5, h * 0.5 + floatY);
+  sctx.clearRect(0, 0, w, h);
+  sctx.save();
+  sctx.translate(w * 0.5, h * 0.5 + floatY);
 
   if (item.category === 'skins') {
     const baseColor = item.body || '#38bdf8';
-    const grad = ctx.createLinearGradient(-16, -16, 16, 16);
+    const grad = sctx.createLinearGradient(-16, -16, 16, 16);
     grad.addColorStop(0, shadeHex(baseColor, 35));
     grad.addColorStop(0.6, baseColor);
     grad.addColorStop(1, shadeHex(baseColor, -35));
 
-    ctx.fillStyle = grad;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    drawRoundedRect(ctx, -14, -14, 28, 28, 8);
-    ctx.fill();
-    ctx.stroke();
+    sctx.fillStyle = grad;
+    sctx.strokeStyle = '#ffffff';
+    sctx.lineWidth = 2;
+    drawRoundedRect(sctx, -14, -14, 28, 28, 8);
+    sctx.fill();
+    sctx.stroke();
   } else if (item.category === 'accessories') {
-    ctx.scale(1.15, 1.15);
-    drawKawaiiHatShape(ctx, 2, HAT_CONFIG.color || '#322a2a');
+    sctx.scale(1.15, 1.15);
+    drawKawaiiHatShape(sctx, 2, HAT_CONFIG.color || '#322a2a');
   }
 
-  ctx.restore();
+  sctx.restore();
 }
 
 function drawCharacterSprite(context, skinObj, options = {}) {
@@ -458,11 +465,16 @@ function drawCharacterSprite(context, skinObj, options = {}) {
     lineWidth = 2.1,
     showTail = false,
     tailWave = 0,
-    kawaiiHat = false
+    kawaiiHat = false,
+    conicalHat
   } = options;
 
+  const hatFlag = kawaiiHat !== undefined && kawaiiHat !== null
+    ? Boolean(kawaiiHat)
+    : Boolean(conicalHat);
+
   const t = performance.now() * 0.001;
-  const cfg = buildBenchConfig(skinObj, kawaiiHat);
+  const cfg = buildBenchConfig(skinObj, hatFlag);
 
   drawBackPanel(context, bambooSway, t, cfg);
   drawBodyPanel(context, cfg.bodyColor, t, strokeColor, lineWidth, showTail, tailWave, facing);
@@ -483,7 +495,7 @@ function drawAvatarPortrait(targetCanvas, skinObj, kawaiiHat = false, phaseIndex
   actx.translate(cw * 0.52, ch * 0.62 + floatY);
   const sc = Math.min(cw, ch) / 72;
   actx.scale(sc, sc);
-  drawCharacterSprite(actx, skinObj, {
+  drawCharacterSprite(actx, skinObj || DEFAULT_BASE_MODEL, {
     earLift: Math.sin(t * 4 + phaseIndex) * 0.8,
     bambooSway: Math.sin(t * 3 + phaseIndex) * 0.4,
     facing: 0,
@@ -491,7 +503,7 @@ function drawAvatarPortrait(targetCanvas, skinObj, kawaiiHat = false, phaseIndex
     lineWidth: 1.9,
     showTail: true,
     tailWave: Math.sin(t * 5 + phaseIndex) * 1.8,
-    kawaiiHat
+    kawaiiHat: Boolean(kawaiiHat)
   });
   actx.restore();
 }
@@ -512,7 +524,7 @@ function drawHeroShowcaseCanvas(nowSec) {
   hctx.translate(cw * 0.52, ch * 0.60 + bob);
   hctx.scale(2.55, 2.55);
 
-  drawCharacterSprite(hctx, currentSkin, {
+  drawCharacterSprite(hctx, currentSkin || DEFAULT_BASE_MODEL, {
     earLift: earWiggle * 0.6,
     bambooSway,
     facing: 0,
@@ -520,7 +532,7 @@ function drawHeroShowcaseCanvas(nowSec) {
     lineWidth: 2.1,
     showTail: true,
     tailWave: Math.sin(nowSec * 4) * 3,
-    kawaiiHat: hasKawaiiHat
+    kawaiiHat: Boolean(hasKawaiiHat)
   });
   hctx.restore();
 }
@@ -542,7 +554,7 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
   sctx.translate(w * 0.52, h * 0.57 + bob);
   const baseScale = (Math.min(w, h) / 48) * 1.15;
   sctx.scale(baseScale * scaleXFromYaw, baseScale);
-  drawCharacterSprite(sctx, previewSkin, {
+  drawCharacterSprite(sctx, previewSkin || DEFAULT_BASE_MODEL, {
     earLift: Math.cos(t * 4.5) * 1.1,
     bambooSway: Math.sin(t * 2.6) * 0.6,
     facing: facingFromYaw,
@@ -550,13 +562,14 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
     lineWidth: 2.1,
     showTail: true,
     tailWave: Math.sin(t * 4) * 2.5,
-    kawaiiHat: previewKawaiiHat
+    kawaiiHat: Boolean(previewKawaiiHat)
   });
   sctx.restore();
 }
 
 /* =============== 4. LOJA (APENAS COMPRAR) E INVENTÁRIO (APENAS EQUIPAR) =============== */
 function syncKawaiiHatUI() {
+  hasConicalHat = Boolean(hasKawaiiHat);
   hideStaticHeadAccessoryPanel();
   syncShopLabels();
   if (heroSkinLabelEl) {
@@ -748,10 +761,12 @@ window.equipItemFromShop = function(id) {
     previewSkin = item;
   } else if (item.id === 'kawaii_hat') {
     hasKawaiiHat = !hasKawaiiHat;
+    hasConicalHat = Boolean(hasKawaiiHat);
     previewKawaiiHat = hasKawaiiHat;
   }
 
   renderLobbySkins();
+  if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
   if (typeof playTone === 'function') playTone(540, 'sine', 0.09, 0.06, 120);
 };
 
@@ -786,4 +801,3 @@ setInterval(() => {
     animateShopAvatars();
   }
 }, 33);
-
