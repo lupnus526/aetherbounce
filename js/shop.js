@@ -21,18 +21,27 @@
 
   function ensureShopDom() {
     const dock = document.querySelector('#lobby-showcase-ui .lobby-left-dock');
-    if (dock && !document.getElementById('btn-open-skin-shop')) {
-      const openBtn = document.createElement('button');
+    let openBtn = document.getElementById('btn-open-skin-shop');
+
+    if (dock && !openBtn) {
+      openBtn = document.createElement('button');
       openBtn.type = 'button';
       openBtn.id = 'btn-open-skin-shop';
       openBtn.className = 'btn-open-skin-shop';
       openBtn.textContent = 'Loja de Skins';
+      dock.appendChild(openBtn);
+    }
+
+    if (openBtn && !openBtn.dataset.shopBound) {
+      openBtn.dataset.shopBound = '1';
+      openBtn.style.position = 'relative';
+      openBtn.style.zIndex = '50';
+      openBtn.style.pointerEvents = 'auto';
       openBtn.addEventListener('click', ev => {
         ev.preventDefault();
         ev.stopPropagation();
         window.openSkinShopModal();
       });
-      dock.appendChild(openBtn);
     }
 
     if (!document.getElementById('skin-shop-modal-backdrop')) {
@@ -497,6 +506,15 @@
   };
 
   window.renderSkinShopModal = renderShop;
+
+  document.addEventListener('click', ev => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('#btn-open-skin-shop') : null;
+    if (btn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.openSkinShopModal();
+    }
+  }, true);
 
   ensureShopDom();
   document.addEventListener('DOMContentLoaded', () => {
