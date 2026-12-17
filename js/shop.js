@@ -32,18 +32,6 @@
       dock.appendChild(openBtn);
     }
 
-    if (openBtn && !openBtn.dataset.shopBound) {
-      openBtn.dataset.shopBound = '1';
-      openBtn.style.position = 'relative';
-      openBtn.style.zIndex = '50';
-      openBtn.style.pointerEvents = 'auto';
-      openBtn.addEventListener('click', ev => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        window.openSkinShopModal();
-      });
-    }
-
     if (!document.getElementById('skin-shop-modal-backdrop')) {
       const backdrop = document.createElement('div');
       backdrop.id = 'skin-shop-modal-backdrop';
@@ -468,13 +456,9 @@
   };
 
   window.openSkinShopModal = function () {
-    console.log('[shop.js] A abrir Loja de Skins...');
     ensureShopDom();
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
-    if (!backdrop) {
-      console.warn('[shop.js] #skin-shop-modal-backdrop não encontrado');
-      return;
-    }
+    if (!backdrop) return;
     setPreviewTarget(typeof currentSkin !== 'undefined' ? currentSkin : getPreviewTarget());
     setPreviewHatState(typeof hasKawaiiHat !== 'undefined' ? hasKawaiiHat : false);
     renderShop();
@@ -486,7 +470,8 @@
 
     const card = backdrop.querySelector('.modal-card');
     if (card) {
-      card.style.setProperty('display', 'block', 'important');
+      card.style.setProperty('display', 'flex', 'important');
+      card.style.setProperty('flex-direction', 'column', 'important');
       card.style.setProperty('opacity', '1', 'important');
       card.style.setProperty('visibility', 'visible', 'important');
       card.style.setProperty('pointer-events', 'auto', 'important');
@@ -515,6 +500,12 @@
       window.openSkinShopModal();
     }
   }, true);
+
+  window.addEventListener('load', () => {
+    ensureShopDom();
+    window.openSkinShopModal = window.openSkinShopModal;
+    window.renderSkinShopModal = renderShop;
+  });
 
   ensureShopDom();
   document.addEventListener('DOMContentLoaded', () => {
