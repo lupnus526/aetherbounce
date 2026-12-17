@@ -225,58 +225,60 @@
     }
   }
 
-  function drawKawaiiHatIcon(ctx, yOffset = 5) {
+  function drawKawaiiHatIcon(ctx, yOffset = 6) {
     const hatColor = (typeof HAT_CONFIG !== 'undefined' && HAT_CONFIG.color) || '#322a2a';
     ctx.save();
     ctx.translate(0, yOffset);
 
-    ctx.fillStyle = hatColor;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.65;
+    if (typeof drawKawaiiHatShape === 'function') {
+      drawKawaiiHatShape(ctx, 4, hatColor);
+      ctx.restore();
+      return;
+    }
 
-    // Orelhas laterais do Kawaii Hat
-    [-9.5, 9.5].forEach((kx, idx) => {
+    ctx.fillStyle = hatColor;
+    ctx.strokeStyle = '#07101f';
+    ctx.lineWidth = 1.8;
+
+    [-11.5, 11.5].forEach((kx, idx) => {
       const dir = idx === 0 ? -1 : 1;
       ctx.beginPath();
-      ctx.moveTo(kx - dir * 2.8, -6.5);
-      ctx.lineTo(kx + dir * 1.8, -13.5);
-      ctx.lineTo(kx + dir * 4.6, -6.8);
+      ctx.moveTo(kx - dir * 3.5, -3.5);
+      ctx.lineTo(kx + dir * 2.2, -12.5);
+      ctx.lineTo(kx + dir * 5.8, -4.2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#fbcfe8';
       ctx.beginPath();
-      ctx.moveTo(kx - dir * 1.0, -7.0);
-      ctx.lineTo(kx + dir * 1.5, -11.4);
-      ctx.lineTo(kx + dir * 3.2, -7.2);
+      ctx.moveTo(kx - dir * 1.5, -4.2);
+      ctx.lineTo(kx + dir * 1.8, -9.8);
+      ctx.lineTo(kx + dir * 4.0, -4.6);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = hatColor;
     });
 
-    // Base do chapéu centralizada
     ctx.beginPath();
-    ctx.roundRect(-12.5, -7.5, 25, 9, 4.5);
+    ctx.roundRect(-14, -5, 28, 9.8, 5);
     ctx.fill();
     ctx.stroke();
 
-    // Laço dourado central
     ctx.fillStyle = '#fde047';
-    ctx.strokeStyle = '#07101f';
-    ctx.lineWidth = 1.05;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(0, -3);
-    ctx.lineTo(-4.2, -5.3);
-    ctx.lineTo(-4.2, -0.7);
+    ctx.moveTo(0, -0.5);
+    ctx.lineTo(-4.8, -3.2);
+    ctx.lineTo(-4.8, 2.2);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(0, -3);
-    ctx.lineTo(4.2, -5.3);
-    ctx.lineTo(4.2, -0.7);
+    ctx.moveTo(0, -0.5);
+    ctx.lineTo(4.8, -3.2);
+    ctx.lineTo(4.8, 2.2);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -296,11 +298,11 @@
 
     ictx.clearRect(0, 0, w, h);
     ictx.save();
-    ictx.translate(w * 0.5, h * 0.52 + floatY);
+    ictx.translate(w * 0.5, h * 0.54 + floatY);
 
     if (item.category === 'accessories' || item.id === 'kawaii_hat') {
-      ictx.scale(1.42, 1.42);
-      drawKawaiiHatIcon(ictx, 4.5);
+      ictx.scale(1.25, 1.25);
+      drawKawaiiHatIcon(ictx, 3);
     } else if (item.category === 'skins') {
       const color = item.body || '#38bdf8';
       ictx.fillStyle = color;
@@ -485,7 +487,7 @@
       return `
         <div class="shop-skin-item ${equipped ? 'equipped' : ''}" data-shop-preview="${item.id}">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-            <canvas width="48" height="48" data-shop-item-id="${item.id}" style="width:48px;height:48px;border-radius:8px;background:rgba(8,18,36,0.85);border:1px solid rgba(125,211,252,0.28);flex-shrink:0;"></canvas>
+            <canvas width="52" height="52" data-shop-item-id="${item.id}" style="width:52px;height:52px;border-radius:8px;background:rgba(8,18,36,0.85);border:1px solid rgba(125,211,252,0.28);flex-shrink:0;"></canvas>
             <strong>${item.name}</strong>
           </div>
           ${actionHtml}
