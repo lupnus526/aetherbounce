@@ -104,6 +104,16 @@ let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 let isSyncingShopUI = false;
 
+const startScreenEl = document.getElementById('start-screen');
+const startFormEl = document.getElementById('start-form');
+const startNameInputEl = document.getElementById('start-name-input');
+const startPassInputEl = document.getElementById('start-pass-input');
+const authFeedbackEl = document.getElementById('auth-feedback');
+const tabAuthLoginEl = document.getElementById('tab-auth-login');
+const tabAuthRegisterEl = document.getElementById('tab-auth-register');
+const rotateOverlayEl = document.getElementById('rotate-overlay');
+const btnForceLandscapeEl = document.getElementById('btn-force-landscape');
+
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
@@ -865,80 +875,77 @@ if (skinShopModalBackdropEl) {
   });
 }
 
-/* =============== TRANSIÇÃO LOGIN -> LOBBY =============== */
-(function () {
-  function enterLobbyFromLogin(event) {
-    if (event && typeof event.preventDefault === 'function') {
-      event.preventDefault();
-    }
+/* =============== TELA DE LOGIN -> LOBBY (#start-form) =============== */
+function enterLobbyView() {
+  const typedName = (startNameInputEl && startNameInputEl.value ? startNameInputEl.value : playerDisplayName || 'Jogador').trim() || 'Jogador';
+  playerDisplayName = typedName;
 
-    const nameInput =
-      document.getElementById('lobby-name-input') ||
-      document.getElementById('login-username') ||
-      document.getElementById('login-name') ||
-      document.querySelector('input[type="text"]');
+  if (lobbyNameInputEl) lobbyNameInputEl.value = typedName;
+  if (heroTitleNameEl) heroTitleNameEl.textContent = typedName;
+  if (authFeedbackEl) authFeedbackEl.textContent = '';
 
-    if (nameInput && typeof nameInput.value === 'string' && nameInput.value.trim()) {
-      playerDisplayName = nameInput.value.trim();
-    }
-
-    const loginScreen =
-      document.getElementById('login-screen') ||
-      document.getElementById('login-modal') ||
-      document.getElementById('auth-screen') ||
-      document.getElementById('login-backdrop');
-
-    if (loginScreen) {
-      loginScreen.classList.remove('open', 'active');
-      loginScreen.style.display = 'none';
-    }
-
-    if (lobbyShowcaseEl) {
-      lobbyShowcaseEl.style.display = '';
-      lobbyShowcaseEl.classList.add('open', 'active');
-    }
-
-    if (typeof gameMode !== 'undefined') {
-      gameMode = 'lobby';
-    }
-    lobbyReady = true;
-
-    if (heroTitleNameEl) {
-      heroTitleNameEl.textContent = playerDisplayName;
-    }
-
-    updateOwnedCounters();
-    renderLobbySkins();
+  if (rotateOverlayEl) {
+    rotateOverlayEl.style.display = 'none';
+    rotateOverlayEl.classList.remove('open', 'active');
   }
 
-  function bindLoginControls() {
-    const loginForm =
-      document.getElementById('login-form') ||
-      document.querySelector('form[id*="login"], form[class*="login"]');
-
-    if (loginForm && !loginForm.dataset.eldashLoginBound) {
-      loginForm.dataset.eldashLoginBound = '1';
-      loginForm.addEventListener('submit', enterLobbyFromLogin);
-    }
-
-    const loginBtn =
-      document.getElementById('btn-login-enter') ||
-      document.getElementById('btn-enter-game') ||
-      document.getElementById('btn-login') ||
-      document.querySelector('button[id*="login"], button[id*="enter"]');
-
-    if (loginBtn && !loginBtn.dataset.eldashLoginBound) {
-      loginBtn.dataset.eldashLoginBound = '1';
-      loginBtn.addEventListener('click', enterLobbyFromLogin);
-    }
+  if (startScreenEl) {
+    startScreenEl.style.display = 'none';
+    startScreenEl.classList.remove('open', 'active');
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindLoginControls);
-  } else {
-    bindLoginControls();
+  if (lobbyShowcaseEl) {
+    lobbyShowcaseEl.style.display = 'block';
+    lobbyShowcaseEl.classList.add('open', 'active');
   }
-})();
+
+  if (typeof gameMode !== 'undefined') {
+    gameMode = 'lobby';
+  }
+  lobbyReady = true;
+
+  updateOwnedCounters();
+  renderLobbySkins();
+}
+
+if (tabAuthLoginEl && tabAuthRegisterEl) {
+  tabAuthLoginEl.addEventListener('click', () => {
+    tabAuthLoginEl.classList.add('active');
+    tabAuthRegisterEl.classList.remove('active');
+    if (authFeedbackEl) authFeedbackEl.textContent = '';
+  });
+  tabAuthRegisterEl.addEventListener('click', () => {
+    tabAuthRegisterEl.classList.add('active');
+    tabAuthLoginEl.classList.remove('active');
+    if (authFeedbackEl) authFeedbackEl.textContent = '';
+  });
+}
+
+if (btnForceLandscapeEl && rotateOverlayEl) {
+  btnForceLandscapeEl.addEventListener('click', () => {
+    rotateOverlayEl.style.display = 'none';
+    rotateOverlayEl.classList.remove('open', 'active');
+  });
+}
+
+if (startFormEl) {
+  startFormEl.addEventListener('submit', e => {
+    e.preventDefault();
+    const rawUser = (startNameInputEl && startNameInputEl.value ? startNameInputEl.value : '').trim();
+    const rawPass = (startPassInputEl && startPassInputEl.value ? startPassInputEl.value : '').trim();
+
+    if (!rawUser) {
+      if (authFeedbackEl) authFeedbackEl.textContent = 'Digite um usuário ou nickname.';
+      return;
+    }
+    if (!rawPass) {
+      if (authFeedbackEl) authFeedbackEl.textContent = 'Digite sua senha.';
+      return;
+    }
+
+    enterLobbyView();
+  });
+}
 
 injectPrettyShopButtonStyles();
 updateOwnedCounters();
