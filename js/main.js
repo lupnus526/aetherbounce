@@ -104,6 +104,7 @@ let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 let isSyncingShopUI = false;
 let lobbyHeroRafId = null;
+let shuriPresetApplied = false;
 
 const startScreenEl = document.getElementById('start-screen');
 const startFormEl = document.getElementById('start-form');
@@ -129,6 +130,9 @@ const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
 const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
+const chatDockEl = document.getElementById('chat-dock');
+const chatMessagesEl = document.getElementById('chat-messages');
+const uiChatStatusEl = document.getElementById('ui-chat-status');
 
 function injectPrettyShopButtonStyles() {
   if (document.getElementById('eldash-pretty-shop-btn-style')) return;
@@ -245,9 +249,19 @@ function applyAccountOwnershipRules() {
   const nameInputEl = lobbyNameInputEl || document.getElementById('lobby-name-input');
   const rawName = (nameInputEl && nameInputEl.value ? nameInputEl.value : playerDisplayName || '').trim().toLowerCase();
   const kawaiiItem = SHOP_ACCESSORIES.find(item => item.id === 'kawaii_hat');
+  const redSkin = SKINS.find(item => item.id === 'color_red');
 
-  if (kawaiiItem && rawName === 'shuri') {
-    kawaiiItem.unlocked = true;
+  if (rawName === 'shuri') {
+    if (kawaiiItem) kawaiiItem.unlocked = true;
+    if (!shuriPresetApplied) {
+      shuriPresetApplied = true;
+      if (redSkin) {
+        currentSkin = redSkin;
+        previewSkin = redSkin;
+      }
+      setHatEquippedState(true);
+      previewKawaiiHat = true;
+    }
   }
 }
 
@@ -897,7 +911,94 @@ if (skinShopModalBackdropEl) {
   });
 }
 
+/* =============== MODAL DE SALAS (#btn-open-rooms-modal) =============== */
+(function () {
+  const btnOpenRoomsEl = document.getElementById('btn-open-rooms-modal');
+  const btnCloseRoomsEl = document.getElementById('btn-close-rooms-modal');
+  const tabCreateRoomEl = document.getElementById('tab-create-room');
+  const tabFindRoomEl = document.getElementById('tab-find-room');
+  const panelCreateRoomEl = document.getElementById('panel-create-room');
+  const panelFindRoomEl = document.getElementById('panel-find-room');
+
+  function setRoomsTab(mode) {
+    const isCreate = mode !== 'find';
+    if (tabCreateRoomEl) tabCreateRoomEl.classList.toggle('active', isCreate);
+    if (tabFindRoomEl) tabFindRoomEl.classList.toggle('active', !isCreate);
+    if (panelCreateRoomEl) panelCreateRoomEl.style.display = isCreate ? '' : 'none';
+    if (panelFindRoomEl) panelFindRoomEl.style.display = isCreate ? 'none' : '';
+  }
+
+  function openRoomsModal() {
+    if (typeof window.openRoomsModal === 'function' && window.openRoomsModal !== openRoomsModal) {
+      window.openRoomsModal();
+      return;
+    }
+    if (!roomsModalBackdropEl) return;
+    roomsModalBackdropEl.style.display = '';
+    roomsModalBackdropEl.classList.add('open');
+    setRoomsTab('create');
+  }
+
+  function closeRoomsModal() {
+    if (typeof window.closeRoomsModal === 'function' && window.closeRoomsModal !== closeRoomsModal) {
+      window.closeRoomsModal();
+      return;
+    }
+    if (!roomsModalBackdropEl) return;
+    roomsModalBackdropEl.classList.remove('open');
+  }
+
+  if (btnOpenRoomsEl && !btnOpenRoomsEl.dataset.eldashRoomsBound) {
+    btnOpenRoomsEl.dataset.eldashRoomsBound = '1';
+    btnOpenRoomsEl.addEventListener('click', openRoomsModal);
+  }
+
+  if (btnCloseRoomsEl && !btnCloseRoomsEl.dataset.eldashRoomsBound) {
+    btnCloseRoomsEl.dataset.eldashRoomsBound = '1';
+    btnCloseRoomsEl.addEventListener('click', closeRoomsModal);
+  }
+
+  if (roomsModalBackdropEl && !roomsModalBackdropEl.dataset.eldashRoomsBound) {
+    roomsModalBackdropEl.dataset.eldashRoomsBound = '1';
+    roomsModalBackdropEl.addEventListener('click', function (e) {
+      if (e.target === roomsModalBackdropEl) {
+        closeRoomsModal();
+      }
+    });
+  }
+
+  if (tabCreateRoomEl && !tabCreateRoomEl.dataset.eldashRoomsBound) {
+    tabCreateRoomEl.dataset.eldashRoomsBound = '1';
+    tabCreateRoomEl.addEventListener('click', function () {
+      setRoomsTab('create');
+    });
+  }
+
+  if (tabFindRoomEl && !tabFindRoomEl.dataset.eldashRoomsBound) {
+    tabFindRoomEl.dataset.eldashRoomsBound = '1';
+    tabFindRoomEl.addEventListener('click', function () {
+      setRoomsTab('find');
+    });
+  }
+})();
+
 /* =============== TELA DE LOGIN -> LOBBY (#start-form) =============== */
+function ensureLobbyChatPreview(userName) {
+  if (chatDockEl) {
+    chatDockEl.style.display = '';
+    chatDockEl.classList.remove('hidden');
+  }
+  if (uiChatStatusEl && (!uiChatStatusEl.textContent || uiChatStatusEl.textContent === 'Conectando...')) {
+    uiChatStatusEl.textContent = 'ONLINE';
+  }
+  if (chatMessagesEl && chatMessagesEl.children.length === 0) {
+    const sysLine = document.createElement('div');
+    sysLine.className = 'chat-msg system';
+    sysLine.textContent = `[Sistema] Conectado como ${userName}.`;
+    chatMessagesEl.appendChild(sysLine);
+  }
+}
+
 function enterLobbyView() {
   const typedName = (startNameInputEl && startNameInputEl.value ? startNameInputEl.value : playerDisplayName || 'Jogador').trim() || 'Jogador';
   playerDisplayName = typedName;
@@ -917,7 +1018,7 @@ function enterLobbyView() {
   }
 
   if (lobbyShowcaseEl) {
-    lobbyShowcaseEl.style.display = 'block';
+    lobbyShowcaseEl.style.display = '';
     lobbyShowcaseEl.classList.add('open', 'active');
   }
 
@@ -928,6 +1029,7 @@ function enterLobbyView() {
 
   updateOwnedCounters();
   renderLobbySkins();
+  ensureLobbyChatPreview(typedName);
   ensureLobbyHeroLoop();
 }
 
