@@ -89,7 +89,9 @@ const DEFAULT_BASE_MODEL = {
   ear: '#bae6fd'
 };
 
-let playerCoins = 1000;
+const INITIAL_PLAYER_COINS = 1000;
+
+let playerCoins = INITIAL_PLAYER_COINS;
 let currentSkin = DEFAULT_BASE_MODEL;
 let hasKawaiiHat = false;
 let hasConicalHat = false;
@@ -125,6 +127,32 @@ function applyAccountOwnershipRules() {
   const kawaiiItem = SHOP_ACCESSORIES.find(item => item.id === 'kawaii_hat');
 
   if (kawaiiItem && rawName === 'shuri') {
+    kawaiiItem.unlocked = true;
+  }
+}
+
+function resetLocalCatalogAndWallet(nameHint = '') {
+  SKINS.forEach(s => {
+    s.unlocked = false;
+  });
+  SHOP_ACCESSORIES.forEach(a => {
+    a.unlocked = false;
+  });
+  SHOP_EFFECTS.forEach(ef => {
+    ef.unlocked = false;
+  });
+
+  playerCoins = INITIAL_PLAYER_COINS;
+  currentSkin = DEFAULT_BASE_MODEL;
+  hasKawaiiHat = false;
+  hasConicalHat = false;
+  currentEffectId = null;
+  previewSkin = DEFAULT_BASE_MODEL;
+  previewKawaiiHat = false;
+
+  const normalized = String(nameHint || '').trim().toLowerCase();
+  const kawaiiItem = SHOP_ACCESSORIES.find(item => item.id === 'kawaii_hat');
+  if (kawaiiItem && normalized === 'shuri') {
     kawaiiItem.unlocked = true;
   }
 }
@@ -601,6 +629,9 @@ function renderLobbySkins() {
     drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasKawaiiHat);
     drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasKawaiiHat);
     renderSkinShopModal();
+    if (typeof window.renderSkinShopModal === 'function') {
+      try { window.renderSkinShopModal(); } catch (e) {}
+    }
   } finally {
     isSyncingShopUI = false;
   }
@@ -727,7 +758,7 @@ window.previewSkinInShop = function(id) {
   window.previewItemInShop(id);
 };
 
-window.buyItemInShop = function(id) {
+window.buyItemInShop = async function(id) {
   if (typeof markUserInteraction === 'function') markUserInteraction();
   const item = getItemById(id);
   if (!item || item.unlocked) return;
@@ -746,9 +777,12 @@ window.buyItemInShop = function(id) {
 
   renderLobbySkins();
   if (typeof playTone === 'function') playTone(620, 'triangle', 0.09, 0.06, 140);
+  if (typeof savePlayerProgress === 'function') {
+    await savePlayerProgress(true, { itemId: item.id, coins: playerCoins });
+  }
 };
 
-window.equipItemFromShop = function(id) {
+window.equipItemFromShop = async function(id) {
   if (typeof markUserInteraction === 'function') markUserInteraction();
   if (activeShopSection !== 'mine') return;
 
@@ -762,11 +796,15 @@ window.equipItemFromShop = function(id) {
     hasKawaiiHat = !hasKawaiiHat;
     hasConicalHat = Boolean(hasKawaiiHat);
     previewKawaiiHat = hasKawaiiHat;
+  } else if (item.category === 'effects') {
+    currentEffectId = currentEffectId === item.id ? null : item.id;
   }
 
   renderLobbySkins();
-  if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
   if (typeof playTone === 'function') playTone(540, 'sine', 0.09, 0.06, 120);
+  if (typeof savePlayerProgress === 'function') {
+    await savePlayerProgress(true, { equippedId: item.id, coins: playerCoins });
+  }
 };
 
 window.rotateShopPreview360 = function() {
@@ -1021,21 +1059,52 @@ function writeHatState(value) {
 function hydratePlayerFromServer(profile) {
   if (!profile) return;
   const loadedName = String(profile.displayName || profile.username || playerDisplayName || 'Jogador').trim().slice(0, 16) || 'Jogador';
+  resetLocalCatalogAndWallet(loadedName);
+
   playerDisplayName = loadedName;
   startNameInputEl.value = loadedName;
   lobbyNameInputEl.value = loadedName;
   heroTitleNameEl.textContent = loadedName;
   document.getElementById('ui-player-name').textContent = loadedName;
 
-  if (profile.skinId) {
-    currentSkin = resolveSkinItem(profile.skinId);
+  const rawCoins = profile.coins !== undefined ? profile.coins : profile.playerCoins;
+  if (rawCoins !== undefined && rawCoins !== null && Number.isFinite(Number(rawCoins))) {
+    playerCoins = Math.max(0, Math.floor(Number(rawCoins)));
   }
+
+  if (Array.isArray(profile.unlockedIds)) {
+    const unlockedSet = new Set(profile.unlockedIds.map(String));
+    getAllCatalogItems().forEach(item => {
+      if (unlockedSet.has(item.id)) {
+        item.unlocked = true;
+      }
+    });
+  }
+
+  if ('currentEffectId' in profile) {
+    currentEffectId = profile.currentEffectId || null;
+  }
+
+  if (profile.skinId) {
+    const resolved = resolveSkinItem(profile.skinId);
+    resolved.unlocked = true;
+    currentSkin = resolved;
+    previewSkin = resolved;
+  }
+
   const hatFromProfile = profile.hasKawaiiHat !== undefined && profile.hasKawaiiHat !== null
     ? profile.hasKawaiiHat
     : profile.hasConicalHat;
   if (hatFromProfile !== undefined && hatFromProfile !== null) {
-    writeHatState(parseClientBoolean(hatFromProfile, readHatState(false)));
+    const parsedHat = parseClientBoolean(hatFromProfile, false);
+    writeHatState(parsedHat);
+    previewKawaiiHat = parsedHat;
+    if (parsedHat) {
+      const kawaiiItem = SHOP_ACCESSORIES.find(item => item.id === 'kawaii_hat');
+      if (kawaiiItem) kawaiiItem.unlocked = true;
+    }
   }
+
   if (Number.isFinite(Number(profile.matchWins))) {
     player.matchWins = Math.max(0, Math.floor(Number(profile.matchWins)));
   }
@@ -1046,18 +1115,28 @@ function hydratePlayerFromServer(profile) {
   updateHUD(true);
 }
 
-async function savePlayerProgress(immediate = false) {
+async function savePlayerProgress(immediate = false, extraPayload = {}) {
   if (!authToken) return;
   const apiUrl = resolveApiBaseUrl();
 
   const doSave = async () => {
     const hatValue = readHatState(false);
+    const unlockedIds = getAllCatalogItems()
+      .filter(item => Boolean(item.unlocked))
+      .map(item => item.id);
+
     const payload = {
       displayName: playerDisplayName,
       skinId: currentSkin.id,
+      currentSkinId: currentSkin.id,
       hasKawaiiHat: hatValue,
       hasConicalHat: hatValue,
-      matchWins: Math.max(0, Math.floor(Number(player.matchWins) || 0))
+      currentEffectId: currentEffectId || null,
+      coins: Math.max(0, Math.floor(Number(playerCoins) || 0)),
+      playerCoins: Math.max(0, Math.floor(Number(playerCoins) || 0)),
+      unlockedIds,
+      matchWins: Math.max(0, Math.floor(Number(player.matchWins) || 0)),
+      ...extraPayload
     };
 
     sendSocket({ type: 'saveProgress', token: authToken, ...payload });
@@ -1088,9 +1167,20 @@ async function savePlayerProgress(immediate = false) {
       if (res.ok) {
         const data = await res.json().catch(() => null);
         const saved = data && (data.player || data.user);
-        const savedHat = saved && (saved.hasKawaiiHat !== undefined ? saved.hasKawaiiHat : saved.hasConicalHat);
-        if (savedHat !== undefined) {
-          writeHatState(parseClientBoolean(savedHat, hatValue));
+        if (saved && typeof saved === 'object') {
+          if (saved.coins !== undefined && Number.isFinite(Number(saved.coins))) {
+            playerCoins = Math.max(0, Math.floor(Number(saved.coins)));
+          }
+          if (Array.isArray(saved.unlockedIds)) {
+            const set = new Set(saved.unlockedIds.map(String));
+            getAllCatalogItems().forEach(item => {
+              if (set.has(item.id)) item.unlocked = true;
+            });
+          }
+          const savedHat = saved.hasKawaiiHat !== undefined ? saved.hasKawaiiHat : saved.hasConicalHat;
+          if (savedHat !== undefined) {
+            writeHatState(parseClientBoolean(savedHat, hatValue));
+          }
           if (typeof renderLobbySkins === 'function') renderLobbySkins();
         }
         fetchGlobalRankingFromServer();
@@ -1124,6 +1214,8 @@ function handleForceLogout(reason = 'Sua conta foi conectada em outro dispositiv
   forcedLogoutPending = true;
   authToken = '';
   localStorage.removeItem(AUTH_TOKEN_KEY);
+  resetLocalCatalogAndWallet('');
+  player.matchWins = 0;
   remotePeers = [];
   currentStagingRoom = null;
   pendingInvite = null;
@@ -1161,6 +1253,8 @@ function logoutAccount() {
   forcedLogoutPending = false;
   authToken = '';
   localStorage.removeItem(AUTH_TOKEN_KEY);
+  resetLocalCatalogAndWallet('');
+  player.matchWins = 0;
   currentStagingRoom = null;
   pendingInvite = null;
   hideInviteToast();
