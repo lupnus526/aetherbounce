@@ -91,9 +91,6 @@
         <span class="dock-label" style="color:#fde047;" id="lobby-skin-count">6</span>
       </div>
       <div class="lobby-skin-grid" id="lobby-skin-grid"></div>
-      <button type="button" class="btn-open-skin-shop" id="btn-open-skin-shop">
-        Loja de Skins
-      </button>
     </aside>
 
     <div class="hero-open-stage">
@@ -134,48 +131,6 @@
     </div>
     <div class="hub-scroll-body">
       <div class="ranking-list-wrap" id="ranking-list-container"></div>
-    </div>
-  </div>
-</div>
-
-<div id="skin-shop-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Loja de Skins">
-  <div class="modal-card shop-modal-card">
-    <div class="modal-header">
-      <div class="lobby-tabs">
-        <button type="button" class="lobby-tab active" id="tab-shop-catalog" onclick="setShopSectionTab('shop')">Loja de Skins</button>
-        <button type="button" class="lobby-tab" id="tab-shop-mine" onclick="setShopSectionTab('mine')">Minhas Skins</button>
-      </div>
-      <button type="button" class="ui-btn" id="btn-close-skin-shop">Fechar</button>
-    </div>
-
-    <div class="shop-category-tabs">
-      <button type="button" class="shop-cat-btn active" id="cat-tab-skins" onclick="setShopCategoryTab('skins')">Skins</button>
-      <button type="button" class="shop-cat-btn" id="cat-tab-accessories" onclick="setShopCategoryTab('accessories')">Acessórios</button>
-      <button type="button" class="shop-cat-btn" id="cat-tab-effects" onclick="setShopCategoryTab('effects')">Efeitos</button>
-    </div>
-
-    <div class="hub-scroll-body">
-      <div class="shop-workspace-layout">
-        <aside class="shop-fitting-room">
-          <canvas id="shop-preview-avatar" class="shop-stage-canvas" width="244" height="216"></canvas>
-          <div class="shop-stage-title" id="shop-active-skin-title">Aether Ciano</div>
-          <div class="shop-stage-sub" id="shop-hat-status-caption">Conical Hat: Equipado</div>
-          <div class="shop-stage-actions">
-            <button type="button" class="ui-btn" style="flex:1;" id="btn-rotate-preview" onclick="rotateShopPreview360()">Girar 360°</button>
-            <button type="button" class="ui-btn primary" style="flex:1;" id="btn-equip-preview" onclick="equipSkinFromShop(previewSkin.id)">Equipar</button>
-          </div>
-        </aside>
-
-        <div>
-          <div class="shop-section-box">
-            <div class="shop-section-title">
-              <span id="shop-grid-section-title">Catálogo de Skins</span>
-              <span style="color:#fde047;" id="shop-my-skins-count">0 Skins</span>
-            </div>
-            <div class="shop-skins-grid" id="shop-skins-grid"></div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
