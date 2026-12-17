@@ -2,6 +2,13 @@
 let cachedBgLobby = null;
 let cachedBgMatch = null;
 
+function safeHatBool(val, fallback = false) {
+  if (typeof safeParseBool === 'function') return safeParseBool(val, fallback);
+  if (typeof parseClientBoolean === 'function') return parseClientBoolean(val, fallback);
+  if (val === undefined || val === null) return fallback;
+  return Boolean(val);
+}
+
 function rebuildBackgroundCache() {
   cachedBgLobby = ctx.createLinearGradient(0, 0, W, H);
   cachedBgLobby.addColorStop(0, '#061126');
@@ -255,6 +262,13 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
     ctx.stroke();
   }
 
+  const rawHat = f.hasKawaiiHat !== undefined && f.hasKawaiiHat !== null
+    ? f.hasKawaiiHat
+    : f.hasConicalHat;
+  const hatFlag = isMe
+    ? safeHatBool(typeof hasKawaiiHat !== 'undefined' ? hasKawaiiHat : rawHat, false)
+    : safeHatBool(rawHat, false);
+
   drawCharacterSprite(ctx, skinObj, {
     earLift,
     bambooSway: Math.sin(nowSec * 4 + (f.x || 0) * 0.02) * 0.6,
@@ -263,9 +277,8 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
     lineWidth: isMe ? 2.3 : 1.8,
     showTail: true,
     tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5,
-    conicalHat: f.hasConicalHat !== undefined && f.hasConicalHat !== null
-      ? parseClientBoolean(f.hasConicalHat, true)
-      : true
+    kawaiiHat: hatFlag,
+    conicalHat: hatFlag
   });
 
   ctx.restore();
@@ -396,6 +409,9 @@ function draw(now = performance.now()) {
     if (peer.mode && peer.mode !== 'match') continue;
     const sk = getSkinById(peer.skinId);
     const peerOnGround = Math.abs((peer.y + 15) - currentArena.startFloorY) < 4;
+    const peerHat = peer.hasKawaiiHat !== undefined && peer.hasKawaiiHat !== null
+      ? safeHatBool(peer.hasKawaiiHat, false)
+      : safeHatBool(peer.hasConicalHat, false);
     drawFighter(
       {
         x: peer.x,
@@ -409,9 +425,8 @@ function draw(now = performance.now()) {
         wjReady: false,
         staggerTimer: peer.staggerTimer || 0,
         tilt: peer.staggerTilt || 0,
-        hasConicalHat: peer.hasConicalHat !== undefined && peer.hasConicalHat !== null
-          ? parseClientBoolean(peer.hasConicalHat, true)
-          : true
+        hasKawaiiHat: peerHat,
+        hasConicalHat: peerHat
       },
       sk,
       peer.name || 'Jogador',
@@ -420,8 +435,14 @@ function draw(now = performance.now()) {
     );
   }
 
+  const myHat = safeHatBool(typeof hasKawaiiHat !== 'undefined' ? hasKawaiiHat : hasConicalHat, false);
   drawFighter(
-    { ...player, tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0, hasConicalHat: Boolean(hasConicalHat) },
+    {
+      ...player,
+      tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0,
+      hasKawaiiHat: myHat,
+      hasConicalHat: myHat
+    },
     currentSkin,
     playerDisplayName,
     true,
@@ -460,9 +481,23 @@ function draw(now = performance.now()) {
       if (typeof currentSkin !== 'undefined' && currentSkin) return [currentSkin];
     } catch (e) {}
     return [{
-      id: 'cyan_rat', name: 'Aether Ciano',
-      body: '#38bdf8', ear: '#bae6fd', hat: '#f59e0b', hatShade: '#d97706'
+      id: 'base_model',
+      name: 'Modelo Base',
+      category: 'skins',
+      price: 0,
+      unlocked: true,
+      body: '#38bdf8',
+      ear: '#bae6fd'
     }];
+  }
+
+  function getAccessoryCatalog() {
+    try {
+      if (typeof SHOP_ACCESSORIES !== 'undefined' && Array.isArray(SHOP_ACCESSORIES)) {
+        return SHOP_ACCESSORIES;
+      }
+    } catch (e) {}
+    return [];
   }
 
   function getCurrentSkinObj() {
@@ -475,34 +510,30 @@ function draw(now = performance.now()) {
     return catalog[0];
   }
 
-  function ensurePreviewState() {
-    const catalog = getSkinCatalog();
-    const base = getCurrentSkinObj();
-    if (!window.previewSkin || !catalog.some(s => s.id === window.previewSkin.id)) {
-      window.previewSkin = { ...base };
-    }
-    return window.previewSkin;
-  }
-
-  function getOwnedSkinIds() {
+  function getCurrentCoins() {
     try {
-      if (typeof player !== 'undefined' && player && Array.isArray(player.ownedSkins)) {
-        return new Set(player.ownedSkins);
-      }
+      if (typeof playerCoins !== 'undefined') return Math.max(0, Math.floor(Number(playerCoins) || 0));
     } catch (e) {}
-    return new Set(getSkinCatalog().map(s => s.id));
+    return 0;
   }
 
   function getHatEquippedState() {
     try {
+      if (typeof hasKawaiiHat !== 'undefined') return Boolean(hasKawaiiHat);
       if (typeof hasConicalHat !== 'undefined') return Boolean(hasConicalHat);
     } catch (e) {}
-    return true;
+    return false;
   }
 
   function setHatEquippedState(value) {
+    const nextVal = Boolean(value);
     try {
-      if (typeof hasConicalHat !== 'undefined') hasConicalHat = Boolean(value);
+      if (typeof hasKawaiiHat !== 'undefined') hasKawaiiHat = nextVal;
+      if (typeof hasConicalHat !== 'undefined') hasConicalHat = nextVal;
+      if (typeof player !== 'undefined' && player) {
+        player.hasKawaiiHat = nextVal;
+        player.hasConicalHat = nextVal;
+      }
       if (typeof syncHatVisuals === 'function') syncHatVisuals();
       if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
       if (typeof renderLobbySkins === 'function') renderLobbySkins();
@@ -511,24 +542,49 @@ function draw(now = performance.now()) {
     }
   }
 
-  function paintCardBackdrop(canvas, skinObj, index) {
+  function ensurePreviewState() {
+    const catalog = getSkinCatalog();
+    const base = getCurrentSkinObj();
+    if (!window.previewSkin || !catalog.some(s => s.id === window.previewSkin.id)) {
+      window.previewSkin = { ...base };
+    }
+    if (window.previewKawaiiHat === undefined || window.previewKawaiiHat === null) {
+      window.previewKawaiiHat = getHatEquippedState();
+    }
+    return window.previewSkin;
+  }
+
+  function getOwnedSkinIds() {
+    const catalog = getSkinCatalog();
+    const owned = new Set(catalog.filter(s => Boolean(s.unlocked)).map(s => s.id));
+    try {
+      if (typeof player !== 'undefined' && player && Array.isArray(player.ownedSkins)) {
+        player.ownedSkins.forEach(id => owned.add(id));
+      }
+    } catch (e) {}
+    const active = getCurrentSkinObj();
+    if (active && active.id) owned.add(active.id);
+    return owned;
+  }
+
+  function paintCardBackdrop(canvas, itemObj, index) {
     if (!canvas) return;
     const c = canvas.getContext('2d');
     if (!c) return;
     const w = canvas.width || 180, h = canvas.height || 120;
-    const accent = (SHOP_ITEM_META[skinObj.id] || {}).accent || skinObj.body || '#38bdf8';
+    const accent = (itemObj && itemObj.body) || '#38bdf8';
     c.clearRect(0, 0, w, h);
     c.save();
-    c.globalAlpha = .16;
+    c.globalAlpha = 0.16;
     c.fillStyle = accent;
     c.beginPath();
-    c.arc(w * (.25 + (index % 3) * .22), h * .35, Math.max(w, h) * .38, 0, Math.PI * 2);
+    c.arc(w * (0.25 + (index % 3) * 0.22), h * 0.35, Math.max(w, h) * 0.38, 0, Math.PI * 2);
     c.fill();
-    c.strokeStyle = skinObj.ear || '#bae6fd';
+    c.strokeStyle = (itemObj && itemObj.ear) || '#bae6fd';
     c.lineWidth = 1.1;
     c.beginPath();
-    c.moveTo(0, h * (.72 + (index % 2) * .08));
-    c.quadraticCurveTo(w * .5, h * .45, w, h * .78);
+    c.moveTo(0, h * (0.72 + (index % 2) * 0.08));
+    c.quadraticCurveTo(w * 0.5, h * 0.45, w, h * 0.78);
     c.stroke();
     c.restore();
   }
@@ -539,8 +595,8 @@ function draw(now = performance.now()) {
     const sCtx = stageCanvas.getContext('2d');
     if (!sCtx) return;
     const skin = ensurePreviewState();
-    const hatOn = getHatEquippedState();
-    const t = performance.now() * .001;
+    const hatOn = Boolean(window.previewKawaiiHat);
+    const t = performance.now() * 0.001;
     const w = stageCanvas.width, h = stageCanvas.height;
 
     sCtx.clearRect(0, 0, w, h);
@@ -549,31 +605,39 @@ function draw(now = performance.now()) {
     sCtx.strokeStyle = 'rgba(125,211,252,.22)';
     sCtx.lineWidth = 1.5;
     sCtx.beginPath();
-    sCtx.ellipse(w * .5, h * .78, w * .28, 10, 0, 0, Math.PI * 2);
+    sCtx.ellipse(w * 0.5, h * 0.78, w * 0.28, 10, 0, 0, Math.PI * 2);
     sCtx.stroke();
     sCtx.restore();
 
     const bob = Math.sin(t * 3.2) * 3;
-    const scaleX = Math.max(.28, Math.abs(Math.cos(previewSpinAngle)));
+    const scaleX = Math.max(0.28, Math.abs(Math.cos(previewSpinAngle)));
     sCtx.save();
-    sCtx.translate(w * .5, h * .56 + bob);
+    sCtx.translate(w * 0.5, h * 0.56 + bob);
     sCtx.scale(scaleX * 1.65, 1.65);
     try {
       if (typeof drawCharacterSprite === 'function') {
         drawCharacterSprite(sCtx, skin, {
           earLift: Math.sin(t * 4) * 1.2,
-          bambooSway: Math.sin(t * 3.5) * .6,
+          bambooSway: Math.sin(t * 3.5) * 0.6,
           facing: Math.cos(previewSpinAngle) >= 0 ? 1 : -1,
-          strokeColor: '#fff', lineWidth: 2, showTail: true,
-          tailWave: Math.sin(t * 5.5) * 2.2, conicalHat: hatOn
+          strokeColor: '#fff',
+          lineWidth: 2,
+          showTail: true,
+          tailWave: Math.sin(t * 5.5) * 2.2,
+          kawaiiHat: hatOn,
+          conicalHat: hatOn
         });
       } else {
         sCtx.fillStyle = skin.body || '#38bdf8';
-        sCtx.beginPath(); sCtx.arc(0, 0, 14, 0, Math.PI * 2); sCtx.fill();
+        sCtx.beginPath();
+        sCtx.arc(0, 0, 14, 0, Math.PI * 2);
+        sCtx.fill();
       }
     } catch (e) {
       sCtx.fillStyle = skin.body || '#38bdf8';
-      sCtx.beginPath(); sCtx.arc(0, 0, 14, 0, Math.PI * 2); sCtx.fill();
+      sCtx.beginPath();
+      sCtx.arc(0, 0, 14, 0, Math.PI * 2);
+      sCtx.fill();
     }
     sCtx.restore();
 
@@ -582,14 +646,38 @@ function draw(now = performance.now()) {
     const equipBtn = document.getElementById('btn-equip-preview');
     const active = getCurrentSkinObj();
     const owned = getOwnedSkinIds();
-    if (title) title.textContent = skin.name || 'Personagem';
-    if (subtitle) subtitle.textContent = `Conical Hat: ${hatOn ? 'Equipado' : 'Desequipado'}`;
+    const coins = getCurrentCoins();
+    const accList = getAccessoryCatalog();
+    const kawaiiAcc = accList.find(a => a.id === 'kawaii_hat');
+    const kawaiiOwned = Boolean(kawaiiAcc && kawaiiAcc.unlocked);
+    const equippedHatNow = getHatEquippedState();
+
+    if (title) title.textContent = `${skin.name || 'Personagem'} • ${hatOn ? 'Kawaii Hat' : 'Sem Hat'}`;
+    if (subtitle) {
+      subtitle.textContent = `Saldo: 🪙 ${coins} moedas • Kawaii Hat: ${equippedHatNow ? 'Equipado' : 'Desequipado'}`;
+    }
+
     if (equipBtn) {
-      const equipped = active && active.id === skin.id;
-      const isOwned = owned.has(skin.id);
-      const price = (SHOP_ITEM_META[skin.id] || {}).price || 0;
-      equipBtn.textContent = equipped ? 'Equipado' : (isOwned ? 'Equipar' : `Desbloquear (${price} vitórias)`);
-      equipBtn.disabled = Boolean(equipped);
+      const skinEquipped = active && active.id === skin.id;
+      const skinOwned = owned.has(skin.id);
+      const skinPrice = Math.max(0, Number(skin.price) || 0);
+
+      if (activeShopTab === 'accessories' && kawaiiAcc) {
+        const accPrice = Math.max(0, Number(kawaiiAcc.price) || 0);
+        if (!kawaiiOwned) {
+          equipBtn.textContent = `Comprar (🪙 ${accPrice})`;
+          equipBtn.disabled = coins < accPrice;
+        } else {
+          equipBtn.textContent = equippedHatNow ? 'Desequipar Hat' : 'Equipar Hat';
+          equipBtn.disabled = false;
+        }
+      } else if (!skinOwned) {
+        equipBtn.textContent = `Comprar (🪙 ${skinPrice})`;
+        equipBtn.disabled = coins < skinPrice;
+      } else {
+        equipBtn.textContent = skinEquipped ? 'Equipado' : 'Equipar';
+        equipBtn.disabled = Boolean(skinEquipped);
+      }
     }
   }
 
@@ -601,7 +689,7 @@ function draw(now = performance.now()) {
     const total = 24;
     previewSpinTimer = setInterval(() => {
       steps++;
-      previewSpinAngle += Math.PI * 2 / total;
+      previewSpinAngle += (Math.PI * 2) / total;
       drawShopFittingStage();
       if (steps >= total) {
         clearInterval(previewSpinTimer);
@@ -616,26 +704,79 @@ function draw(now = performance.now()) {
     const found = getSkinCatalog().find(s => s.id === id);
     if (!found) return;
     window.previewSkin = { ...found };
+    window.previewKawaiiHat = getHatEquippedState();
     drawShopFittingStage();
     renderSkinShopModal();
   };
 
   window.equipSkinFromShop = function (id) {
+    const accList = getAccessoryCatalog();
+    const accItem = accList.find(a => a.id === id);
+    if (accItem) {
+      const price = Math.max(0, Number(accItem.price) || 0);
+      if (!accItem.unlocked) {
+        if (typeof window.buyItemInShop === 'function') {
+          window.buyItemInShop(accItem.id);
+        } else {
+          const coins = getCurrentCoins();
+          if (coins < price) {
+            if (typeof showBanner === 'function') {
+              showBanner('MOEDAS INSUFICIENTES', `Você precisa de ${price} moedas para comprar ${accItem.name}.`, 1600);
+            }
+            return;
+          }
+          if (typeof playerCoins !== 'undefined') playerCoins = coins - price;
+          accItem.unlocked = true;
+          setHatEquippedState(true);
+        }
+      } else {
+        const nextHat = !getHatEquippedState();
+        setHatEquippedState(nextHat);
+        if (typeof sendSocket === 'function' && typeof authToken !== 'undefined' && typeof playerDisplayName !== 'undefined' && typeof currentSkin !== 'undefined') {
+          sendSocket({
+            type: 'hello',
+            token: authToken,
+            name: playerDisplayName,
+            skinId: currentSkin.id,
+            hasKawaiiHat: nextHat,
+            hasConicalHat: nextHat
+          });
+        }
+      }
+      window.previewKawaiiHat = getHatEquippedState();
+      drawShopFittingStage();
+      renderSkinShopModal();
+      return;
+    }
+
     const found = getSkinCatalog().find(s => s.id === id);
     if (!found) return;
     const owned = getOwnedSkinIds();
-    const meta = SHOP_ITEM_META[id] || { price: 0 };
+    const price = Math.max(0, Number(found.price) || 0);
+
     if (!owned.has(id)) {
-      const wins = (typeof player !== 'undefined' && player) ? Number(player.matchWins) || 0 : 0;
-      if (wins < meta.price) {
-        if (typeof showBanner === 'function') showBanner('VITÓRIAS INSUFICIENTES', `Você precisa de ${meta.price} vitória(s) para desbloquear ${found.name}.`, 1600);
+      if (typeof window.buyItemInShop === 'function') {
+        window.buyItemInShop(id);
+        window.previewSkin = { ...found };
+        drawShopFittingStage();
+        renderSkinShopModal();
         return;
       }
+      const coins = getCurrentCoins();
+      if (coins < price) {
+        if (typeof showBanner === 'function') {
+          showBanner('MOEDAS INSUFICIENTES', `Você precisa de ${price} moedas para comprar ${found.name}.`, 1600);
+        }
+        return;
+      }
+      if (typeof playerCoins !== 'undefined') playerCoins = coins - price;
+      found.unlocked = true;
       if (typeof player !== 'undefined' && player) {
         if (!Array.isArray(player.ownedSkins)) player.ownedSkins = Array.from(owned);
         if (!player.ownedSkins.includes(id)) player.ownedSkins.push(id);
       }
     }
+
     try {
       if (typeof currentSkin !== 'undefined') currentSkin = found;
       window.previewSkin = { ...found };
@@ -662,10 +803,13 @@ function draw(now = performance.now()) {
   function renderSkinShopModal() {
     const grid = document.getElementById('shop-skins-grid');
     if (!grid) return;
-    const catalog = getSkinCatalog();
+    const skinCatalog = getSkinCatalog();
+    const accCatalog = getAccessoryCatalog();
     const owned = getOwnedSkinIds();
     const active = getCurrentSkinObj();
     const preview = ensurePreviewState();
+    const coins = getCurrentCoins();
+    const hatOn = getHatEquippedState();
 
     ['skins', 'accessories', 'effects'].forEach(cat => {
       const el = document.getElementById(`cat-tab-${cat}`);
@@ -676,31 +820,80 @@ function draw(now = performance.now()) {
     if (shopTab) shopTab.classList.toggle('active', activeShopSection === 'shop');
     if (mineTab) mineTab.classList.toggle('active', activeShopSection === 'mine');
 
-    const hatOn = getHatEquippedState();
-    const hatBtn = document.getElementById('btn-toggle-conical-hat');
-    const hatBadge = document.getElementById('shop-hat-badge');
-    if (hatBtn) {
-      hatBtn.textContent = hatOn ? 'Desequipar' : 'Equipar';
-      hatBtn.classList.toggle('equipped', hatOn);
-      hatBtn.onclick = () => {
-        setHatEquippedState(!getHatEquippedState());
-        drawShopFittingStage();
-        renderSkinShopModal();
-      };
-    }
-    if (hatBadge) hatBadge.textContent = hatOn ? 'Ativo' : 'Inativo';
-
-    let items = activeShopTab === 'skins' ? catalog : [];
-    if (activeShopSection === 'mine') items = items.filter(item => owned.has(item.id));
     const title = document.getElementById('shop-grid-section-title');
     const count = document.getElementById('shop-my-skins-count');
-    if (title) title.textContent = activeShopTab === 'skins'
-      ? (activeShopSection === 'mine' ? 'Minhas Skins' : 'Catálogo de Skins')
-      : (activeShopTab === 'accessories' ? 'Acessórios' : 'Efeitos');
-    if (count) count.textContent = `${owned.size}/${catalog.length} Skins`;
+    if (title) {
+      const catLabel = activeShopTab === 'skins' ? 'Cores' : (activeShopTab === 'accessories' ? 'Acessórios' : 'Efeitos');
+      title.textContent = `${activeShopSection === 'mine' ? 'Inventário' : 'Loja'} • ${catLabel}`;
+    }
+    if (count) {
+      count.textContent = `🪙 ${coins} moedas`;
+    }
+
+    if (activeShopTab === 'accessories') {
+      const accItems = activeShopSection === 'mine'
+        ? accCatalog.filter(a => Boolean(a.unlocked))
+        : accCatalog;
+
+      if (!accItems.length) {
+        grid.innerHTML = `<div class="shop-empty-state">${activeShopSection === 'mine' ? 'Você ainda não possui acessórios no inventário.' : 'Nenhum acessório disponível no momento.'}</div>`;
+        drawShopFittingStage();
+        return;
+      }
+
+      grid.innerHTML = accItems.map((acc) => {
+        const isOwned = Boolean(acc.unlocked);
+        const equipped = acc.id === 'kawaii_hat' && hatOn;
+        const isPreview = acc.id === 'kawaii_hat' && Boolean(window.previewKawaiiHat);
+        const price = Math.max(0, Number(acc.price) || 0);
+        const badgeLabel = isOwned
+          ? (equipped ? 'EQUIPADO' : 'OBTIDO')
+          : (price === 0 ? 'GRÁTIS' : `🪙 ${price}`);
+        const btnLabel = isOwned ? (equipped ? 'Desequipar' : 'Equipar') : `Comprar (🪙 ${price})`;
+
+        return `<div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreview ? 'previewing' : ''}" data-shop-acc="${acc.id}">
+          <canvas class="shop-card-bg-canvas" width="180" height="120"></canvas>
+          <div class="shop-skin-top"><span class="shop-skin-price">${badgeLabel}</span></div>
+          <canvas class="shop-skin-avatar" data-acc-id="${acc.id}" width="96" height="96"></canvas>
+          <div class="shop-skin-name">${escapeHtml(acc.name || 'Acessório')}</div>
+          <button type="button" class="shop-skin-action-btn ${equipped ? 'equipped' : 'equip'}" data-equip-acc="${acc.id}" ${!isOwned && coins < price ? 'disabled' : ''}>${btnLabel}</button>
+        </div>`;
+      }).join('');
+
+      grid.querySelectorAll('.shop-skin-item').forEach(card => {
+        const id = card.getAttribute('data-shop-acc');
+        card.addEventListener('click', () => {
+          if (id === 'kawaii_hat') {
+            window.previewKawaiiHat = !Boolean(window.previewKawaiiHat);
+            drawShopFittingStage();
+            renderSkinShopModal();
+          }
+        });
+        const bg = card.querySelector('.shop-card-bg-canvas');
+        const acc = accCatalog.find(item => item.id === id);
+        paintCardBackdrop(bg, active, 1);
+        const avatarCanvas = card.querySelector('.shop-skin-avatar');
+        if (avatarCanvas && typeof drawIsolatedShopItem === 'function' && acc) {
+          drawIsolatedShopItem(avatarCanvas, acc, 1);
+        }
+      });
+
+      grid.querySelectorAll('[data-equip-acc]').forEach(button => {
+        button.addEventListener('click', event => {
+          event.stopPropagation();
+          window.equipSkinFromShop(button.getAttribute('data-equip-acc'));
+        });
+      });
+
+      drawShopFittingStage();
+      return;
+    }
+
+    let items = activeShopTab === 'skins' ? skinCatalog : [];
+    if (activeShopSection === 'mine') items = items.filter(item => owned.has(item.id));
 
     if (!items.length) {
-      grid.innerHTML = `<div class="shop-empty-state">${activeShopTab === 'skins' ? 'Você ainda não possui skins nesta lista.' : 'Novos itens desta categoria serão adicionados em uma próxima atualização.'}</div>`;
+      grid.innerHTML = `<div class="shop-empty-state">${activeShopTab === 'skins' ? 'Você ainda não possui cores nesta lista.' : 'Novos efeitos serão adicionados em uma próxima atualização.'}</div>`;
       drawShopFittingStage();
       return;
     }
@@ -709,14 +902,17 @@ function draw(now = performance.now()) {
       const equipped = active && active.id === skin.id;
       const isPreview = preview && preview.id === skin.id;
       const isOwned = owned.has(skin.id);
-      const price = (SHOP_ITEM_META[skin.id] || {}).price || 0;
-      const label = isOwned ? (equipped ? 'EQUIPADA' : 'OBTIDA') : (price === 0 ? 'GRÁTIS' : `${price} VITÓRIA${price > 1 ? 'S' : ''}`);
+      const price = Math.max(0, Number(skin.price) || 0);
+      const label = isOwned
+        ? (equipped ? 'EQUIPADA' : 'OBTIDA')
+        : (price === 0 ? 'GRÁTIS' : `🪙 ${price}`);
+      const btnLabel = equipped ? 'Equipado' : (isOwned ? 'Equipar' : `Comprar (🪙 ${price})`);
       return `<div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreview ? 'previewing' : ''}" data-shop-skin="${skin.id}">
         <canvas class="shop-card-bg-canvas" width="180" height="120"></canvas>
         <div class="shop-skin-top"><span class="shop-skin-price">${label}</span></div>
         <canvas class="shop-skin-avatar" data-skin-id="${skin.id}" width="96" height="96"></canvas>
-        <div class="shop-skin-name">${escapeHtml(skin.name || 'Skin')}</div>
-        <button type="button" class="shop-skin-action-btn ${equipped ? 'equipped' : 'equip'}" data-equip-skin="${skin.id}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipado' : (isOwned ? 'Equipar' : 'Desbloquear')}</button>
+        <div class="shop-skin-name">${escapeHtml(skin.name || 'Cor')}</div>
+        <button type="button" class="shop-skin-action-btn ${equipped ? 'equipped' : 'equip'}" data-equip-skin="${skin.id}" ${equipped || (!isOwned && coins < price) ? 'disabled' : ''}>${btnLabel}</button>
       </div>`;
     }).join('');
 
@@ -724,8 +920,8 @@ function draw(now = performance.now()) {
       const id = card.getAttribute('data-shop-skin');
       card.addEventListener('click', () => window.previewSkinInShop(id));
       const bg = card.querySelector('.shop-card-bg-canvas');
-      const skin = catalog.find(item => item.id === id);
-      paintCardBackdrop(bg, skin, catalog.indexOf(skin));
+      const skin = skinCatalog.find(item => item.id === id);
+      paintCardBackdrop(bg, skin, skinCatalog.indexOf(skin));
     });
     grid.querySelectorAll('[data-equip-skin]').forEach(button => {
       button.addEventListener('click', event => {
@@ -734,7 +930,7 @@ function draw(now = performance.now()) {
       });
     });
     grid.querySelectorAll('.shop-skin-avatar').forEach(sCanvas => {
-      const skin = catalog.find(item => item.id === sCanvas.dataset.skinId);
+      const skin = skinCatalog.find(item => item.id === sCanvas.dataset.skinId);
       try {
         if (typeof drawAvatarPortrait === 'function') drawAvatarPortrait(sCanvas, skin, hatOn);
         else {
@@ -753,7 +949,8 @@ function draw(now = performance.now()) {
   window.openSkinShopModal = function () {
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (!backdrop) return;
-    ensurePreviewState();
+    window.previewSkin = { ...getCurrentSkinObj() };
+    window.previewKawaiiHat = getHatEquippedState();
     renderSkinShopModal();
     backdrop.classList.add('open');
   };
@@ -780,7 +977,11 @@ function draw(now = performance.now()) {
     const equipPreviewBtn = document.getElementById('btn-equip-preview');
     if (equipPreviewBtn) equipPreviewBtn.addEventListener('click', () => {
       const skin = ensurePreviewState();
-      window.equipSkinFromShop(skin.id);
+      if (activeShopTab === 'accessories') {
+        window.equipSkinFromShop('kawaii_hat');
+      } else {
+        window.equipSkinFromShop(skin.id);
+      }
     });
     if (rotateBtn) rotateBtn.addEventListener('click', window.rotateShopPreview360);
     if (backdrop) {
