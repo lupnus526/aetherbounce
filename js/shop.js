@@ -19,6 +19,88 @@
   let previewSpinAngle = 0;
   let previewSpinTimer = null;
 
+  function ensureShopDom() {
+    const dock = document.querySelector('#lobby-showcase-ui .lobby-left-dock');
+    if (dock && !document.getElementById('btn-open-skin-shop')) {
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.id = 'btn-open-skin-shop';
+      openBtn.className = 'btn-open-skin-shop';
+      openBtn.textContent = 'Loja de Skins';
+      openBtn.addEventListener('click', () => window.openSkinShopModal());
+      dock.appendChild(openBtn);
+    }
+
+    if (!document.getElementById('skin-shop-modal-backdrop')) {
+      const backdrop = document.createElement('div');
+      backdrop.id = 'skin-shop-modal-backdrop';
+      backdrop.className = 'modal-backdrop';
+      backdrop.setAttribute('role', 'dialog');
+      backdrop.setAttribute('aria-modal', 'true');
+      backdrop.setAttribute('aria-label', 'Loja de Skins');
+
+      backdrop.innerHTML = `
+        <div class="modal-card shop-modal-card">
+          <div class="modal-header">
+            <div>
+              <span class="modal-title">Loja de Skins</span>
+              <div class="lobby-sub-tag">Personalize seu personagem!</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="stat-chip" id="shop-coins-balance">0 moedas</span>
+              <button type="button" class="ui-btn" id="btn-close-skin-shop">✕</button>
+            </div>
+          </div>
+
+          <div class="shop-category-tabs" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="shop-cat-btn active" id="cat-tab-skins" onclick="setShopCategoryTab('skins')">Skins</button>
+              <button type="button" class="shop-cat-btn" id="cat-tab-accessories" onclick="setShopCategoryTab('accessories')">Acessórios</button>
+              <button type="button" class="shop-cat-btn" id="cat-tab-effects" onclick="setShopCategoryTab('effects')">Efeitos</button>
+              <button type="button" class="shop-cat-btn" id="cat-tab-packs" onclick="setShopCategoryTab('packs')">Pacotes</button>
+            </div>
+            <button type="button" class="ui-btn" id="tab-shop-mine" onclick="setShopSectionTab('mine')">Inventário</button>
+          </div>
+
+          <div class="hub-scroll-body">
+            <div class="shop-workspace-layout">
+              <aside class="shop-fitting-room">
+                <canvas id="shop-preview-avatar" class="shop-stage-canvas" width="220" height="200"></canvas>
+                <div class="shop-stage-title" id="shop-active-skin-title">Modelo Base</div>
+                <div class="shop-stage-sub" id="shop-hat-status-caption">Kawaii Hat: Desequipado</div>
+                <div class="shop-stage-actions">
+                  <button type="button" class="ui-btn" style="flex:1;" id="btn-rotate-preview" onclick="rotateShopPreview360()">Girar 360°</button>
+                  <button type="button" class="ui-btn primary" style="flex:1;" id="btn-equip-preview" onclick="equipSkinFromShop()">Equipar</button>
+                </div>
+              </aside>
+
+              <div>
+                <div class="shop-section-box">
+                  <div class="shop-section-title">
+                    <span id="shop-grid-section-title">CATÁLOGO • SKINS</span>
+                    <span style="color:#fde047;" id="shop-my-skins-count">0 ITENS</span>
+                  </div>
+                  <div class="shop-skins-grid" id="shop-skins-grid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(backdrop);
+
+      backdrop.addEventListener('click', e => {
+        if (e.target === backdrop) window.closeSkinShopModal();
+      });
+
+      const closeBtn = backdrop.querySelector('#btn-close-skin-shop');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => window.closeSkinShopModal());
+      }
+    }
+  }
+
   function getCoins() {
     return typeof playerCoins === 'number' ? playerCoins : 0;
   }
@@ -107,7 +189,6 @@
     }
   }
 
-  /* Gancho opcional para sincronizar saldo/compras com a conta no servidor */
   async function syncAccountWallet(payload) {
     if (typeof savePlayerProgress === 'function') {
       try {
@@ -186,6 +267,7 @@
   }
 
   function renderShop() {
+    ensureShopDom();
     const grid = document.getElementById('shop-skins-grid');
     if (!grid) return;
 
@@ -368,6 +450,7 @@
   };
 
   window.openSkinShopModal = function () {
+    ensureShopDom();
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (!backdrop) return;
     setPreviewTarget(typeof currentSkin !== 'undefined' ? currentSkin : getPreviewTarget());
@@ -388,16 +471,8 @@
   window.renderSkinShopModal = renderShop;
 
   document.addEventListener('DOMContentLoaded', () => {
-    const openBtn = document.getElementById('btn-open-skin-shop');
-    const closeBtn = document.getElementById('btn-close-skin-shop');
-    const backdrop = document.getElementById('skin-shop-modal-backdrop');
-
-    if (openBtn) openBtn.addEventListener('click', window.openSkinShopModal);
-    if (closeBtn) closeBtn.addEventListener('click', window.closeSkinShopModal);
-    if (backdrop) {
-      backdrop.addEventListener('click', e => {
-        if (e.target === backdrop) window.closeSkinShopModal();
-      });
-    }
+    ensureShopDom();
+    // Garante o botão mesmo se o lobby for renderizado logo após o load
+    setTimeout(ensureShopDom, 300);
   });
 })();
