@@ -18,6 +18,7 @@
   let shopMode = 'shop'; // 'shop' | 'inventory'
   let previewSpinAngle = 0;
   let previewSpinTimer = null;
+  let shopAnimFrameId = null;
 
   function ensureShopDom() {
     const dock = document.querySelector('#lobby-showcase-ui .lobby-left-dock');
@@ -224,6 +225,113 @@
     }
   }
 
+  function drawKawaiiHatIcon(ctx, yOffset = 2) {
+    const hatColor = (typeof HAT_CONFIG !== 'undefined' && HAT_CONFIG.color) || '#322a2a';
+    ctx.save();
+    ctx.translate(0, yOffset);
+
+    ctx.fillStyle = hatColor;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+
+    // Orelhas do chapéu
+    [-10, 10].forEach((kx, idx) => {
+      const dir = idx === 0 ? -1 : 1;
+      ctx.beginPath();
+      ctx.moveTo(kx - dir * 3, -7);
+      ctx.lineTo(kx + dir * 2, -15);
+      ctx.lineTo(kx + dir * 5, -7.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath();
+      ctx.moveTo(kx - dir * 1.2, -7.5);
+      ctx.lineTo(kx + dir * 1.6, -12.5);
+      ctx.lineTo(kx + dir * 3.5, -7.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = hatColor;
+    });
+
+    // Corpo do chapéu
+    ctx.beginPath();
+    ctx.roundRect(-13, -8.5, 26, 9.5, 4.5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Laço central
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#07101f';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.lineTo(-4.5, -6.5);
+    ctx.lineTo(-4.5, -1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.lineTo(4.5, -6.5);
+    ctx.lineTo(4.5, -1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawItemCardCanvas(canvas, item, idx = 0) {
+    if (!canvas || !item) return;
+    const ictx = canvas.getContext('2d');
+    if (!ictx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const t = performance.now() * 0.001;
+    const floatY = Math.sin(t * 2.8 + idx) * 1.4;
+
+    ictx.clearRect(0, 0, w, h);
+    ictx.save();
+    ictx.translate(w * 0.5, h * 0.54 + floatY);
+
+    if (item.category === 'accessories' || item.id === 'kawaii_hat') {
+      ictx.scale(1.35, 1.35);
+      drawKawaiiHatIcon(ictx, 3);
+    } else if (item.category === 'skins') {
+      const color = item.body || '#38bdf8';
+      ictx.fillStyle = color;
+      ictx.strokeStyle = '#ffffff';
+      ictx.lineWidth = 2;
+      ictx.beginPath();
+      ictx.roundRect(-13, -13, 26, 26, 8);
+      ictx.fill();
+      ictx.stroke();
+    } else if (item.category === 'packs') {
+      const grantedSkin = item.grants && item.grants.skinId ? findItemById(item.grants.skinId) : null;
+      const color = (grantedSkin && grantedSkin.body) || '#06b6d4';
+      ictx.fillStyle = color;
+      ictx.strokeStyle = '#fde047';
+      ictx.lineWidth = 2;
+      ictx.beginPath();
+      ictx.roundRect(-13, -10, 26, 24, 7);
+      ictx.fill();
+      ictx.stroke();
+      ictx.scale(0.85, 0.85);
+      drawKawaiiHatIcon(ictx, -12);
+    } else {
+      ictx.fillStyle = '#fde047';
+      ictx.beginPath();
+      ictx.arc(0, 0, 10, 0, Math.PI * 2);
+      ictx.fill();
+    }
+
+    ictx.restore();
+  }
+
   function drawPreview() {
     const canvas = document.getElementById('shop-preview-avatar');
     if (!canvas) return;
@@ -239,12 +347,12 @@
     ctx.clearRect(0, 0, w, h);
 
     const bob = Math.sin(t * 3.2) * 3.5;
-    const scaleX = Math.max(0.3, Math.abs(Math.cos(previewSpinAngle)));
+    const scaleX = Math.max(0.32, Math.abs(Math.cos(previewSpinAngle)));
     const facing = Math.cos(previewSpinAngle) >= 0 ? 1 : -1;
 
     ctx.save();
-    ctx.translate(w * 0.5, h * 0.56 + bob);
-    ctx.scale(scaleX * 1.6, 1.6);
+    ctx.translate(w * 0.5, h * 0.58 + bob);
+    ctx.scale(scaleX * 1.55, 1.55);
 
     if (typeof drawCharacterSprite === 'function') {
       drawCharacterSprite(ctx, skin, {
@@ -262,6 +370,7 @@
       ctx.beginPath();
       ctx.arc(0, 0, 14, 0, Math.PI * 2);
       ctx.fill();
+      if (hat) drawKawaiiHatIcon(ctx, -12);
     }
     ctx.restore();
 
@@ -275,6 +384,36 @@
       const canEquip = shopMode === 'inventory' && skin.unlocked;
       equipBtn.style.display = canEquip ? '' : 'none';
       equipBtn.textContent = isEquipped(skin) ? 'Equipado' : 'Equipar';
+    }
+  }
+
+  function animateShopLoop() {
+    const backdrop = document.getElementById('skin-shop-modal-backdrop');
+    if (backdrop && backdrop.classList.contains('open')) {
+      drawPreview();
+      const grid = document.getElementById('shop-skins-grid');
+      if (grid) {
+        grid.querySelectorAll('canvas[data-shop-item-id]').forEach((c, i) => {
+          const item = findItemById(c.getAttribute('data-shop-item-id'));
+          if (item) drawItemCardCanvas(c, item, i);
+        });
+      }
+      shopAnimFrameId = requestAnimationFrame(animateShopLoop);
+    } else {
+      shopAnimFrameId = null;
+    }
+  }
+
+  function startShopLoop() {
+    if (!shopAnimFrameId) {
+      shopAnimFrameId = requestAnimationFrame(animateShopLoop);
+    }
+  }
+
+  function stopShopLoop() {
+    if (shopAnimFrameId) {
+      cancelAnimationFrame(shopAnimFrameId);
+      shopAnimFrameId = null;
     }
   }
 
@@ -325,7 +464,6 @@
       const owned = Boolean(item.unlocked);
       const equipped = isEquipped(item);
       const price = typeof item.price === 'number' && item.price > 0 ? `${item.price} moedas` : 'Grátis';
-      const swatchColor = item.body || '#38bdf8';
 
       let actionHtml = '';
       if (shopMode === 'inventory') {
@@ -347,13 +485,18 @@
       return `
         <div class="shop-skin-item ${equipped ? 'equipped' : ''}" data-shop-preview="${item.id}">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-            <span style="width:14px;height:14px;border-radius:4px;background:${swatchColor};border:1px solid #fff;display:inline-block;"></span>
+            <canvas width="44" height="44" data-shop-item-id="${item.id}" style="border-radius:8px;background:rgba(8,18,36,0.85);border:1px solid rgba(125,211,252,0.28);flex-shrink:0;"></canvas>
             <strong>${item.name}</strong>
           </div>
           ${actionHtml}
         </div>
       `;
     }).join('');
+
+    grid.querySelectorAll('canvas[data-shop-item-id]').forEach((c, i) => {
+      const item = findItemById(c.getAttribute('data-shop-item-id'));
+      if (item) drawItemCardCanvas(c, item, i);
+    });
 
     grid.querySelectorAll('[data-shop-preview]').forEach(el => {
       el.addEventListener('click', () => {
@@ -366,6 +509,7 @@
         } else if (item.category === 'packs' && item.grants && item.grants.skinId) {
           const grantedSkin = findItemById(item.grants.skinId);
           if (grantedSkin) setPreviewTarget(grantedSkin);
+          if (item.grants.accessoryId === 'kawaii_hat') setPreviewHatState(true);
         }
         drawPreview();
       });
@@ -450,9 +594,12 @@
       card.style.setProperty('visibility', 'visible', 'important');
       card.style.setProperty('pointer-events', 'auto', 'important');
     }
+
+    startShopLoop();
   }
 
   function closeShopModalNow() {
+    stopShopLoop();
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (backdrop) {
       backdrop.classList.remove('open');
