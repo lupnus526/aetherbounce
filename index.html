@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="screen-orientation" content="landscape" />
+<meta name="x5-orientation" content="landscape" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>ELDASH - Início, Lobby & Batalha</title>
+<link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+
+<div id="rotate-overlay">
+  <div class="rotate-icon">📱</div>
+  <h3>Gire o aparelho para jogar</h3>
+  <p>O ELDASH funciona em modo paisagem para melhor visão do lobby e da arena.</p>
+  <button type="button" class="ui-btn primary" id="btn-force-landscape">Continuar Mesmo Assim</button>
+</div>
+
+<div id="invite-toast" role="alert" aria-live="assertive">
+  <div class="invite-toast-title" id="invite-toast-title">Convite de Sala!</div>
+  <div class="invite-toast-sub" id="invite-toast-sub">Jogador convidou você para uma partida.</div>
+  <div class="invite-toast-actions">
+    <button type="button" class="ui-btn danger" id="btn-decline-invite">Recusar</button>
+    <button type="button" class="ui-btn primary" id="btn-accept-invite">Aceitar e Entrar</button>
+  </div>
+</div>
+
+<section id="start-screen" aria-label="Tela de Login e Cadastro">
+  <form class="start-minimal-box" id="start-form">
+    <div class="auth-mode-tabs">
+      <button type="button" class="auth-mode-tab active" id="tab-auth-login">Entrar</button>
+      <button type="button" class="auth-mode-tab" id="tab-auth-register">Criar Conta</button>
+    </div>
+    <input id="start-name-input" class="auth-input" type="text" maxlength="20" placeholder="Usuário / Nickname..." aria-label="Usuário" autocomplete="username" />
+    <input id="start-pass-input" class="auth-input" type="password" maxlength="64" placeholder="Senha..." aria-label="Senha" autocomplete="current-password" />
+    <div class="auth-feedback" id="auth-feedback"></div>
+    <button type="submit" class="ui-btn primary" id="btn-play-start">Entrar no Jogo</button>
+  </form>
+</section>
+
+<section id="lobby-showcase-ui" aria-label="Lobby do Jogo">
+  <div class="lobby-topbar">
+    <div class="lobby-player-pill">
+      <canvas id="lobby-top-avatar" class="lobby-top-avatar" width="72" height="72"></canvas>
+      <div>
+        <div class="lobby-name-edit-row">
+          <input id="lobby-name-input" type="text" maxlength="16" value="Jogador" aria-label="Nome do personagem" />
+        </div>
+        <div class="lobby-sub-tag" id="lobby-room-summary">Quarto • Fenda da Floresta (4R)</div>
+      </div>
+    </div>
+
+    <div class="lobby-top-stats">
+      <div class="stat-chip" id="lobby-wins-chip">Vitórias: 0</div>
+      <button type="button" class="ui-btn" id="lobby-toggle-sound">Som: On</button>
+      <button type="button" class="ui-btn danger" id="btn-logout">Sair</button>
+    </div>
+  </div>
+
+  <div class="lobby-stage-layout">
+    <aside class="lobby-left-dock">
+      <button type="button" class="btn-open-ranking-lobby" id="btn-open-ranking-lobby" title="Abrir Ranking Global">
+        <svg class="lobby-trophy-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="lobbyTrophyGold" x1="16" y1="10" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF3B0" />
+              <stop offset="50%" stop-color="#FFD166" />
+              <stop offset="100%" stop-color="#D98218" />
+            </linearGradient>
+            <linearGradient id="lobbyTrophyBase" x1="18" y1="48" x2="46" y2="57" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#475569" />
+              <stop offset="100%" stop-color="#1E293B" />
+            </linearGradient>
+          </defs>
+          <path d="M18 16H11C9.3 16 8 17.3 8 19V22C8 29.2 13.4 34 20.5 34.8" stroke="#0f172a" stroke-width="5.2" stroke-linecap="round" />
+          <path d="M18 16H11C9.3 16 8 17.3 8 19V22C8 29.2 13.4 34 20.5 34.8" stroke="url(#lobbyTrophyGold)" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M46 16H53C54.7 16 56 17.3 56 19V22C56 29.2 50.6 34 43.5 34.8" stroke="#0f172a" stroke-width="5.2" stroke-linecap="round" />
+          <path d="M46 16H53C54.7 16 56 17.3 56 19V22C56 29.2 50.6 34 43.5 34.8" stroke="url(#lobbyTrophyGold)" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M18 12H46V24C46 33.4 39.7 40 32 40C24.3 40 18 33.4 18 24V12Z" fill="url(#lobbyTrophyGold)" stroke="#0f172a" stroke-width="3.2" stroke-linejoin="round" />
+          <path d="M23 16.5V24.5C23 27.5 24.3 30.2 26.3 32" stroke="#FFFBEB" stroke-width="2.4" stroke-linecap="round" opacity="0.85" />
+          <path d="M28.5 39.5H35.5V48H28.5V39.5Z" fill="url(#lobbyTrophyGold)" stroke="#0f172a" stroke-width="3" stroke-linejoin="round" />
+          <rect x="18" y="48" width="28" height="8" rx="3" fill="url(#lobbyTrophyBase)" stroke="#0f172a" stroke-width="3" />
+        </svg>
+        <span>Ranking Global</span>
+      </button>
+      <div class="dock-header-row">
+        <span class="dock-label">Minhas Skins</span>
+        <span class="dock-label" style="color:#fde047;" id="lobby-skin-count">6</span>
+      </div>
+      <div class="lobby-skin-grid" id="lobby-skin-grid"></div>
+      <button type="button" class="btn-open-skin-shop" id="btn-open-skin-shop">
+        Loja de Skins
+      </button>
+    </aside>
+
+    <div class="hero-open-stage">
+      <span class="hero-badge-pill">Rato Básico</span>
+      <div class="hero-title-display" id="hero-title-name">Jogador</div>
+      <div class="hero-skin-caption" id="hero-skin-label">Aether Ciano • Conical Hat Equipado</div>
+      <canvas id="hero-preview-canvas" width="240" height="240"></canvas>
+      <div class="hero-pedestal"></div>
+    </div>
+
+    <aside class="lobby-right-dock">
+      <div class="map-pill-card">
+        <div class="map-pill-kicker">Arena Atual</div>
+        <div class="map-pill-name" id="lobby-selected-info">Fenda da Floresta • 4R</div>
+      </div>
+      <button type="button" class="btn-play-lobby" id="btn-open-rooms-modal">
+        Jogar / Salas
+      </button>
+    </aside>
+  </div>
+</section>
+
+<div id="ranking-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ranking Global">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <svg class="lobby-trophy-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 12H46V24C46 33.4 39.7 40 32 40C24.3 40 18 33.4 18 24V12Z" fill="#FFD166" stroke="#0f172a" stroke-width="3.2" />
+          <path d="M28.5 39.5H35.5V48H28.5V39.5Z" fill="#FFD166" stroke="#0f172a" stroke-width="3" />
+          <rect x="18" y="48" width="28" height="8" rx="3" fill="#475569" stroke="#0f172a" stroke-width="3" />
+        </svg>
+        <span class="modal-title">Ranking Global • Vitórias PvP</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="ui-btn" id="btn-refresh-ranking">Atualizar</button>
+        <button type="button" class="ui-btn" id="btn-close-ranking">Fechar</button>
+      </div>
+    </div>
+    <div class="hub-scroll-body">
+      <div class="ranking-list-wrap" id="ranking-list-container"></div>
+    </div>
+  </div>
+</div>
+
+<div id="skin-shop-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Loja de Skins">
+  <div class="modal-card shop-modal-card">
+    <div class="modal-header">
+      <div class="lobby-tabs">
+        <button type="button" class="lobby-tab active" id="tab-shop-catalog" onclick="setShopSectionTab('shop')">Loja de Skins</button>
+        <button type="button" class="lobby-tab" id="tab-shop-mine" onclick="setShopSectionTab('mine')">Minhas Skins</button>
+      </div>
+      <button type="button" class="ui-btn" id="btn-close-skin-shop">Fechar</button>
+    </div>
+
+    <div class="shop-category-tabs">
+      <button type="button" class="shop-cat-btn active" id="cat-tab-skins" onclick="setShopCategoryTab('skins')">Skins</button>
+      <button type="button" class="shop-cat-btn" id="cat-tab-accessories" onclick="setShopCategoryTab('accessories')">Acessórios</button>
+      <button type="button" class="shop-cat-btn" id="cat-tab-effects" onclick="setShopCategoryTab('effects')">Efeitos</button>
+    </div>
+
+    <div class="hub-scroll-body">
+      <div class="shop-workspace-layout">
+        <aside class="shop-fitting-room">
+          <canvas id="shop-preview-avatar" class="shop-stage-canvas" width="244" height="216"></canvas>
+          <div class="shop-stage-title" id="shop-active-skin-title">Aether Ciano</div>
+          <div class="shop-stage-sub" id="shop-hat-status-caption">Conical Hat: Equipado</div>
+          <div class="shop-stage-actions">
+            <button type="button" class="ui-btn" style="flex:1;" id="btn-rotate-preview" onclick="rotateShopPreview360()">Girar 360°</button>
+            <button type="button" class="ui-btn primary" style="flex:1;" id="btn-equip-preview" onclick="equipSkinFromShop(previewSkin.id)">Equipar</button>
+          </div>
+        </aside>
+
+        <div>
+          <div class="shop-section-box">
+            <div class="shop-section-title">
+              <span id="shop-grid-section-title">Catálogo de Skins</span>
+              <span style="color:#fde047;" id="shop-my-skins-count">0 Skins</span>
+            </div>
+            <div class="shop-skins-grid" id="shop-skins-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="rooms-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Menu de Salas">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="lobby-tabs">
+        <button type="button" class="lobby-tab active" id="tab-create-room">Criar Sala</button>
+        <button type="button" class="lobby-tab" id="tab-find-room">Procurar Sala</button>
+      </div>
+      <button type="button" class="ui-btn" id="btn-close-rooms-modal">Fechar</button>
+    </div>
+
+    <div class="hub-scroll-body">
+      <div id="panel-staging-room" class="staging-box" style="display:none;">
+        <div class="staging-top-row">
+          <div>
+            <div class="staging-room-title" id="staging-room-title">Sala de Espera</div>
+            <div class="staging-room-meta" id="staging-room-meta">Arena • Rounds</div>
+          </div>
+          <button type="button" class="ui-btn danger" id="btn-leave-staging-room">Sair da Sala</button>
+        </div>
+
+        <div class="staging-members-grid" id="staging-members-grid"></div>
+
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="ui-btn primary" style="flex:1;padding:9px 12px;font-size:12px;" id="btn-start-staging-match">
+            Iniciar Partida Agora
+          </button>
+        </div>
+
+        <div class="online-players-box">
+          <div class="field-label" style="margin-bottom:4px;">Convidar Jogadores Online</div>
+          <div id="staging-invite-list"></div>
+        </div>
+      </div>
+
+      <div id="panel-create-room">
+        <div class="field-group">
+          <label class="field-label">Escolher Mapa da Arena</label>
+          <div class="map-grid" id="room-map-list"></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Quantidade de Rounds (1 a 8)</label>
+          <div class="rounds-row" id="room-rounds-list"></div>
+        </div>
+        <button type="button" class="ui-btn primary" style="width:100%;padding:9px 12px;font-size:12px;" id="btn-start-room-fight">
+          Criar Sala e Abrir Espera
+        </button>
+      </div>
+
+      <div id="panel-find-room" style="display:none;">
+        <div class="search-bar-row">
+          <input id="room-search-input" type="text" maxlength="24" placeholder="Buscar sala, jogador ou mapa..." />
+          <button type="button" class="ui-btn" id="btn-refresh-rooms">Atualizar</button>
+        </div>
+        <div class="rooms-list" id="public-rooms-list"></div>
+
+        <div class="online-players-box">
+          <div class="field-label" style="margin-bottom:4px;">Jogadores Online no Servidor</div>
+          <div id="find-online-players-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="hud-top-left">
+  <div class="duel-card">
+    <div class="duel-header">
+      <div class="identity-row">
+        <canvas id="ui-player-avatar" class="avatar-canvas" width="56" height="56"></canvas>
+        <span class="player-name" id="ui-player-name">Jogador</span>
+      </div>
+      <span class="mode-badge" id="ui-mode-badge">Round 1 / 4</span>
+    </div>
+    <div class="bar-label">
+      <span>Double Dash (10s)</span>
+      <span id="ui-dash-txt">2X Pronto!</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="dash-fill"></div></div>
+    <div class="bar-label">
+      <span>Double Jump (15s)</span>
+      <span id="ui-jump-txt">2X Pronto!</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="jump-special-fill"></div></div>
+    <div class="sub-meta">
+      <span>Sala: <b id="ui-room-cfg">Floresta • 4R</b></span>
+      <span>Quiques: <b id="ui-bounces">0</b></span>
+    </div>
+  </div>
+</div>
+
+<div id="hud-top-right">
+  <div class="rival-box" id="rival-hud-box">
+    <div class="duel-header">
+      <div class="identity-row">
+        <canvas id="ui-rival-avatar" class="avatar-canvas" width="56" height="56"></canvas>
+        <span class="rival-name" id="ui-rival-name">Aguardando</span>
+      </div>
+      <span style="font-size:10px;color:#94a3b8;font-weight:700;">RIVAL</span>
+    </div>
+    <div class="sub-meta" style="margin-top:3px;">
+      <span>Placar: <b id="ui-score">0 - 0</b></span>
+      <span>Lutas: <b id="ui-match-wins">0</b></span>
+    </div>
+  </div>
+  <div class="hud-btn-group" id="hud-buttons"></div>
+</div>
+
+<div id="duel-banner">
+  <h2 id="banner-title">Bem-vindo ao ELDASH!</h2>
+  <p id="banner-sub">Crie uma sala ou entre em uma sala disponível.</p>
+</div>
+
+<div id="touch-left">
+  <button type="button" class="touch-btn" id="btn-left" aria-label="Mover para a esquerda">◀</button>
+  <button type="button" class="touch-btn" id="btn-right" aria-label="Mover para a direita">▶</button>
+</div>
+
+<div id="touch-right">
+  <button type="button" class="touch-btn special-ready" id="btn-dash">
+    <div class="spinner-ring"></div>
+    DASH
+    <span class="cooldown-label" id="dash-cooldown-label">2X DASH</span>
+  </button>
+  <button type="button" class="touch-btn special-ready" id="btn-jump">
+    <div class="spinner-ring"></div>
+    PULO
+    <span class="cooldown-label" id="jump-cooldown-label">2X PULO</span>
+  </button>
+</div>
+
+<div id="chat-dock">
+  <div class="chat-header">
+    <span>Chat</span>
+    <div class="chat-header-right">
+      <span id="ui-chat-status">Conectando...</span>
+      <button type="button" id="btn-toggle-chat" title="Fechar / recolher chat">—</button>
+    </div>
+  </div>
+  <div id="chat-messages"></div>
+  <form id="chat-form">
+    <input id="chat-input" type="text" maxlength="140" placeholder="Mensagem..." autocomplete="off" />
+    <button id="chat-send" type="submit">OK</button>
+  </form>
+</div>
+
+<script src="./js/config.js"></script>
+<script src="./js/world-data.js"></script>
+<script src="./js/maps.js"></script>
+<script src="./js/renderer.js"></script>
+<script src="./js/main.js"></script>
+</body>
+</html>
