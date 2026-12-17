@@ -20,13 +20,64 @@
   let previewSpinAngle = 0;
   let previewSpinTimer = null;
   let shopAnimFrameId = null;
+  let isSyncingServer = false;
 
   function getActiveAccountKey() {
     const inputEl = document.getElementById('lobby-name-input') || document.getElementById('start-name-input');
-    const raw = (inputEl && inputEl.value ? inputEl.value : (typeof playerDisplayName !== 'undefined' ? playerDisplayName : 'default'))
+    const raw = (
+      inputEl && inputEl.value
+        ? inputEl.value
+        : (typeof playerDisplayName !== 'undefined' ? playerDisplayName : 'default')
+    )
       .trim()
       .toLowerCase();
     return `eldash_shop_save_${raw || 'default'}`;
+  }
+
+  function applySavedShopState(saved) {
+    if (!saved || typeof saved !== 'object') return;
+
+    if (Array.isArray(saved.unlockedIds)) {
+      const unlockedSet = new Set(saved.unlockedIds);
+      getAllItems().forEach(item => {
+        if (unlockedSet.has(item.id)) {
+          item.unlocked = true;
+        }
+      });
+    }
+
+    if (typeof saved.coins === 'number' && !Number.isNaN(saved.coins)) {
+      setCoins(saved.coins);
+    } else if (typeof saved.playerCoins === 'number' && !Number.isNaN(saved.playerCoins)) {
+      setCoins(saved.playerCoins);
+    }
+
+    const skinId = saved.currentSkinId || saved.current_skin_id;
+    if (skinId && typeof currentSkin !== 'undefined') {
+      const foundSkin = findItemById(skinId);
+      if (foundSkin && foundSkin.unlocked) {
+        currentSkin = foundSkin;
+        setPreviewTarget(foundSkin);
+      }
+    }
+
+    const hatVal =
+      typeof saved.hasKawaiiHat === 'boolean'
+        ? saved.hasKawaiiHat
+        : typeof saved.has_kawaii_hat === 'boolean'
+          ? saved.has_kawaii_hat
+          : null;
+
+    if (hatVal !== null && typeof hasKawaiiHat !== 'undefined') {
+      hasKawaiiHat = hatVal;
+      if (typeof hasConicalHat !== 'undefined') hasConicalHat = hatVal;
+      setPreviewHatState(hatVal);
+    }
+
+    const effectId = 'currentEffectId' in saved ? saved.currentEffectId : saved.current_effect_id;
+    if (effectId !== undefined && typeof currentEffectId !== 'undefined') {
+      currentEffectId = effectId || null;
+    }
   }
 
   function saveShopLocalBackup() {
@@ -40,7 +91,8 @@
         unlockedIds,
         currentSkinId: typeof currentSkin !== 'undefined' && currentSkin ? currentSkin.id : 'base_model',
         hasKawaiiHat: typeof hasKawaiiHat !== 'undefined' ? Boolean(hasKawaiiHat) : false,
-        currentEffectId: typeof currentEffectId !== 'undefined' ? currentEffectId : null
+        currentEffectId: typeof currentEffectId !== 'undefined' ? currentEffectId : null,
+        updatedAt: Date.now()
       };
 
       localStorage.setItem(getActiveAccountKey(), JSON.stringify(state));
@@ -52,38 +104,7 @@
       const raw = localStorage.getItem(getActiveAccountKey());
       if (!raw) return;
       const saved = JSON.parse(raw);
-      if (!saved || typeof saved !== 'object') return;
-
-      if (Array.isArray(saved.unlockedIds)) {
-        const unlockedSet = new Set(saved.unlockedIds);
-        getAllItems().forEach(item => {
-          if (unlockedSet.has(item.id)) {
-            item.unlocked = true;
-          }
-        });
-      }
-
-      if (typeof saved.coins === 'number') {
-        setCoins(saved.coins);
-      }
-
-      if (saved.currentSkinId && typeof currentSkin !== 'undefined') {
-        const foundSkin = findItemById(saved.currentSkinId);
-        if (foundSkin && foundSkin.unlocked) {
-          currentSkin = foundSkin;
-          setPreviewTarget(foundSkin);
-        }
-      }
-
-      if (typeof saved.hasKawaiiHat === 'boolean' && typeof hasKawaiiHat !== 'undefined') {
-        hasKawaiiHat = saved.hasKawaiiHat;
-        if (typeof hasConicalHat !== 'undefined') hasConicalHat = saved.hasKawaiiHat;
-        setPreviewHatState(saved.hasKawaiiHat);
-      }
-
-      if ('currentEffectId' in saved && typeof currentEffectId !== 'undefined') {
-        currentEffectId = saved.currentEffectId || null;
-      }
+      applySavedShopState(saved);
     } catch (e) {}
   }
 
@@ -283,12 +304,15 @@
       } catch (e) {}
     }
 
-    if (typeof API_BASE !== 'undefined' && typeof AUTH_TOKEN_KEY !== 'undefined') {
+    if (typeof API_BASE !== 'undefined' && typeof AUTH_TOKEN_KEY !== 'undefined' && !isSyncingServer) {
       const token = localStorage.getItem(AUTH_TOKEN_KEY);
       if (token && payload) {
+        isSyncingServer = true;
         try {
           const fullPayload = {
             ...payload,
+            coins: getCoins(),
+            playerCoins: getCoins(),
             unlockedIds: getAllItems().filter(i => i.unlocked).map(i => i.id),
             currentSkinId: typeof currentSkin !== 'undefined' && currentSkin ? currentSkin.id : 'base_model',
             hasKawaiiHat: typeof hasKawaiiHat !== 'undefined' ? Boolean(hasKawaiiHat) : false,
@@ -304,11 +328,23 @@
             body: JSON.stringify(fullPayload)
           });
 
-          if (!res.ok) {
-            console.warn('[shop.js] Falha ao salvar no servidor:', res.status);
+          if (res.ok) {
+            try {
+              const data = await res.json();
+              if (data && typeof data === 'object') {
+                applySavedShopState(data.player || data.user || data);
+                saveShopLocalBackup();
+                if (typeof renderLobbySkins === 'function') renderLobbySkins();
+                renderShop();
+              }
+            } catch (parseErr) {}
+          } else {
+            console.warn('[shop.js] Servidor retornou erro ao salvar loja:', res.status);
           }
         } catch (err) {
-          console.warn('[shop.js] Erro de rede ao sincronizar loja:', err);
+          console.warn('[shop.js] Falha de rede ao sincronizar com o servidor:', err);
+        } finally {
+          isSyncingServer = false;
         }
       }
     }
