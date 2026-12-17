@@ -21,6 +21,72 @@
   let previewSpinTimer = null;
   let shopAnimFrameId = null;
 
+  function getActiveAccountKey() {
+    const inputEl = document.getElementById('lobby-name-input') || document.getElementById('start-name-input');
+    const raw = (inputEl && inputEl.value ? inputEl.value : (typeof playerDisplayName !== 'undefined' ? playerDisplayName : 'default'))
+      .trim()
+      .toLowerCase();
+    return `eldash_shop_save_${raw || 'default'}`;
+  }
+
+  function saveShopLocalBackup() {
+    try {
+      const unlockedIds = getAllItems()
+        .filter(item => Boolean(item.unlocked))
+        .map(item => item.id);
+
+      const state = {
+        coins: getCoins(),
+        unlockedIds,
+        currentSkinId: typeof currentSkin !== 'undefined' && currentSkin ? currentSkin.id : 'base_model',
+        hasKawaiiHat: typeof hasKawaiiHat !== 'undefined' ? Boolean(hasKawaiiHat) : false,
+        currentEffectId: typeof currentEffectId !== 'undefined' ? currentEffectId : null
+      };
+
+      localStorage.setItem(getActiveAccountKey(), JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function loadShopLocalBackup() {
+    try {
+      const raw = localStorage.getItem(getActiveAccountKey());
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return;
+
+      if (Array.isArray(saved.unlockedIds)) {
+        const unlockedSet = new Set(saved.unlockedIds);
+        getAllItems().forEach(item => {
+          if (unlockedSet.has(item.id)) {
+            item.unlocked = true;
+          }
+        });
+      }
+
+      if (typeof saved.coins === 'number') {
+        setCoins(saved.coins);
+      }
+
+      if (saved.currentSkinId && typeof currentSkin !== 'undefined') {
+        const foundSkin = findItemById(saved.currentSkinId);
+        if (foundSkin && foundSkin.unlocked) {
+          currentSkin = foundSkin;
+          setPreviewTarget(foundSkin);
+        }
+      }
+
+      if (typeof saved.hasKawaiiHat === 'boolean' && typeof hasKawaiiHat !== 'undefined') {
+        hasKawaiiHat = saved.hasKawaiiHat;
+        if (typeof hasConicalHat !== 'undefined') hasConicalHat = saved.hasKawaiiHat;
+        setPreviewHatState(saved.hasKawaiiHat);
+      }
+
+      if ('currentEffectId' in saved && typeof currentEffectId !== 'undefined') {
+        currentEffectId = saved.currentEffectId || null;
+      }
+    } catch (e) {}
+  }
+
   function ensureShopDom() {
     const dock = document.querySelector('#lobby-showcase-ui .lobby-left-dock');
     let openBtn = document.getElementById('btn-open-skin-shop');
@@ -209,24 +275,41 @@
   }
 
   async function syncAccountWallet(payload) {
+    saveShopLocalBackup();
+
     if (typeof savePlayerProgress === 'function') {
       try {
         savePlayerProgress(false);
       } catch (e) {}
     }
+
     if (typeof API_BASE !== 'undefined' && typeof AUTH_TOKEN_KEY !== 'undefined') {
       const token = localStorage.getItem(AUTH_TOKEN_KEY);
       if (token && payload) {
         try {
-          await fetch(`${API_BASE}/api/shop/purchase`, {
+          const fullPayload = {
+            ...payload,
+            unlockedIds: getAllItems().filter(i => i.unlocked).map(i => i.id),
+            currentSkinId: typeof currentSkin !== 'undefined' && currentSkin ? currentSkin.id : 'base_model',
+            hasKawaiiHat: typeof hasKawaiiHat !== 'undefined' ? Boolean(hasKawaiiHat) : false,
+            currentEffectId: typeof currentEffectId !== 'undefined' ? currentEffectId : null
+          };
+
+          const res = await fetch(`${API_BASE}/api/shop/purchase`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(fullPayload)
           });
-        } catch (e) {}
+
+          if (!res.ok) {
+            console.warn('[shop.js] Falha ao salvar no servidor:', res.status);
+          }
+        } catch (err) {
+          console.warn('[shop.js] Erro de rede ao sincronizar loja:', err);
+        }
       }
     }
   }
@@ -618,6 +701,7 @@
 
   function openShopModalNow() {
     ensureShopDom();
+    loadShopLocalBackup();
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (!backdrop) return;
 
@@ -714,14 +798,22 @@
 
   installShopGlobals();
   ensureShopDom();
+  loadShopLocalBackup();
 
   document.addEventListener('DOMContentLoaded', () => {
     installShopGlobals();
     ensureShopDom();
+    loadShopLocalBackup();
   });
 
   window.addEventListener('load', () => {
     installShopGlobals();
     ensureShopDom();
+    loadShopLocalBackup();
+    if (typeof renderLobbySkins === 'function') {
+      try {
+        renderLobbySkins();
+      } catch (e) {}
+    }
   });
 })();
