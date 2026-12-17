@@ -16,6 +16,7 @@
 
   let shopCategory = 'skins';
   let shopMode = 'shop'; // 'shop' | 'inventory'
+  let shopOwnershipFilter = 'unowned'; // 'unowned' | 'owned'
   let previewSpinAngle = 0;
   let previewSpinTimer = null;
   let shopAnimFrameId = null;
@@ -69,6 +70,11 @@
               <button type="button" class="shop-cat-btn" id="cat-tab-packs" onclick="setShopCategoryTab('packs')">Pacotes</button>
             </div>
             <button type="button" class="ui-btn" id="tab-shop-mine" onclick="setShopSectionTab('mine')">Inventário</button>
+          </div>
+
+          <div id="shop-ownership-menu" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button type="button" class="ui-btn primary" id="filter-unowned-btn" onclick="setShopOwnershipFilter('unowned')">Não comprados</button>
+            <button type="button" class="ui-btn" id="filter-owned-btn" onclick="setShopOwnershipFilter('owned')">Já comprados</button>
           </div>
 
           <div class="hub-scroll-body">
@@ -419,8 +425,31 @@
     }
   }
 
+  function syncOwnershipMenuUI() {
+    const menuEl = document.getElementById('shop-ownership-menu');
+    const unownedBtn = document.getElementById('filter-unowned-btn');
+    const ownedBtn = document.getElementById('filter-owned-btn');
+    const mineBtn = document.getElementById('tab-shop-mine');
+
+    if (menuEl) {
+      menuEl.style.display = shopMode === 'shop' ? 'flex' : 'none';
+    }
+    if (unownedBtn) {
+      unownedBtn.className = shopOwnershipFilter === 'unowned' ? 'ui-btn primary' : 'ui-btn';
+    }
+    if (ownedBtn) {
+      ownedBtn.className = shopOwnershipFilter === 'owned' ? 'ui-btn primary' : 'ui-btn';
+    }
+    if (mineBtn) {
+      mineBtn.className = shopMode === 'inventory' ? 'ui-btn primary' : 'ui-btn';
+      mineBtn.textContent = shopMode === 'inventory' ? 'Voltar à Loja' : 'Inventário';
+    }
+  }
+
   function renderShop() {
     ensureShopDom();
+    syncOwnershipMenuUI();
+
     const grid = document.getElementById('shop-skins-grid');
     if (!grid) return;
 
@@ -437,25 +466,38 @@
     const ownedTotal = getAllItems().filter(i => i.unlocked).length;
 
     if (sectionTitleEl) {
-      sectionTitleEl.textContent = shopMode === 'inventory'
-        ? 'MEU INVENTÁRIO'
-        : `CATÁLOGO • ${shopCategory.toUpperCase()}`;
+      if (shopMode === 'inventory') {
+        sectionTitleEl.textContent = `MEU INVENTÁRIO • ${shopCategory.toUpperCase()}`;
+      } else if (shopOwnershipFilter === 'owned') {
+        sectionTitleEl.textContent = `JÁ COMPRADOS • ${shopCategory.toUpperCase()}`;
+      } else {
+        sectionTitleEl.textContent = `NÃO COMPRADOS • ${shopCategory.toUpperCase()}`;
+      }
     }
     if (countEl) {
       countEl.textContent = `${ownedTotal} ITENS`;
     }
 
     let items = getItemsByCategory(shopCategory);
-    if (shopMode === 'inventory') {
+    if (shopMode === 'inventory' || shopOwnershipFilter === 'owned') {
       items = items.filter(i => Boolean(i.unlocked));
+    } else {
+      items = items.filter(i => !Boolean(i.unlocked));
     }
 
     if (!items.length) {
+      let emptyText = 'Nenhum item disponível nesta categoria no momento.';
+      if (shopMode === 'inventory') {
+        emptyText = 'Você ainda não tem itens desta categoria no inventário.';
+      } else if (shopOwnershipFilter === 'owned') {
+        emptyText = 'Você ainda não comprou itens desta categoria.';
+      } else {
+        emptyText = 'Você já possui todos os itens desta categoria!';
+      }
+
       grid.innerHTML = `
         <div style="grid-column:1/-1;padding:18px;text-align:center;opacity:0.75;font-size:12px;">
-          ${shopMode === 'inventory'
-            ? 'Você ainda não tem itens desta categoria no inventário.'
-            : 'Nenhum item nesta categoria no momento.'}
+          ${emptyText}
         </div>
       `;
       drawPreview();
@@ -475,7 +517,7 @@
           </button>
         `;
       } else if (owned) {
-        actionHtml = `<span class="shop-skin-badge owned">Na conta</span>`;
+        actionHtml = `<span class="shop-skin-badge owned">Você já possui esse item</span>`;
       } else {
         actionHtml = `
           <button type="button" class="ui-btn primary" data-shop-buy="${item.id}">
@@ -621,6 +663,12 @@
 
     window.setShopSectionTab = function (section) {
       shopMode = section === 'mine' ? 'inventory' : 'shop';
+      renderShop();
+    };
+
+    window.setShopOwnershipFilter = function (filter) {
+      shopMode = 'shop';
+      shopOwnershipFilter = filter === 'owned' ? 'owned' : 'unowned';
       renderShop();
     };
 
