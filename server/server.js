@@ -47,13 +47,20 @@ async function initDatabase() {
       skin_id VARCHAR(40) NOT NULL DEFAULT 'cyan_rat',
       has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE,
       match_wins INTEGER NOT NULL DEFAULT 0,
+      coins INTEGER NOT NULL DEFAULT 0,
+      unlocked_items JSONB NOT NULL DEFAULT '[]'::jsonb,
+      current_effect_id VARCHAR(40),
       updated_at TIMESTAMP DEFAULT NOW()
     );
   `);
 
   await pool.query(`
     ALTER TABLE players
-    ADD COLUMN IF NOT EXISTS has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE;
+    ADD COLUMN IF NOT EXISTS has_conical_hat BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS coins INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS unlocked_items JSONB NOT NULL DEFAULT '[]'::jsonb,
+    ADD COLUMN IF NOT EXISTS current_effect_id VARCHAR(40),
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW();
   `);
 
   console.log('Banco PostgreSQL conectado e tabela players pronta.');
@@ -96,21 +103,54 @@ function parseOptionalBoolean(value) {
   return null;
 }
 
-function sanitizeSkinId(skinId) {
-  if (typeof skinId !== 'string') return null;
-  const clean = skinId.trim().slice(0, 40);
+function sanitizeIdentifier(rawId) {
+  if (typeof rawId !== 'string') return null;
+  const clean = rawId.trim().slice(0, 40);
   if (!clean || !/^[a-zA-Z0-9_-]{1,40}$/.test(clean)) return null;
   return clean;
 }
 
+function sanitizeSkinId(skinId) {
+  return sanitizeIdentifier(skinId);
+}
+
+function sanitizeUnlockedList(rawList) {
+  if (!Array.isArray(rawList)) return null;
+  const unique = new Set();
+  for (const entry of rawList) {
+    const clean = sanitizeIdentifier(entry);
+    if (clean) {
+      unique.add(clean);
+    }
+    if (unique.size >= 200) break;
+  }
+  return Array.from(unique);
+}
+
+function parseNonNegativeInt(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  return Math.max(0, Math.floor(num));
+}
+
 function formatPlayerPayload(row) {
+  const unlockedIds = Array.isArray(row.unlocked_items)
+    ? row.unlocked_items.filter(item => typeof item === 'string')
+    : [];
+  const coins = Number(row.coins) || 0;
+
   return {
     id: row.id,
     username: row.username,
     displayName: row.username,
     skinId: row.skin_id,
     hasConicalHat: Boolean(row.has_conical_hat),
-    matchWins: Number(row.match_wins) || 0
+    matchWins: Number(row.match_wins) || 0,
+    coins,
+    playerCoins: coins,
+    unlockedIds,
+    currentEffectId: row.current_effect_id || null
   };
 }
 
@@ -197,26 +237,71 @@ function sendFile(res, filePath) {
   });
 }
 
-async function persistPlayerProgress(playerId, { skinId, hasConicalHat, matchWins } = {}) {
+async function persistPlayerProgress(playerId, data = {}) {
   if (!pool || !playerId) return null;
 
-  const cleanSkin = sanitizeSkinId(skinId);
-  const parsedHat = parseOptionalBoolean(hasConicalHat);
+  const currentRes = await pool.query(
+    `SELECT id, username, skin_id, has_conical_hat, match_wins, coins, unlocked_items, current_effect_id
+     FROM players
+     WHERE id = $1`,
+    [playerId]
+  );
+  const currentRow = currentRes.rows[0];
+  if (!currentRow) return null;
 
-  const parsedWins =
-    matchWins !== undefined && matchWins !== null && Number.isFinite(Number(matchWins))
-      ? Math.max(0, Math.floor(Number(matchWins)))
-      : null;
+  const rawSkin = data.skinId || data.currentSkinId || data.equippedId;
+  const cleanSkin = sanitizeSkinId(rawSkin);
+  const parsedHat = parseOptionalBoolean(
+    data.hasConicalHat !== undefined ? data.hasConicalHat : data.hasKawaiiHat
+  );
+  const parsedWins = parseNonNegativeInt(data.matchWins);
+
+  const rawCoins = data.coins !== undefined ? data.coins : data.playerCoins;
+  const parsedCoins = parseNonNegativeInt(rawCoins);
+
+  const existingUnlocked = Array.isArray(currentRow.unlocked_items)
+    ? currentRow.unlocked_items.map(String)
+    : [];
+  const incomingUnlocked = sanitizeUnlockedList(data.unlockedIds) || [];
+  const mergedSet = new Set([...existingUnlocked, ...incomingUnlocked]);
+
+  const singleItem = sanitizeIdentifier(data.itemId);
+  if (singleItem) mergedSet.add(singleItem);
+
+  const singleEquipped = sanitizeIdentifier(data.equippedId);
+  if (singleEquipped) mergedSet.add(singleEquipped);
+
+  if (cleanSkin) mergedSet.add(cleanSkin);
+
+  const nextUnlockedJson = JSON.stringify(Array.from(mergedSet));
+
+  let nextEffectId = currentRow.current_effect_id || null;
+  if ('currentEffectId' in data) {
+    nextEffectId = data.currentEffectId ? sanitizeIdentifier(data.currentEffectId) : null;
+  } else if (singleEquipped && singleEquipped.startsWith('effect_')) {
+    nextEffectId = currentRow.current_effect_id === singleEquipped ? null : singleEquipped;
+  }
 
   const updated = await pool.query(
     `UPDATE players
      SET skin_id = COALESCE($1, skin_id),
          has_conical_hat = COALESCE($2, has_conical_hat),
          match_wins = GREATEST(match_wins, COALESCE($3, match_wins)),
+         coins = COALESCE($4, coins),
+         unlocked_items = $5::jsonb,
+         current_effect_id = $6,
          updated_at = NOW()
-     WHERE id = $4
-     RETURNING id, username, skin_id, has_conical_hat, match_wins`,
-    [cleanSkin, parsedHat, parsedWins, playerId]
+     WHERE id = $7
+     RETURNING id, username, skin_id, has_conical_hat, match_wins, coins, unlocked_items, current_effect_id`,
+    [
+      cleanSkin,
+      parsedHat,
+      parsedWins,
+      parsedCoins,
+      nextUnlockedJson,
+      nextEffectId,
+      playerId
+    ]
   );
 
   return updated.rows[0] || null;
@@ -254,9 +339,11 @@ async function handleApiRequest(req, res, urlPath) {
 
       const passwordHash = await bcrypt.hash(rawPass, 10);
       const inserted = await pool.query(
-        `INSERT INTO players (username, password_hash, skin_id, has_conical_hat, match_wins)
-         VALUES ($1, $2, 'cyan_rat', TRUE, 0)
-         RETURNING id, username, skin_id, has_conical_hat, match_wins`,
+        `INSERT INTO players (
+           username, password_hash, skin_id, has_conical_hat, match_wins, coins, unlocked_items, current_effect_id
+         )
+         VALUES ($1, $2, 'cyan_rat', TRUE, 0, 0, '[]'::jsonb, NULL)
+         RETURNING id, username, skin_id, has_conical_hat, match_wins, coins, unlocked_items, current_effect_id`,
         [cleanUser, passwordHash]
       );
 
@@ -279,7 +366,9 @@ async function handleApiRequest(req, res, urlPath) {
       }
 
       const result = await pool.query(
-        'SELECT id, username, password_hash, skin_id, has_conical_hat, match_wins FROM players WHERE LOWER(username) = LOWER($1)',
+        `SELECT id, username, password_hash, skin_id, has_conical_hat, match_wins, coins, unlocked_items, current_effect_id
+         FROM players
+         WHERE LOWER(username) = LOWER($1)`,
         [cleanUser]
       );
       if (result.rows.length === 0) {
@@ -306,7 +395,9 @@ async function handleApiRequest(req, res, urlPath) {
       }
 
       const result = await pool.query(
-        'SELECT id, username, skin_id, has_conical_hat, match_wins FROM players WHERE id = $1',
+        `SELECT id, username, skin_id, has_conical_hat, match_wins, coins, unlocked_items, current_effect_id
+         FROM players
+         WHERE id = $1`,
         [auth.playerId]
       );
       if (result.rows.length === 0) {
@@ -315,6 +406,24 @@ async function handleApiRequest(req, res, urlPath) {
 
       return sendJsonHttp(res, 200, {
         player: formatPlayerPayload(result.rows[0])
+      });
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/shop/purchase') {
+      const auth = getAuthPlayer(req);
+      if (!auth) {
+        return sendJsonHttp(res, 401, { error: 'Faça login para salvar compras da loja.' });
+      }
+
+      const body = await readJsonBody(req);
+      const updatedRow = await persistPlayerProgress(auth.playerId, body);
+      if (!updatedRow) {
+        return sendJsonHttp(res, 404, { error: 'Conta não encontrada.' });
+      }
+
+      return sendJsonHttp(res, 200, {
+        ok: true,
+        player: formatPlayerPayload(updatedRow)
       });
     }
 
