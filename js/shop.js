@@ -32,6 +32,12 @@
       dock.appendChild(openBtn);
     }
 
+    if (openBtn) {
+      openBtn.style.position = 'relative';
+      openBtn.style.zIndex = '60';
+      openBtn.style.pointerEvents = 'auto';
+    }
+
     if (!document.getElementById('skin-shop-modal-backdrop')) {
       const backdrop = document.createElement('div');
       backdrop.id = 'skin-shop-modal-backdrop';
@@ -46,7 +52,7 @@
           <div class="modal-header">
             <div>
               <span class="modal-title">Loja de Skins</span>
-              <div class="lobby-sub-tag">Personalize o teu personagem!</div>
+              <div class="lobby-sub-tag">Personalize o seu personagem!</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="stat-chip" id="shop-coins-balance">0 moedas</span>
@@ -93,7 +99,7 @@
       document.body.appendChild(backdrop);
 
       backdrop.addEventListener('click', e => {
-        if (e.target === backdrop) window.closeSkinShopModal();
+        if (e.target === backdrop) closeShopModalNow();
       });
 
       const closeBtn = backdrop.querySelector('#btn-close-skin-shop');
@@ -101,7 +107,7 @@
         closeBtn.addEventListener('click', ev => {
           ev.preventDefault();
           ev.stopPropagation();
-          window.closeSkinShopModal();
+          closeShopModalNow();
         });
       }
     }
@@ -291,7 +297,7 @@
 
     if (sectionTitleEl) {
       sectionTitleEl.textContent = shopMode === 'inventory'
-        ? 'O MEU INVENTÁRIO'
+        ? 'MEU INVENTÁRIO'
         : `CATÁLOGO • ${shopCategory.toUpperCase()}`;
     }
     if (countEl) {
@@ -307,8 +313,8 @@
       grid.innerHTML = `
         <div style="grid-column:1/-1;padding:18px;text-align:center;opacity:0.75;font-size:12px;">
           ${shopMode === 'inventory'
-            ? 'Ainda não tens itens desta categoria no inventário.'
-            : 'Sem itens nesta categoria no momento.'}
+            ? 'Você ainda não tem itens desta categoria no inventário.'
+            : 'Nenhum item nesta categoria no momento.'}
         </div>
       `;
       drawPreview();
@@ -422,43 +428,11 @@
     drawPreview();
   }
 
-  window.setShopCategoryTab = function (cat) {
-    shopCategory = cat;
-    renderShop();
-  };
-
-  window.setShopSectionTab = function (section) {
-    shopMode = section === 'mine' ? 'inventory' : 'shop';
-    renderShop();
-  };
-
-  window.rotateShopPreview360 = function () {
-    if (previewSpinTimer) clearInterval(previewSpinTimer);
-    let step = 0;
-    const steps = 20;
-    previewSpinTimer = setInterval(() => {
-      step++;
-      previewSpinAngle += (Math.PI * 2) / steps;
-      drawPreview();
-      if (step >= steps) {
-        clearInterval(previewSpinTimer);
-        previewSpinTimer = null;
-        previewSpinAngle = 0;
-        drawPreview();
-      }
-    }, 24);
-  };
-
-  window.equipSkinFromShop = function (id) {
-    const targetId = id || (getPreviewTarget() && getPreviewTarget().id);
-    const btn = document.querySelector(`[data-shop-equip="${targetId}"]`);
-    if (btn) btn.click();
-  };
-
-  window.openSkinShopModal = function () {
+  function openShopModalNow() {
     ensureShopDom();
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (!backdrop) return;
+
     setPreviewTarget(typeof currentSkin !== 'undefined' ? currentSkin : getPreviewTarget());
     setPreviewHatState(typeof hasKawaiiHat !== 'undefined' ? hasKawaiiHat : false);
     renderShop();
@@ -476,9 +450,9 @@
       card.style.setProperty('visibility', 'visible', 'important');
       card.style.setProperty('pointer-events', 'auto', 'important');
     }
-  };
+  }
 
-  window.closeSkinShopModal = function () {
+  function closeShopModalNow() {
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (backdrop) {
       backdrop.classList.remove('open');
@@ -488,28 +462,69 @@
       clearInterval(previewSpinTimer);
       previewSpinTimer = null;
     }
-  };
+  }
 
-  window.renderSkinShopModal = renderShop;
+  function installShopGlobals() {
+    window.setShopCategoryTab = function (cat) {
+      shopCategory = cat;
+      renderShop();
+    };
 
-  document.addEventListener('click', ev => {
-    const btn = ev.target && ev.target.closest ? ev.target.closest('#btn-open-skin-shop') : null;
-    if (btn) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      window.openSkinShopModal();
-    }
-  }, true);
+    window.setShopSectionTab = function (section) {
+      shopMode = section === 'mine' ? 'inventory' : 'shop';
+      renderShop();
+    };
 
-  window.addEventListener('load', () => {
-    ensureShopDom();
-    window.openSkinShopModal = window.openSkinShopModal;
+    window.rotateShopPreview360 = function () {
+      if (previewSpinTimer) clearInterval(previewSpinTimer);
+      let step = 0;
+      const steps = 20;
+      previewSpinTimer = setInterval(() => {
+        step++;
+        previewSpinAngle += (Math.PI * 2) / steps;
+        drawPreview();
+        if (step >= steps) {
+          clearInterval(previewSpinTimer);
+          previewSpinTimer = null;
+          previewSpinAngle = 0;
+          drawPreview();
+        }
+      }, 24);
+    };
+
+    window.equipSkinFromShop = function (id) {
+      const targetId = id || (getPreviewTarget() && getPreviewTarget().id);
+      const btn = document.querySelector(`[data-shop-equip="${targetId}"]`);
+      if (btn) btn.click();
+    };
+
+    window.openSkinShopModal = openShopModalNow;
+    window.closeSkinShopModal = closeShopModalNow;
     window.renderSkinShopModal = renderShop;
+  }
+
+  function handleShopTrigger(ev) {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('#btn-open-skin-shop') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    installShopGlobals();
+    openShopModalNow();
+  }
+
+  document.addEventListener('pointerdown', handleShopTrigger, true);
+  document.addEventListener('click', handleShopTrigger, true);
+
+  installShopGlobals();
+  ensureShopDom();
+
+  document.addEventListener('DOMContentLoaded', () => {
+    installShopGlobals();
+    ensureShopDom();
   });
 
-  ensureShopDom();
-  document.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('load', () => {
+    installShopGlobals();
     ensureShopDom();
-    setTimeout(ensureShopDom, 300);
   });
 })();
