@@ -865,6 +865,81 @@ if (skinShopModalBackdropEl) {
   });
 }
 
+/* =============== TRANSIÇÃO LOGIN -> LOBBY =============== */
+(function () {
+  function enterLobbyFromLogin(event) {
+    if (event && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
+
+    const nameInput =
+      document.getElementById('lobby-name-input') ||
+      document.getElementById('login-username') ||
+      document.getElementById('login-name') ||
+      document.querySelector('input[type="text"]');
+
+    if (nameInput && typeof nameInput.value === 'string' && nameInput.value.trim()) {
+      playerDisplayName = nameInput.value.trim();
+    }
+
+    const loginScreen =
+      document.getElementById('login-screen') ||
+      document.getElementById('login-modal') ||
+      document.getElementById('auth-screen') ||
+      document.getElementById('login-backdrop');
+
+    if (loginScreen) {
+      loginScreen.classList.remove('open', 'active');
+      loginScreen.style.display = 'none';
+    }
+
+    if (lobbyShowcaseEl) {
+      lobbyShowcaseEl.style.display = '';
+      lobbyShowcaseEl.classList.add('open', 'active');
+    }
+
+    if (typeof gameMode !== 'undefined') {
+      gameMode = 'lobby';
+    }
+    lobbyReady = true;
+
+    if (heroTitleNameEl) {
+      heroTitleNameEl.textContent = playerDisplayName;
+    }
+
+    updateOwnedCounters();
+    renderLobbySkins();
+  }
+
+  function bindLoginControls() {
+    const loginForm =
+      document.getElementById('login-form') ||
+      document.querySelector('form[id*="login"], form[class*="login"]');
+
+    if (loginForm && !loginForm.dataset.eldashLoginBound) {
+      loginForm.dataset.eldashLoginBound = '1';
+      loginForm.addEventListener('submit', enterLobbyFromLogin);
+    }
+
+    const loginBtn =
+      document.getElementById('btn-login-enter') ||
+      document.getElementById('btn-enter-game') ||
+      document.getElementById('btn-login') ||
+      document.querySelector('button[id*="login"], button[id*="enter"]');
+
+    if (loginBtn && !loginBtn.dataset.eldashLoginBound) {
+      loginBtn.dataset.eldashLoginBound = '1';
+      loginBtn.addEventListener('click', enterLobbyFromLogin);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindLoginControls);
+  } else {
+    bindLoginControls();
+  }
+})();
+
 injectPrettyShopButtonStyles();
 updateOwnedCounters();
 hideStaticHeadAccessoryPanel();
