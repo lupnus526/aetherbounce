@@ -1,4 +1,4 @@
-/* =============== CATÁLOGO: CORES, ACESSÓRIOS (KAWAII HAT) E EFEITOS =============== */
+/* =============== CATÁLOGO: CORES, ACESSÓRIOS E EFEITOS =============== */
 const SKINS = [
   {
     id: 'color_red',
@@ -118,6 +118,30 @@ const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
 
+function safeParseBool(val, fallback = false) {
+  if (typeof parseClientBoolean === 'function') {
+    return parseClientBoolean(val, fallback);
+  }
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val !== 0;
+  if (typeof val === 'string') {
+    const clean = val.trim().toLowerCase();
+    if (clean === 'true' || clean === '1') return true;
+    if (clean === 'false' || clean === '0') return false;
+  }
+  return fallback;
+}
+
+function setHatEquippedState(enabled) {
+  const nextVal = Boolean(enabled);
+  hasKawaiiHat = nextVal;
+  hasConicalHat = nextVal;
+  if (typeof player !== 'undefined' && player) {
+    player.hasKawaiiHat = nextVal;
+    player.hasConicalHat = nextVal;
+  }
+}
+
 /* =============== REGRAS DE CONTA (SHURI) E RÓTULOS DO MENU =============== */
 function applyAccountOwnershipRules() {
   const nameInputEl = lobbyNameInputEl || document.getElementById('lobby-name-input');
@@ -156,6 +180,30 @@ function hideStaticHeadAccessoryPanel() {
       el.style.display = 'none';
     }
   });
+}
+
+function ensureShopCoinsBadge() {
+  if (!skinShopModalBackdropEl) return;
+  let badgeEl = document.getElementById('shop-coins-badge');
+  if (!badgeEl) {
+    const catTabsEl = skinShopModalBackdropEl.querySelector('.shop-category-tabs');
+    if (!catTabsEl) return;
+    badgeEl = document.createElement('div');
+    badgeEl.id = 'shop-coins-badge';
+    badgeEl.style.cssText = [
+      'margin-left:auto',
+      'padding:5px 10px',
+      'border-radius:999px',
+      'background:rgba(250,204,21,0.14)',
+      'border:1px solid rgba(250,204,21,0.45)',
+      'color:#fde047',
+      'font-size:11.5px',
+      'font-weight:800',
+      'white-space:nowrap'
+    ].join(';');
+    catTabsEl.appendChild(badgeEl);
+  }
+  badgeEl.textContent = `🪙 ${Math.max(0, Math.floor(Number(playerCoins) || 0))} moedas`;
 }
 
 function getAllCatalogItems() {
@@ -449,8 +497,17 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
     sctx.fill();
     sctx.stroke();
   } else if (item.category === 'accessories') {
-    sctx.scale(1.15, 1.15);
-    drawKawaiiHatShape(sctx, 2, HAT_CONFIG.color || '#322a2a');
+    sctx.save();
+    sctx.translate(0, 7);
+    sctx.scale(0.86, 0.86);
+    drawBodyPanel(sctx, currentSkin.body || '#38bdf8', t, '#cbd5e1', 1.6, false, 0, 0);
+    sctx.restore();
+
+    sctx.save();
+    sctx.translate(0, -1);
+    sctx.scale(1.12, 1.12);
+    drawKawaiiHatShape(sctx, 0, item.hatColor || HAT_CONFIG.color || '#322a2a');
+    sctx.restore();
   }
 
   sctx.restore();
@@ -569,9 +626,14 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
 
 /* =============== LOJA (APENAS COMPRAR) E INVENTÁRIO (APENAS EQUIPAR) =============== */
 function syncKawaiiHatUI() {
-  hasConicalHat = Boolean(hasKawaiiHat);
+  setHatEquippedState(hasKawaiiHat);
   hideStaticHeadAccessoryPanel();
   syncShopLabels();
+  ensureShopCoinsBadge();
+  const hatCaptionEl = document.getElementById('shop-hat-status-caption');
+  if (hatCaptionEl) {
+    hatCaptionEl.textContent = hasKawaiiHat ? 'Kawaii Hat: Equipado' : 'Kawaii Hat: Desequipado';
+  }
   if (heroSkinLabelEl) {
     heroSkinLabelEl.textContent = hasKawaiiHat
       ? `${currentSkin.name} • Kawaii Hat Equipado`
@@ -638,6 +700,17 @@ function getActivePreviewLabel() {
 function renderSkinShopModal() {
   hideStaticHeadAccessoryPanel();
   syncShopLabels();
+  ensureShopCoinsBadge();
+
+  const sectionTitleEl = document.getElementById('shop-grid-section-title');
+  if (sectionTitleEl) {
+    const tabTitle = activeShopTab === 'skins'
+      ? 'Cores'
+      : (activeShopTab === 'accessories' ? 'Acessórios' : 'Efeitos');
+    sectionTitleEl.textContent = activeShopSection === 'mine'
+      ? `Inventário • ${tabTitle}`
+      : `Loja • ${tabTitle}`;
+  }
 
   const btnEquipPreviewEl = document.getElementById('btn-equip-preview');
   if (btnEquipPreviewEl) {
@@ -672,7 +745,9 @@ function renderSkinShopModal() {
     const isPreviewing =
       (item.category === 'skins' && item.id === previewSkin.id) ||
       (item.id === 'kawaii_hat' && previewKawaiiHat);
-    const priceLabel = formatItemPrice(item.price);
+    const cost = typeof item.price === 'number' && item.price > 0 ? item.price : 0;
+    const canAfford = playerCoins >= cost;
+    const priceLabel = formatItemPrice(cost);
 
     let actionButtonHtml = '';
     if (isInventorySection) {
@@ -687,8 +762,8 @@ function renderSkinShopModal() {
       `;
     } else {
       actionButtonHtml = `
-        <button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); buyItemInShop('${item.id}')">
-          Comprar (${priceLabel})
+        <button type="button" class="shop-skin-badge" ${canAfford ? '' : 'disabled style="opacity:0.5;cursor:not-allowed;"'} onclick="event.stopPropagation(); buyItemInShop('${item.id}')">
+          ${canAfford ? `Comprar (${priceLabel})` : `Sem moedas (${priceLabel})`}
         </button>
       `;
     }
@@ -696,10 +771,10 @@ function renderSkinShopModal() {
     return `
       <div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreviewing ? 'previewing' : ''}" onclick="previewItemInShop('${item.id}')">
         <div class="shop-skin-top">
-          ${!isInventorySection && !owned && priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : '<span></span>'}
+          ${!isInventorySection && !owned ? `<span class="shop-skin-price">🪙 ${priceLabel}</span>` : '<span></span>'}
           ${isInventorySection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
         </div>
-        <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="54" height="54"></canvas>
+        <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="58" height="58"></canvas>
         <div class="shop-skin-name">${item.name}</div>
         ${actionButtonHtml}
       </div>
@@ -740,11 +815,14 @@ window.buyItemInShop = function(id) {
 
   if (item.category === 'skins') {
     previewSkin = item;
+    currentSkin = item;
   } else if (item.id === 'kawaii_hat') {
     previewKawaiiHat = true;
+    setHatEquippedState(true);
   }
 
   renderLobbySkins();
+  if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
   if (typeof playTone === 'function') playTone(620, 'triangle', 0.09, 0.06, 140);
 };
 
@@ -759,10 +837,18 @@ window.equipItemFromShop = function(id) {
     currentSkin = item;
     previewSkin = item;
   } else if (item.id === 'kawaii_hat') {
-    hasKawaiiHat = !hasKawaiiHat;
-    hasConicalHat = Boolean(hasKawaiiHat);
+    setHatEquippedState(!hasKawaiiHat);
     previewKawaiiHat = hasKawaiiHat;
   }
+
+  sendSocket({
+    type: 'hello',
+    token: authToken,
+    name: playerDisplayName,
+    skinId: currentSkin.id,
+    hasKawaiiHat: Boolean(hasKawaiiHat),
+    hasConicalHat: Boolean(hasKawaiiHat)
+  });
 
   renderLobbySkins();
   if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
@@ -785,6 +871,20 @@ window.setShopSectionTab = function(sectionName) {
 };
 
 window.equipSkinFromShop = function(id) {
+  if (activeShopSection === 'mine' && previewKawaiiHat !== Boolean(hasKawaiiHat) && (!id || id === 'kawaii_hat')) {
+    setHatEquippedState(previewKawaiiHat);
+    sendSocket({
+      type: 'hello',
+      token: authToken,
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasKawaiiHat: Boolean(hasKawaiiHat),
+      hasConicalHat: Boolean(hasKawaiiHat)
+    });
+    renderLobbySkins();
+    if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
+    return;
+  }
   window.equipItemFromShop(id);
 };
 
@@ -814,11 +914,13 @@ if (skinShopModalBackdropEl) {
 updateOwnedCounters();
 hideStaticHeadAccessoryPanel();
 syncShopLabels();
+ensureShopCoinsBadge();
 
 setInterval(() => {
   if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
     hideStaticHeadAccessoryPanel();
     syncShopLabels();
+    ensureShopCoinsBadge();
     drawShopFittingStage();
     animateShopAvatars();
   }
@@ -845,6 +947,7 @@ const player = {
   doubleDashCooldown: 0, dashDirX: 1, dashDirY: 0,
   staggerTimer: 0,
   bounceCooldown: 0, bounces: 0, matchWins: 0,
+  hasKawaiiHat: false, hasConicalHat: false,
   trail: []
 };
 
@@ -1013,9 +1116,7 @@ function readHatState(fallback = false) {
 }
 
 function writeHatState(value) {
-  const boolVal = Boolean(value);
-  if (typeof hasKawaiiHat !== 'undefined') hasKawaiiHat = boolVal;
-  if (typeof hasConicalHat !== 'undefined') hasConicalHat = boolVal;
+  setHatEquippedState(Boolean(value));
 }
 
 function hydratePlayerFromServer(profile) {
@@ -1034,7 +1135,7 @@ function hydratePlayerFromServer(profile) {
     ? profile.hasKawaiiHat
     : profile.hasConicalHat;
   if (hatFromProfile !== undefined && hatFromProfile !== null) {
-    writeHatState(parseClientBoolean(hatFromProfile, readHatState(false)));
+    writeHatState(safeParseBool(hatFromProfile, readHatState(false)));
   }
   if (Number.isFinite(Number(profile.matchWins))) {
     player.matchWins = Math.max(0, Math.floor(Number(profile.matchWins)));
@@ -1090,7 +1191,7 @@ async function savePlayerProgress(immediate = false) {
         const saved = data && (data.player || data.user);
         const savedHat = saved && (saved.hasKawaiiHat !== undefined ? saved.hasKawaiiHat : saved.hasConicalHat);
         if (savedHat !== undefined) {
-          writeHatState(parseClientBoolean(savedHat, hatValue));
+          writeHatState(safeParseBool(savedHat, hatValue));
           if (typeof renderLobbySkins === 'function') renderLobbySkins();
         }
         fetchGlobalRankingFromServer();
@@ -1266,7 +1367,7 @@ function normalizeRankingEntry(entry) {
     ? entry.hasKawaiiHat
     : entry.hasConicalHat;
   const hat = rawHat !== undefined && rawHat !== null
-    ? parseClientBoolean(rawHat, false)
+    ? safeParseBool(rawHat, false)
     : false;
   const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
   return { name, skinId, hasKawaiiHat: hat, matchWins: wins };
@@ -1503,7 +1604,7 @@ function mergeRemotePeers(incomingPeers) {
       ? raw.hasKawaiiHat
       : raw.hasConicalHat;
     const peerHasHat = rawHat !== undefined && rawHat !== null
-      ? parseClientBoolean(rawHat, false)
+      ? safeParseBool(rawHat, false)
       : (prev && prev.hasKawaiiHat !== undefined ? Boolean(prev.hasKawaiiHat) : false);
 
     if (!prev) {
@@ -2006,6 +2107,7 @@ function resetPositionsForRound() {
   const spawnY = currentArena.startFloorY - player.h * 0.5 - 4;
   dashHitCooldown = 0;
   doubleJumpHitCooldown = 0;
+  const hatState = readHatState(false);
 
   Object.assign(player, {
     x: spawnX, y: spawnY, vx: 0, vy: 0, facing: spawnFacing,
@@ -2013,7 +2115,9 @@ function resetPositionsForRound() {
     coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
     doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
     dashTimer: 0, dashCooldown: 0, isDoubleDashActive: false,
-    doubleDashCooldown: 0, staggerTimer: 0, bounceCooldown: 0, trail: []
+    doubleDashCooldown: 0, staggerTimer: 0, bounceCooldown: 0,
+    hasKawaiiHat: hatState, hasConicalHat: hatState,
+    trail: []
   });
 }
 
@@ -2038,6 +2142,7 @@ function applyServerRoomMatch(room) {
 
   resetPositionsForRound();
   syncBodyModeClasses();
+  const hatState = readHatState(false);
   sendSocket({
     type: 'state',
     x: Math.round(player.x),
@@ -2045,8 +2150,9 @@ function applyServerRoomMatch(room) {
     vx: 0, vy: 0,
     facing: player.facing,
     mode: gameMode,
-    hasKawaiiHat: readHatState(false),
-    hasConicalHat: readHatState(false)
+    skinId: currentSkin.id,
+    hasKawaiiHat: hatState,
+    hasConicalHat: hatState
   });
   syncRivalFromPeers();
   updateCamera(1, true);
@@ -2084,7 +2190,7 @@ function syncRivalFromPeers() {
     rival.name = peer.name || 'Oponente';
     rival.skinId = sk.id;
     rival.hasKawaiiHat = rawHat !== undefined && rawHat !== null
-      ? parseClientBoolean(rawHat, false)
+      ? safeParseBool(rawHat, false)
       : false;
     rival.hasConicalHat = rival.hasKawaiiHat;
     rival.body = sk.body;
@@ -2744,6 +2850,7 @@ function update(dt, now) {
 
     if (now - lastStateSentAt >= STATE_SEND_INTERVAL) {
       lastStateSentAt = now;
+      const hatState = readHatState(false);
       sendSocket({
         type: 'state',
         x: Math.round(player.x),
@@ -2752,8 +2859,9 @@ function update(dt, now) {
         vy: Math.round(player.vy),
         facing: player.facing,
         mode: gameMode,
-        hasKawaiiHat: readHatState(false),
-        hasConicalHat: readHatState(false)
+        skinId: currentSkin.id,
+        hasKawaiiHat: hatState,
+        hasConicalHat: hatState
       });
     }
 
