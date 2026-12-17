@@ -103,6 +103,7 @@ let activeShopSection = 'shop';
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 let isSyncingShopUI = false;
+let lobbyHeroRafId = null;
 
 const startScreenEl = document.getElementById('start-screen');
 const startFormEl = document.getElementById('start-form');
@@ -690,6 +691,26 @@ function drawHeroShowcaseCanvas(nowSec) {
   hctx.restore();
 }
 
+function tickLobbyHeroLoop() {
+  const isLobbyVisible =
+    lobbyShowcaseEl &&
+    lobbyShowcaseEl.style.display !== 'none' &&
+    !lobbyShowcaseEl.classList.contains('hidden');
+
+  if (!isLobbyVisible) {
+    lobbyHeroRafId = null;
+    return;
+  }
+
+  drawHeroShowcaseCanvas(performance.now() * 0.001);
+  lobbyHeroRafId = requestAnimationFrame(tickLobbyHeroLoop);
+}
+
+function ensureLobbyHeroLoop() {
+  if (lobbyHeroRafId) return;
+  lobbyHeroRafId = requestAnimationFrame(tickLobbyHeroLoop);
+}
+
 /* =============== LOJA (APENAS COMPRAR) E INVENTÁRIO (APENAS EQUIPAR) =============== */
 function syncKawaiiHatUI() {
   setHatEquippedState(hasKawaiiHat);
@@ -726,6 +747,7 @@ function renderLobbySkins() {
     }
 
     syncKawaiiHatUI();
+    drawHeroShowcaseCanvas(performance.now() * 0.001);
     drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasKawaiiHat);
     drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasKawaiiHat);
     if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open') && typeof window.renderSkinShopModal === 'function') {
@@ -906,6 +928,7 @@ function enterLobbyView() {
 
   updateOwnedCounters();
   renderLobbySkins();
+  ensureLobbyHeroLoop();
 }
 
 if (tabAuthLoginEl && tabAuthRegisterEl) {
@@ -952,3 +975,6 @@ updateOwnedCounters();
 hideStaticHeadAccessoryPanel();
 syncShopLabels();
 ensureShopCoinsBadge();
+if (lobbyShowcaseEl && lobbyShowcaseEl.style.display !== 'none') {
+  ensureLobbyHeroLoop();
+}
