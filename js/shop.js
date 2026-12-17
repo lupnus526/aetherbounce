@@ -27,7 +27,11 @@
       openBtn.id = 'btn-open-skin-shop';
       openBtn.className = 'btn-open-skin-shop';
       openBtn.textContent = 'Loja de Skins';
-      openBtn.addEventListener('click', () => window.openSkinShopModal());
+      openBtn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        window.openSkinShopModal();
+      });
       dock.appendChild(openBtn);
     }
 
@@ -38,13 +42,14 @@
       backdrop.setAttribute('role', 'dialog');
       backdrop.setAttribute('aria-modal', 'true');
       backdrop.setAttribute('aria-label', 'Loja de Skins');
+      backdrop.style.display = 'none';
 
       backdrop.innerHTML = `
         <div class="modal-card shop-modal-card">
           <div class="modal-header">
             <div>
               <span class="modal-title">Loja de Skins</span>
-              <div class="lobby-sub-tag">Personalize seu personagem!</div>
+              <div class="lobby-sub-tag">Personalize o teu personagem!</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="stat-chip" id="shop-coins-balance">0 moedas</span>
@@ -96,7 +101,11 @@
 
       const closeBtn = backdrop.querySelector('#btn-close-skin-shop');
       if (closeBtn) {
-        closeBtn.addEventListener('click', () => window.closeSkinShopModal());
+        closeBtn.addEventListener('click', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.closeSkinShopModal();
+        });
       }
     }
   }
@@ -456,12 +465,17 @@
     setPreviewTarget(typeof currentSkin !== 'undefined' ? currentSkin : getPreviewTarget());
     setPreviewHatState(typeof hasKawaiiHat !== 'undefined' ? hasKawaiiHat : false);
     renderShop();
+    backdrop.style.display = 'flex';
+    backdrop.style.zIndex = '9999';
     backdrop.classList.add('open');
   };
 
   window.closeSkinShopModal = function () {
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
-    if (backdrop) backdrop.classList.remove('open');
+    if (backdrop) {
+      backdrop.classList.remove('open');
+      backdrop.style.display = 'none';
+    }
     if (previewSpinTimer) {
       clearInterval(previewSpinTimer);
       previewSpinTimer = null;
@@ -470,9 +484,9 @@
 
   window.renderSkinShopModal = renderShop;
 
+  ensureShopDom();
   document.addEventListener('DOMContentLoaded', () => {
     ensureShopDom();
-    // Garante o botão mesmo se o lobby for renderizado logo após o load
     setTimeout(ensureShopDom, 300);
   });
 })();
