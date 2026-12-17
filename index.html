@@ -91,6 +91,9 @@
         <span class="dock-label" style="color:#fde047;" id="lobby-skin-count">6</span>
       </div>
       <div class="lobby-skin-grid" id="lobby-skin-grid"></div>
+      <button type="button" class="btn-open-skin-shop" id="btn-open-skin-shop">
+        Loja de Skins
+      </button>
     </aside>
 
     <div class="hero-open-stage">
@@ -131,6 +134,75 @@
     </div>
     <div class="hub-scroll-body">
       <div class="ranking-list-wrap" id="ranking-list-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOJA DE SKINS SIMPLES E BÁSICA -->
+<div id="skin-shop-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Loja de Skins">
+  <div class="modal-card shop-modal-card">
+    <div class="modal-header">
+      <div>
+        <span class="modal-title">Loja de Skins</span>
+        <div class="lobby-sub-tag">Personalize seu personagem!</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="stat-chip" id="shop-coins-balance">1.250</div>
+        <button type="button" class="ui-btn" id="btn-shop-add-coins" title="Moedas">+</button>
+        <button type="button" class="ui-btn" id="btn-close-skin-shop">✕</button>
+      </div>
+    </div>
+
+    <div class="shop-category-tabs" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="shop-cat-btn active" id="cat-tab-skins" onclick="setShopCategoryTab('skins')">Skins</button>
+        <button type="button" class="shop-cat-btn" id="cat-tab-accessories" onclick="setShopCategoryTab('accessories')">Acessórios</button>
+        <button type="button" class="shop-cat-btn" id="cat-tab-effects" onclick="setShopCategoryTab('effects')">Efeitos</button>
+        <button type="button" class="shop-cat-btn" id="cat-tab-packs" onclick="setShopCategoryTab('packs')">Pacotes</button>
+      </div>
+      <button type="button" class="ui-btn" id="tab-shop-mine" onclick="setShopSectionTab('mine')">Meus Acessórios • Inventário</button>
+    </div>
+
+    <div class="hub-scroll-body">
+      <div class="shop-workspace-layout">
+        <aside class="shop-fitting-room">
+          <div style="display:flex;justify-content:flex-end;">
+            <span class="mode-badge" id="shop-item-rarity">Épico</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <button type="button" class="ui-btn" id="btn-shop-prev" aria-label="Item anterior">‹</button>
+            <canvas id="shop-preview-avatar" class="shop-stage-canvas" width="220" height="200"></canvas>
+            <button type="button" class="ui-btn" id="btn-shop-next" aria-label="Próximo item">›</button>
+          </div>
+          <div class="shop-stage-title" id="shop-active-skin-title">Vermelho</div>
+          <div class="shop-stage-sub" id="shop-hat-status-caption">Conical Flat - Desequipado</div>
+          <div class="shop-stage-actions">
+            <button type="button" class="ui-btn" style="flex:1;" id="btn-rotate-preview" onclick="rotateShopPreview360()">Girar 360°</button>
+            <button type="button" class="ui-btn primary" style="flex:1;" id="btn-equip-preview" onclick="equipSkinFromShop(previewSkin && previewSkin.id)">Equipar</button>
+          </div>
+        </aside>
+
+        <div>
+          <div class="shop-section-box">
+            <div class="shop-section-title">
+              <span id="shop-grid-section-title">CATÁLOGO DE SKINS</span>
+              <span style="color:#fde047;" id="shop-my-skins-count">2 ITENS</span>
+            </div>
+            <div class="shop-skins-grid" id="shop-skins-grid">
+              <div class="shop-item-card">
+                <span class="mode-badge">Épico</span>
+                <div class="shop-stage-title">Vermelho</div>
+                <button type="button" class="ui-btn primary" id="btn-buy-vermelho">799 • Comprar</button>
+              </div>
+              <div class="shop-item-card">
+                <span class="mode-badge">Comum</span>
+                <div class="shop-stage-title">Kawaii Hat</div>
+                <button type="button" class="ui-btn primary" id="btn-buy-kawaii-hat">199 • Comprar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
