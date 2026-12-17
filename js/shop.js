@@ -459,22 +459,36 @@
   };
 
   window.openSkinShopModal = function () {
+    console.log('[shop.js] A abrir Loja de Skins...');
     ensureShopDom();
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
-    if (!backdrop) return;
+    if (!backdrop) {
+      console.warn('[shop.js] #skin-shop-modal-backdrop não encontrado');
+      return;
+    }
     setPreviewTarget(typeof currentSkin !== 'undefined' ? currentSkin : getPreviewTarget());
     setPreviewHatState(typeof hasKawaiiHat !== 'undefined' ? hasKawaiiHat : false);
     renderShop();
-    backdrop.style.display = 'flex';
-    backdrop.style.zIndex = '9999';
+
+    backdrop.style.setProperty('display', 'flex', 'important');
+    backdrop.style.setProperty('z-index', '99999', 'important');
+    backdrop.style.setProperty('pointer-events', 'auto', 'important');
     backdrop.classList.add('open');
+
+    const card = backdrop.querySelector('.modal-card');
+    if (card) {
+      card.style.setProperty('display', 'block', 'important');
+      card.style.setProperty('opacity', '1', 'important');
+      card.style.setProperty('visibility', 'visible', 'important');
+      card.style.setProperty('pointer-events', 'auto', 'important');
+    }
   };
 
   window.closeSkinShopModal = function () {
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (backdrop) {
       backdrop.classList.remove('open');
-      backdrop.style.display = 'none';
+      backdrop.style.setProperty('display', 'none', 'important');
     }
     if (previewSpinTimer) {
       clearInterval(previewSpinTimer);
