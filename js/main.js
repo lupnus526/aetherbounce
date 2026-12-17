@@ -97,11 +97,13 @@ let currentEffectId = null;
 let previewSkin = DEFAULT_BASE_MODEL;
 let previewKawaiiHat = false;
 let previewYawAngle = 0;
+let previewTargetYaw = 0;
 let activeShopTab = 'skins';
 let activeShopSection = 'shop';
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 let isSyncingShopUI = false;
+let shopAnimRafId = null;
 
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
@@ -117,6 +119,92 @@ const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
 const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
+
+function injectPrettyShopButtonStyles() {
+  if (document.getElementById('eldash-pretty-shop-btn-style')) return;
+  const style = document.createElement('style');
+  style.id = 'eldash-pretty-shop-btn-style';
+  style.textContent = `
+    .eldash-buy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(234, 179, 8, 0.12));
+      color: #fef08a;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+    .eldash-buy-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: #fde047;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.36), rgba(217, 119, 6, 0.24));
+      box-shadow: 0 6px 16px rgba(250, 204, 21, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .eldash-buy-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .eldash-buy-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      border-color: rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.55);
+      color: #94a3b8;
+      box-shadow: none;
+    }
+    .eldash-equip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(2, 132, 199, 0.14));
+      color: #e0f2fe;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+    .eldash-equip-btn:hover {
+      transform: translateY(-1px);
+      border-color: #38bdf8;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(2, 132, 199, 0.24));
+    }
+    .eldash-equip-btn.is-equipped {
+      border-color: rgba(74, 222, 128, 0.5);
+      background: rgba(22, 163, 74, 0.2);
+      color: #86efac;
+    }
+    .eldash-owned-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: rgba(15, 23, 42, 0.65);
+      color: #7dd3fc;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+  `;
+  document.head.appendChild(style);
+}
 
 function safeParseBool(val, fallback = false) {
   if (typeof parseClientBoolean === 'function') {
@@ -192,11 +280,11 @@ function ensureShopCoinsBadge() {
     badgeEl.id = 'shop-coins-badge';
     badgeEl.style.cssText = [
       'margin-left:auto',
-      'padding:5px 10px',
+      'padding:5px 12px',
       'border-radius:999px',
-      'background:rgba(250,204,21,0.14)',
-      'border:1px solid rgba(250,204,21,0.45)',
-      'color:#fde047',
+      'background:linear-gradient(135deg, rgba(250,204,21,0.22), rgba(217,119,6,0.14))',
+      'border:1px solid rgba(250,204,21,0.55)',
+      'color:#fef08a',
       'font-size:11.5px',
       'font-weight:800',
       'white-space:nowrap'
@@ -476,8 +564,7 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   const sctx = targetCanvas.getContext('2d');
   const w = targetCanvas.width;
   const h = targetCanvas.height;
-  const t = performance.now() * 0.001;
-  const floatY = Math.sin(t * 2.6 + phaseIndex) * 1.2;
+  const floatY = Math.sin(performance.now() * 0.0026 + phaseIndex) * 1.0;
 
   sctx.clearRect(0, 0, w, h);
   sctx.save();
@@ -500,7 +587,7 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
     sctx.save();
     sctx.translate(0, 7);
     sctx.scale(0.86, 0.86);
-    drawBodyPanel(sctx, currentSkin.body || '#38bdf8', t, '#cbd5e1', 1.6, false, 0, 0);
+    drawBodyPanel(sctx, currentSkin.body || '#38bdf8', 0, '#cbd5e1', 1.6, false, 0, 0);
     sctx.restore();
 
     sctx.save();
@@ -545,7 +632,7 @@ function drawAvatarPortrait(targetCanvas, skinObj, kawaiiHat = false, phaseIndex
   const cw = targetCanvas.width;
   const ch = targetCanvas.height;
   const t = performance.now() * 0.001;
-  const floatY = Math.sin(t * 3.1 + phaseIndex * 1.1) * 2.6;
+  const floatY = Math.sin(t * 3.1 + phaseIndex * 1.1) * 2.2;
 
   actx.clearRect(0, 0, cw, ch);
   actx.save();
@@ -553,13 +640,13 @@ function drawAvatarPortrait(targetCanvas, skinObj, kawaiiHat = false, phaseIndex
   const sc = Math.min(cw, ch) / 72;
   actx.scale(sc, sc);
   drawCharacterSprite(actx, skinObj || DEFAULT_BASE_MODEL, {
-    earLift: Math.sin(t * 4 + phaseIndex) * 0.8,
-    bambooSway: Math.sin(t * 3 + phaseIndex) * 0.4,
+    earLift: Math.sin(t * 4 + phaseIndex) * 0.6,
+    bambooSway: Math.sin(t * 3 + phaseIndex) * 0.35,
     facing: 0,
     strokeColor: '#ffffff',
     lineWidth: 1.9,
     showTail: true,
-    tailWave: Math.sin(t * 5 + phaseIndex) * 1.8,
+    tailWave: Math.sin(t * 5 + phaseIndex) * 1.5,
     kawaiiHat: Boolean(kawaiiHat)
   });
   actx.restore();
@@ -596,32 +683,56 @@ function drawHeroShowcaseCanvas(nowSec) {
 
 function drawShopFittingStage(targetCanvas = document.getElementById('shop-preview-avatar')) {
   if (!targetCanvas) return;
-  const sctx = targetCanvas.getContext('2d');
+  const sctx = targetCanvas.getContext('2d', { alpha: true });
+  if (!sctx) return;
   const w = targetCanvas.width;
   const h = targetCanvas.height;
   const t = performance.now() * 0.001;
 
+  previewYawAngle += (previewTargetYaw - previewYawAngle) * 0.22;
+
   sctx.clearRect(0, 0, w, h);
 
-  const bob = Math.sin(t * 3.2) * 4.5;
+  const bob = Math.sin(t * 2.8) * 2.2;
   const facingFromYaw = Math.abs(Math.sin(previewYawAngle)) < 0.35 ? 0 : (Math.sin(previewYawAngle) > 0 ? 1 : -1);
-  const scaleXFromYaw = Math.max(0.32, Math.abs(Math.cos(previewYawAngle)));
+  const scaleXFromYaw = Math.max(0.35, Math.abs(Math.cos(previewYawAngle)));
 
   sctx.save();
-  sctx.translate(w * 0.52, h * 0.57 + bob);
-  const baseScale = (Math.min(w, h) / 48) * 1.15;
+  sctx.translate(w * 0.52, h * 0.58 + bob);
+  const baseScale = (Math.min(w, h) / 48) * 1.12;
   sctx.scale(baseScale * scaleXFromYaw, baseScale);
   drawCharacterSprite(sctx, previewSkin || DEFAULT_BASE_MODEL, {
-    earLift: Math.cos(t * 4.5) * 1.1,
-    bambooSway: Math.sin(t * 2.6) * 0.6,
+    earLift: Math.cos(t * 3.6) * 0.6,
+    bambooSway: Math.sin(t * 2.4) * 0.4,
     facing: facingFromYaw,
     strokeColor: '#ffffff',
-    lineWidth: 2.1,
+    lineWidth: 2.0,
     showTail: true,
-    tailWave: Math.sin(t * 4) * 2.5,
+    tailWave: Math.sin(t * 3.6) * 1.6,
     kawaiiHat: Boolean(previewKawaiiHat)
   });
   sctx.restore();
+}
+
+function startShopPreviewLoop() {
+  if (shopAnimRafId) return;
+  const step = () => {
+    if (!skinShopModalBackdropEl || !skinShopModalBackdropEl.classList.contains('open')) {
+      shopAnimRafId = null;
+      return;
+    }
+    drawShopFittingStage();
+    animateShopAvatars();
+    shopAnimRafId = requestAnimationFrame(step);
+  };
+  shopAnimRafId = requestAnimationFrame(step);
+}
+
+function stopShopPreviewLoop() {
+  if (shopAnimRafId) {
+    cancelAnimationFrame(shopAnimRafId);
+    shopAnimRafId = null;
+  }
 }
 
 /* =============== LOJA (APENAS COMPRAR) E INVENTÁRIO (APENAS EQUIPAR) =============== */
@@ -662,7 +773,9 @@ function renderLobbySkins() {
     syncKawaiiHatUI();
     drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasKawaiiHat);
     drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasKawaiiHat);
-    renderSkinShopModal();
+    if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
+      renderSkinShopModal();
+    }
   } finally {
     isSyncingShopUI = false;
   }
@@ -698,6 +811,7 @@ function getActivePreviewLabel() {
 }
 
 function renderSkinShopModal() {
+  injectPrettyShopButtonStyles();
   hideStaticHeadAccessoryPanel();
   syncShopLabels();
   ensureShopCoinsBadge();
@@ -752,18 +866,19 @@ function renderSkinShopModal() {
     let actionButtonHtml = '';
     if (isInventorySection) {
       actionButtonHtml = `
-        <button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); equipItemFromShop('${item.id}')">
-          ${equipped ? 'Equipado' : 'Equipar'}
+        <button type="button" class="eldash-equip-btn ${equipped ? 'is-equipped' : ''}" onclick="event.stopPropagation(); equipItemFromShop('${item.id}')">
+          ${equipped ? '✓ Equipado' : 'Equipar'}
         </button>
       `;
     } else if (owned) {
       actionButtonHtml = `
-        <span class="shop-skin-badge owned">Possui</span>
+        <span class="eldash-owned-pill">✓ Já possui</span>
       `;
     } else {
       actionButtonHtml = `
-        <button type="button" class="shop-skin-badge" ${canAfford ? '' : 'disabled style="opacity:0.5;cursor:not-allowed;"'} onclick="event.stopPropagation(); buyItemInShop('${item.id}')">
-          ${canAfford ? `Comprar (${priceLabel})` : `Sem moedas (${priceLabel})`}
+        <button type="button" class="eldash-buy-btn" ${canAfford ? '' : 'disabled'} onclick="event.stopPropagation(); buyItemInShop('${item.id}')">
+          <span>🪙</span>
+          <span>${canAfford ? `Comprar • ${priceLabel}` : `Faltam moedas (${priceLabel})`}</span>
         </button>
       `;
     }
@@ -822,6 +937,9 @@ window.buyItemInShop = function(id) {
   }
 
   renderLobbySkins();
+  if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
+    renderSkinShopModal();
+  }
   if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
   if (typeof playTone === 'function') playTone(620, 'triangle', 0.09, 0.06, 140);
 };
@@ -851,13 +969,16 @@ window.equipItemFromShop = function(id) {
   });
 
   renderLobbySkins();
+  if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
+    renderSkinShopModal();
+  }
   if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
   if (typeof playTone === 'function') playTone(540, 'sine', 0.09, 0.06, 120);
 };
 
 window.rotateShopPreview360 = function() {
-  previewYawAngle += Math.PI * 0.5;
-  drawShopFittingStage();
+  previewTargetYaw += Math.PI * 2;
+  startShopPreviewLoop();
 };
 
 window.setShopCategoryTab = function(tabName) {
@@ -882,6 +1003,9 @@ window.equipSkinFromShop = function(id) {
       hasConicalHat: Boolean(hasKawaiiHat)
     });
     renderLobbySkins();
+    if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
+      renderSkinShopModal();
+    }
     if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
     return;
   }
@@ -892,11 +1016,15 @@ function openSkinShopModal() {
   if (!skinShopModalBackdropEl) return;
   previewSkin = currentSkin;
   previewKawaiiHat = Boolean(hasKawaiiHat);
+  previewYawAngle = 0;
+  previewTargetYaw = 0;
   renderSkinShopModal();
   skinShopModalBackdropEl.classList.add('open');
+  startShopPreviewLoop();
 }
 
 function closeSkinShopModal() {
+  stopShopPreviewLoop();
   if (!skinShopModalBackdropEl) return;
   skinShopModalBackdropEl.classList.remove('open');
 }
@@ -911,1991 +1039,8 @@ if (skinShopModalBackdropEl) {
   });
 }
 
+injectPrettyShopButtonStyles();
 updateOwnedCounters();
 hideStaticHeadAccessoryPanel();
 syncShopLabels();
 ensureShopCoinsBadge();
-
-setInterval(() => {
-  if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
-    hideStaticHeadAccessoryPanel();
-    syncShopLabels();
-    ensureShopCoinsBadge();
-    drawShopFittingStage();
-    animateShopAvatars();
-  }
-}, 33);
-
-/* ================= LOOP PRINCIPAL, AUTH, WEBSOCKET, SALAS & CONTROLES ================= */
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
-
-let W = 800;
-let H = 600;
-let dpr = 1;
-
-let gameMode = 'lobby';
-let remotePeers = [];
-
-const player = {
-  x: 250, y: 485, w: 28, h: 30,
-  vx: 0, vy: 0, facing: 1,
-  onGround: false, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
-  coyoteTimer: 0.12, jumpBufferTimer: 0,
-  doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
-  dashTimer: 0, dashCooldown: 0, dashSpeedActive: 710, isDoubleDashActive: false,
-  doubleDashCooldown: 0, dashDirX: 1, dashDirY: 0,
-  staggerTimer: 0,
-  bounceCooldown: 0, bounces: 0, matchWins: 0,
-  hasKawaiiHat: false, hasConicalHat: false,
-  trail: []
-};
-
-const rival = {
-  name: 'Aguardando',
-  skinId: 'base_model',
-  hasKawaiiHat: false,
-  hasConicalHat: false,
-  body: '#f472b6',
-  ear: '#fbcfe8',
-  hat: '#f59e0b',
-  hatShade: '#d97706',
-  x: 890, y: 490, w: 28, h: 30,
-  vx: 0, vy: 0, facing: -1,
-  bounceCooldown: 0, bounces: 0, matchWins: 0
-};
-
-const particles = [];
-const floatingTexts = [];
-const rankingModalBackdropEl = document.getElementById('ranking-modal-backdrop');
-const rankingListContainerEl = document.getElementById('ranking-list-container');
-
-function handleResize() {
-  W = Math.max(320, window.innerWidth || 800);
-  H = Math.max(240, window.innerHeight || 600);
-  const maxDpr = isMobileDevice() ? 1.5 : 2;
-  dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-
-  canvas.width = Math.round(W * dpr);
-  canvas.height = Math.round(H * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  rebuildBackgroundCache();
-  updateCamera(1, true);
-}
-handleResize();
-window.addEventListener('resize', handleResize);
-window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
-
-async function lockLandscapeAndFullscreen() {
-  if (!isMobileDevice()) return;
-  try {
-    const docEl = document.documentElement;
-    if (!document.fullscreenElement && docEl.requestFullscreen) {
-      await docEl.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-    } else if (!document.webkitFullscreenElement && docEl.webkitRequestFullscreen) {
-      docEl.webkitRequestFullscreen();
-    }
-  } catch (e) {}
-
-  try {
-    if (screen.orientation && screen.orientation.lock) {
-      await screen.orientation.lock('landscape').catch(() => {});
-    }
-  } catch (e) {}
-}
-
-document.getElementById('btn-force-landscape').addEventListener('click', () => {
-  markUserInteraction();
-  document.body.classList.add('ignore-rotate');
-  lockLandscapeAndFullscreen();
-  handleResize();
-});
-
-/* ================= ÁUDIO PROCEDURAL ================= */
-let soundEnabled = true;
-let userInteracted = false;
-let audioCtx = null;
-
-function syncSoundButtons() {
-  const txt = soundEnabled ? 'Som: On' : 'Som: Off';
-  const lobbyBtn = document.getElementById('lobby-toggle-sound');
-  const hudBtn = document.getElementById('hud-toggle-sound');
-  if (lobbyBtn) lobbyBtn.textContent = txt;
-  if (hudBtn) hudBtn.textContent = txt;
-}
-
-function toggleSound() {
-  markUserInteraction();
-  soundEnabled = !soundEnabled;
-  syncSoundButtons();
-}
-
-function markUserInteraction() {
-  userInteracted = true;
-  if (soundEnabled && !audioCtx) {
-    try {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    } catch (e) {}
-  }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
-}
-window.addEventListener('pointerdown', markUserInteraction, { passive: true });
-window.addEventListener('keydown', markUserInteraction, { passive: true });
-
-function playTone(freq, type, duration, vol = 0.07, slide = 0) {
-  if (!soundEnabled || !userInteracted || !audioCtx) return;
-  try {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + duration);
-    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
-  } catch (e) {}
-}
-
-/* ================= AUTENTICAÇÃO & PERSISTÊNCIA ================= */
-let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
-let authMode = 'login';
-let saveProgressTimer = null;
-let forcedLogoutPending = false;
-
-const startScreenEl = document.getElementById('start-screen');
-const startFormEl = document.getElementById('start-form');
-const startNameInputEl = document.getElementById('start-name-input');
-const startPassInputEl = document.getElementById('start-pass-input');
-const authFeedbackEl = document.getElementById('auth-feedback');
-const btnPlayStartEl = document.getElementById('btn-play-start');
-const tabAuthLoginEl = document.getElementById('tab-auth-login');
-const tabAuthRegisterEl = document.getElementById('tab-auth-register');
-
-function setAuthFeedback(message, isOk = false) {
-  if (!authFeedbackEl) return;
-  authFeedbackEl.textContent = message || '';
-  authFeedbackEl.classList.toggle('ok', Boolean(isOk));
-}
-
-function setAuthMode(mode) {
-  authMode = mode === 'register' ? 'register' : 'login';
-  tabAuthLoginEl.classList.toggle('active', authMode === 'login');
-  tabAuthRegisterEl.classList.toggle('active', authMode === 'register');
-  btnPlayStartEl.textContent = authMode === 'login' ? 'Entrar no Jogo' : 'Criar Conta e Jogar';
-  startPassInputEl.setAttribute('autocomplete', authMode === 'login' ? 'current-password' : 'new-password');
-  setAuthFeedback('');
-}
-
-tabAuthLoginEl.addEventListener('click', () => {
-  markUserInteraction();
-  setAuthMode('login');
-});
-tabAuthRegisterEl.addEventListener('click', () => {
-  markUserInteraction();
-  setAuthMode('register');
-});
-
-function resolveSkinItem(skinId) {
-  if (typeof getSkinById === 'function') {
-    const found = getSkinById(skinId);
-    if (found) return found;
-  }
-  return currentSkin;
-}
-
-function readHatState(fallback = false) {
-  if (typeof hasKawaiiHat !== 'undefined') return Boolean(hasKawaiiHat);
-  if (typeof hasConicalHat !== 'undefined') return Boolean(hasConicalHat);
-  return Boolean(fallback);
-}
-
-function writeHatState(value) {
-  setHatEquippedState(Boolean(value));
-}
-
-function hydratePlayerFromServer(profile) {
-  if (!profile) return;
-  const loadedName = String(profile.displayName || profile.username || playerDisplayName || 'Jogador').trim().slice(0, 16) || 'Jogador';
-  playerDisplayName = loadedName;
-  startNameInputEl.value = loadedName;
-  lobbyNameInputEl.value = loadedName;
-  heroTitleNameEl.textContent = loadedName;
-  document.getElementById('ui-player-name').textContent = loadedName;
-
-  if (profile.skinId) {
-    currentSkin = resolveSkinItem(profile.skinId);
-  }
-  const hatFromProfile = profile.hasKawaiiHat !== undefined && profile.hasKawaiiHat !== null
-    ? profile.hasKawaiiHat
-    : profile.hasConicalHat;
-  if (hatFromProfile !== undefined && hatFromProfile !== null) {
-    writeHatState(safeParseBool(hatFromProfile, readHatState(false)));
-  }
-  if (Number.isFinite(Number(profile.matchWins))) {
-    player.matchWins = Math.max(0, Math.floor(Number(profile.matchWins)));
-  }
-
-  lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
-  if (typeof renderLobbySkins === 'function') renderLobbySkins();
-  renderGlobalRanking();
-  updateHUD(true);
-}
-
-async function savePlayerProgress(immediate = false) {
-  if (!authToken) return;
-  const apiUrl = resolveApiBaseUrl();
-
-  const doSave = async () => {
-    const hatValue = readHatState(false);
-    const payload = {
-      displayName: playerDisplayName,
-      skinId: currentSkin.id,
-      hasKawaiiHat: hatValue,
-      hasConicalHat: hatValue,
-      matchWins: Math.max(0, Math.floor(Number(player.matchWins) || 0))
-    };
-
-    sendSocket({ type: 'saveProgress', token: authToken, ...payload });
-
-    try {
-      let res = await fetch(`${apiUrl}/api/progress`, {
-        method: 'PUT',
-        keepalive: true,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (res.status === 404 || res.status === 405) {
-        res = await fetch(`${apiUrl}/api/progress`, {
-          method: 'POST',
-          keepalive: true,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${authToken}`
-          },
-          body: JSON.stringify(payload)
-        });
-      }
-
-      if (res.ok) {
-        const data = await res.json().catch(() => null);
-        const saved = data && (data.player || data.user);
-        const savedHat = saved && (saved.hasKawaiiHat !== undefined ? saved.hasKawaiiHat : saved.hasConicalHat);
-        if (savedHat !== undefined) {
-          writeHatState(safeParseBool(savedHat, hatValue));
-          if (typeof renderLobbySkins === 'function') renderLobbySkins();
-        }
-        fetchGlobalRankingFromServer();
-      }
-    } catch (err) {
-      console.warn('Falha ao salvar progresso:', err);
-    }
-  };
-
-  clearTimeout(saveProgressTimer);
-  if (immediate) {
-    await doSave();
-  } else {
-    saveProgressTimer = setTimeout(doSave, 350);
-  }
-}
-
-function enterAuthenticatedLobby() {
-  forcedLogoutPending = false;
-  startScreenEl.classList.add('hidden');
-  lobbyReady = true;
-  document.body.classList.add('ready-in-lobby');
-  enterLobbyMode(true);
-  fetchGlobalRankingFromServer();
-
-  try { lockLandscapeAndFullscreen(); } catch (err) {}
-  try { connectSocket(); } catch (err) {}
-}
-
-function handleForceLogout(reason = 'Sua conta foi conectada em outro dispositivo.') {
-  forcedLogoutPending = true;
-  authToken = '';
-  localStorage.removeItem(AUTH_TOKEN_KEY);
-  remotePeers = [];
-  currentStagingRoom = null;
-  pendingInvite = null;
-  hideInviteToast();
-  clearTouchInputs();
-
-  lobbyReady = false;
-  gameMode = 'lobby';
-  activePlatforms = [];
-  roundPaused = false;
-  matchFinished = false;
-  player.trail = [];
-
-  closeRoomsModal();
-  closeSkinShopModal();
-  closeRankingModal();
-  document.body.classList.remove('ready-in-lobby', 'in-match');
-  lobbyShowcaseEl.classList.remove('active');
-  startPassInputEl.value = '';
-  setAuthMode('login');
-  setAuthFeedback(reason, false);
-  showBanner('DESCONECTADO', reason, 2200);
-  pushChat('Sistema', reason, 'sys');
-  setChatStatus('Desconectado', false);
-  startScreenEl.classList.remove('hidden');
-
-  if (ws) {
-    try { ws.close(4001, 'Logged in from another device'); } catch (e) {}
-    ws = null;
-  }
-}
-
-function logoutAccount() {
-  markUserInteraction();
-  forcedLogoutPending = false;
-  authToken = '';
-  localStorage.removeItem(AUTH_TOKEN_KEY);
-  currentStagingRoom = null;
-  pendingInvite = null;
-  hideInviteToast();
-  sendSocket({ type: 'leaveRoom' });
-  if (ws) {
-    try { ws.close(); } catch (e) {}
-    ws = null;
-  }
-  lobbyReady = false;
-  gameMode = 'lobby';
-  document.body.classList.remove('ready-in-lobby', 'in-match');
-  lobbyShowcaseEl.classList.remove('active');
-  startPassInputEl.value = '';
-  setAuthFeedback('Sessão encerrada.', true);
-  startScreenEl.classList.remove('hidden');
-}
-
-document.getElementById('btn-logout').addEventListener('click', logoutAccount);
-
-async function tryAutoLoginWithSavedToken() {
-  if (!authToken || forcedLogoutPending) return;
-  const apiUrl = resolveApiBaseUrl();
-  setAuthFeedback('Restaurando sessão salva...', true);
-  btnPlayStartEl.disabled = true;
-
-  try {
-    const res = await fetch(`${apiUrl}/api/me`, {
-      headers: { 'Authorization': `Bearer ${authToken}` }
-    });
-    if (!res.ok) throw new Error(`Sessão inválida (${res.status})`);
-    const data = await res.json();
-    if (forcedLogoutPending) return;
-    hydratePlayerFromServer(data.user || data.player || data);
-    setAuthFeedback('');
-    enterAuthenticatedLobby();
-  } catch (err) {
-    console.warn('Auto-login falhou:', err);
-    authToken = '';
-    localStorage.removeItem(AUTH_TOKEN_KEY);
-    if (!forcedLogoutPending) setAuthFeedback('');
-  } finally {
-    btnPlayStartEl.disabled = false;
-  }
-}
-
-async function handleAuthSubmit(e) {
-  if (e) e.preventDefault();
-  if (startScreenEl.classList.contains('hidden')) return;
-
-  markUserInteraction();
-  const username = String(startNameInputEl.value || '').trim();
-  const password = String(startPassInputEl.value || '');
-
-  if (username.length < 3) {
-    setAuthFeedback('O usuário precisa ter pelo menos 3 caracteres.');
-    return;
-  }
-  if (password.length < 4) {
-    setAuthFeedback('A senha precisa ter pelo menos 4 caracteres.');
-    return;
-  }
-
-  btnPlayStartEl.disabled = true;
-  setAuthFeedback(authMode === 'login' ? 'Entrando...' : 'Criando conta...', true);
-
-  try {
-    const apiUrl = resolveApiBaseUrl();
-    const endpoint = authMode === 'login' ? '/api/login' : '/api/register';
-    const res = await fetch(`${apiUrl}${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.token) {
-      setAuthFeedback(data.error || data.message || `Falha na autenticação (${res.status}).`);
-      return;
-    }
-
-    authToken = data.token;
-    localStorage.setItem(AUTH_TOKEN_KEY, authToken);
-    hydratePlayerFromServer(data.user || data.player || { username });
-    setAuthFeedback('');
-    enterAuthenticatedLobby();
-  } catch (err) {
-    console.error('Erro de conexão em handleAuthSubmit:', err);
-    setAuthFeedback('Erro de conexão com o servidor. Tente novamente.');
-  } finally {
-    btnPlayStartEl.disabled = false;
-  }
-}
-
-startFormEl.addEventListener('submit', handleAuthSubmit);
-
-/* ================= RANKING GLOBAL ================= */
-let globalRankingEntries = [];
-
-function normalizeRankingEntry(entry) {
-  const name = String(entry.displayName || entry.username || entry.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
-  const skinId = entry.skinId || 'base_model';
-  const rawHat = entry.hasKawaiiHat !== undefined && entry.hasKawaiiHat !== null
-    ? entry.hasKawaiiHat
-    : entry.hasConicalHat;
-  const hat = rawHat !== undefined && rawHat !== null
-    ? safeParseBool(rawHat, false)
-    : false;
-  const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
-  return { name, skinId, hasKawaiiHat: hat, matchWins: wins };
-}
-
-function renderGlobalRanking() {
-  if (!rankingListContainerEl) return;
-
-  const mapByName = new Map();
-  for (const item of globalRankingEntries) {
-    const norm = normalizeRankingEntry(item);
-    mapByName.set(norm.name.toLowerCase(), norm);
-  }
-
-  for (const p of onlinePlayersList) {
-    const norm = normalizeRankingEntry(p);
-    const key = norm.name.toLowerCase();
-    const existing = mapByName.get(key);
-    mapByName.set(key, {
-      ...norm,
-      matchWins: Math.max(norm.matchWins, existing ? existing.matchWins : 0)
-    });
-  }
-
-  if (lobbyReady && playerDisplayName) {
-    const selfNorm = normalizeRankingEntry({
-      name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasKawaiiHat: readHatState(false),
-      matchWins: player.matchWins
-    });
-    const selfKey = selfNorm.name.toLowerCase();
-    const existingSelf = mapByName.get(selfKey);
-    mapByName.set(selfKey, {
-      ...selfNorm,
-      matchWins: Math.max(selfNorm.matchWins, existingSelf ? existingSelf.matchWins : 0)
-    });
-  }
-
-  const sorted = Array.from(mapByName.values()).sort((a, b) => b.matchWins - a.matchWins || a.name.localeCompare(b.name));
-
-  if (sorted.length === 0) {
-    rankingListContainerEl.innerHTML = `<div class="ranking-row-card"><span class="ranking-player-sub">Nenhum jogador registrado no ranking ainda.</span></div>`;
-    return;
-  }
-
-  rankingListContainerEl.innerHTML = sorted.map((entry, idx) => {
-    const pos = idx + 1;
-    const rankClass = pos === 1 ? 'rank-1' : (pos === 2 ? 'rank-2' : (pos === 3 ? 'rank-3' : ''));
-    const canvasId = `rank-photo-${idx}-${pos}`;
-    const sk = resolveSkinItem(entry.skinId);
-    const hatActive = Boolean(entry.hasKawaiiHat);
-    return `
-      <div class="ranking-row-card ${rankClass}">
-        <div class="ranking-left-group">
-          <div class="ranking-pos-badge">#${pos}</div>
-          <canvas id="${canvasId}" class="ranking-char-photo" width="88" height="88"></canvas>
-          <div style="min-width:0;">
-            <div class="ranking-player-name">${escapeHtml(entry.name)}</div>
-            <div class="ranking-player-sub">${escapeHtml(sk.name)} • ${hatActive ? 'Kawaii Hat' : 'Sem Hat'}</div>
-          </div>
-        </div>
-        <div class="ranking-wins-badge">${entry.matchWins} ${entry.matchWins === 1 ? 'Vitória' : 'Vitórias'}</div>
-      </div>
-    `;
-  }).join('');
-
-  sorted.forEach((entry, idx) => {
-    const pos = idx + 1;
-    const c = document.getElementById(`rank-photo-${idx}-${pos}`);
-    if (c && typeof drawAvatarPortrait === 'function') {
-      drawAvatarPortrait(c, resolveSkinItem(entry.skinId), Boolean(entry.hasKawaiiHat), idx);
-    }
-  });
-}
-
-async function fetchGlobalRankingFromServer() {
-  sendSocket({ type: 'getRanking' });
-  try {
-    const apiUrl = resolveApiBaseUrl();
-    const res = await fetch(`${apiUrl}/api/ranking`);
-    if (res.ok) {
-      const data = await res.json().catch(() => null);
-      const list = data && (data.ranking || data.players || data.users);
-      if (Array.isArray(list)) {
-        globalRankingEntries = list;
-        renderGlobalRanking();
-      }
-    }
-  } catch (e) {}
-}
-
-function openRankingModal() {
-  markUserInteraction();
-  renderGlobalRanking();
-  fetchGlobalRankingFromServer();
-  rankingModalBackdropEl.classList.add('open');
-}
-
-function closeRankingModal() {
-  rankingModalBackdropEl.classList.remove('open');
-}
-
-document.getElementById('btn-open-ranking-lobby').addEventListener('click', openRankingModal);
-document.getElementById('btn-close-ranking').addEventListener('click', closeRankingModal);
-document.getElementById('btn-refresh-ranking').addEventListener('click', fetchGlobalRankingFromServer);
-rankingModalBackdropEl.addEventListener('click', e => {
-  if (e.target === rankingModalBackdropEl) closeRankingModal();
-});
-
-function applyPlayerName(rawName, persist = true) {
-  const clean = String(rawName || '').trim().slice(0, 16) || 'Jogador';
-  const changed = clean !== playerDisplayName;
-  playerDisplayName = clean;
-  lobbyNameInputEl.value = clean;
-  heroTitleNameEl.textContent = clean;
-  document.getElementById('ui-player-name').textContent = clean;
-  if (lobbyReady) {
-    sendSocket({
-      type: 'hello',
-      token: authToken,
-      name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasKawaiiHat: readHatState(false),
-      hasConicalHat: readHatState(false)
-    });
-    if (typeof renderLobbySkins === 'function') renderLobbySkins();
-    renderGlobalRanking();
-    if (persist && changed) {
-      savePlayerProgress(false);
-    }
-  }
-}
-
-function syncPlayerNameFromLobbyInput() {
-  applyPlayerName(lobbyNameInputEl.value, true);
-}
-
-lobbyNameInputEl.addEventListener('change', syncPlayerNameFromLobbyInput);
-lobbyNameInputEl.addEventListener('input', () => {
-  const val = lobbyNameInputEl.value.trim() || 'Jogador';
-  heroTitleNameEl.textContent = val;
-  document.getElementById('ui-player-name').textContent = val;
-  if (typeof updateOwnedCounters === 'function') updateOwnedCounters();
-});
-
-document.getElementById('lobby-toggle-sound').addEventListener('click', toggleSound);
-
-function openRoomsModal(defaultTab = 'create') {
-  markUserInteraction();
-  syncPlayerNameFromLobbyInput();
-  if (!currentStagingRoom) {
-    setLobbyTab(defaultTab);
-  }
-  renderStagingAndPresence();
-  roomsModalBackdropEl.classList.add('open');
-}
-
-function closeRoomsModal() {
-  roomsModalBackdropEl.classList.remove('open');
-}
-
-document.getElementById('btn-open-rooms-modal').addEventListener('click', () => openRoomsModal('create'));
-document.getElementById('btn-close-rooms-modal').addEventListener('click', closeRoomsModal);
-roomsModalBackdropEl.addEventListener('click', e => {
-  if (e.target === roomsModalBackdropEl) closeRoomsModal();
-});
-
-/* ================= CHAT RETRÁTIL ================= */
-const chatDockEl = document.getElementById('chat-dock');
-const btnToggleChatEl = document.getElementById('btn-toggle-chat');
-let chatMinimized = false;
-
-function setChatMinimized(state) {
-  chatMinimized = state;
-  chatDockEl.classList.toggle('minimized', chatMinimized);
-  btnToggleChatEl.textContent = chatMinimized ? 'Abrir' : '—';
-}
-
-btnToggleChatEl.addEventListener('click', () => setChatMinimized(!chatMinimized));
-
-/* ================= WEBSOCKET, SALA DE ESPERA & CONVITES ================= */
-let ws = null;
-let mySocketId = null;
-let isRoomHost = true;
-let serverRooms = [];
-let onlinePlayersList = [];
-let currentStagingRoom = null;
-let pendingInvite = null;
-let lastStateSentAt = 0;
-
-const inviteToastEl = document.getElementById('invite-toast');
-const inviteToastTitleEl = document.getElementById('invite-toast-title');
-const inviteToastSubEl = document.getElementById('invite-toast-sub');
-const btnAcceptInviteEl = document.getElementById('btn-accept-invite');
-const btnDeclineInviteEl = document.getElementById('btn-decline-invite');
-
-function hideInviteToast() {
-  pendingInvite = null;
-  inviteToastEl.classList.remove('show');
-}
-
-btnDeclineInviteEl.addEventListener('click', () => {
-  markUserInteraction();
-  hideInviteToast();
-});
-
-btnAcceptInviteEl.addEventListener('click', () => {
-  markUserInteraction();
-  if (!pendingInvite) return;
-  const targetRoomId = pendingInvite.roomId;
-  hideInviteToast();
-  isRoomHost = false;
-  sendSocket({ type: 'joinRoom', roomId: targetRoomId });
-});
-
-function setChatStatus(label, connected) {
-  const el = document.getElementById('ui-chat-status');
-  if (!el) return;
-  el.textContent = label;
-  el.style.color = connected ? '#6ee7b7' : '#fca5a5';
-}
-
-function mergeRemotePeers(incomingPeers) {
-  const prevById = new Map(remotePeers.map(p => [p.id, p]));
-  remotePeers = incomingPeers.map(raw => {
-    const prev = prevById.get(raw.id);
-    const targetX = Number.isFinite(Number(raw.x)) ? Number(raw.x) : (prev ? prev.targetX : 480);
-    const targetY = Number.isFinite(Number(raw.y)) ? Number(raw.y) : (prev ? prev.targetY : 470);
-    const targetVx = Number.isFinite(Number(raw.vx)) ? Number(raw.vx) : 0;
-    const targetVy = Number.isFinite(Number(raw.vy)) ? Number(raw.vy) : 0;
-    const facing = raw.facing === -1 ? -1 : 1;
-    const rawHat = raw.hasKawaiiHat !== undefined && raw.hasKawaiiHat !== null
-      ? raw.hasKawaiiHat
-      : raw.hasConicalHat;
-    const peerHasHat = rawHat !== undefined && rawHat !== null
-      ? safeParseBool(rawHat, false)
-      : (prev && prev.hasKawaiiHat !== undefined ? Boolean(prev.hasKawaiiHat) : false);
-
-    if (!prev) {
-      return {
-        ...raw,
-        hasKawaiiHat: peerHasHat,
-        hasConicalHat: peerHasHat,
-        x: targetX, y: targetY, targetX, targetY, targetVx, targetVy,
-        staggerTimer: 0, staggerTilt: 0, facing
-      };
-    }
-
-    const dist = Math.hypot(targetX - prev.x, targetY - prev.y);
-    const snapFar = dist > 280;
-
-    return {
-      ...prev,
-      ...raw,
-      hasKawaiiHat: peerHasHat,
-      hasConicalHat: peerHasHat,
-      x: snapFar ? targetX : prev.x,
-      y: snapFar ? targetY : prev.y,
-      targetX, targetY, targetVx, targetVy,
-      staggerTimer: prev.staggerTimer || 0,
-      staggerTilt: prev.staggerTilt || 0,
-      facing
-    };
-  });
-}
-
-function connectSocket() {
-  if (forcedLogoutPending) return;
-  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-    return;
-  }
-  setChatStatus('Conectando...', false);
-  try {
-    ws = new WebSocket(getServerWsUrl());
-  } catch (e) {
-    setChatStatus('Offline', false);
-    return;
-  }
-
-  ws.addEventListener('open', () => {
-    setChatStatus('Online', true);
-    pushChat('Sistema', `Conectado como ${playerDisplayName}.`, 'sys');
-    sendSocket({
-      type: 'hello',
-      token: authToken,
-      name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasKawaiiHat: readHatState(false),
-      hasConicalHat: readHatState(false)
-    });
-    sendSocket({ type: 'getRanking' });
-  });
-
-  ws.addEventListener('message', (event) => {
-    let data;
-    try { data = JSON.parse(event.data); } catch { return; }
-
-    if (data.type === 'force_logout') {
-      handleForceLogout(data.reason || 'Sua conta foi conectada em outro dispositivo.');
-      return;
-    }
-
-    if (data.type === 'ranking' || data.type === 'rankingUpdate') {
-      const list = data.ranking || data.players || data.users;
-      if (Array.isArray(list)) {
-        globalRankingEntries = list;
-        renderGlobalRanking();
-      }
-    }
-
-    if (data.type === 'welcome') {
-      mySocketId = data.id;
-      if (Array.isArray(data.rooms)) serverRooms = data.rooms;
-      if (Array.isArray(data.onlinePlayers)) onlinePlayersList = data.onlinePlayers;
-      if (Array.isArray(data.ranking)) globalRankingEntries = data.ranking;
-      renderPublicRooms();
-      renderStagingAndPresence();
-      renderGlobalRanking();
-    }
-
-    if (data.type === 'presence') {
-      if (Array.isArray(data.rooms)) serverRooms = data.rooms;
-      if (Array.isArray(data.onlinePlayers)) onlinePlayersList = data.onlinePlayers;
-      if (Array.isArray(data.ranking)) globalRankingEntries = data.ranking;
-      renderPublicRooms();
-      renderStagingAndPresence();
-      renderGlobalRanking();
-    }
-
-    if (data.type === 'rooms' && Array.isArray(data.rooms)) {
-      serverRooms = data.rooms;
-      renderPublicRooms();
-    }
-
-    if (data.type === 'roomUpdated' && data.room) {
-      currentStagingRoom = data.room;
-      isRoomHost = data.room.hostId === mySocketId;
-      roomConfig.mapIdx = Math.max(0, Math.min(ARENAS.length - 1, Number(data.room.mapIdx) || 0));
-      roomConfig.totalRounds = Math.max(1, Math.min(8, Number(data.room.rounds) || 4));
-      roomConfig.roomLabel = data.room.title || `Sala de ${playerDisplayName}`;
-      updateLobbySelectionTexts();
-      renderStagingAndPresence();
-      if (gameMode === 'lobby' && !roomsModalBackdropEl.classList.contains('open')) {
-        roomsModalBackdropEl.classList.add('open');
-      }
-    }
-
-    if (data.type === 'roomInvite') {
-      if (gameMode === 'match') return;
-      pendingInvite = data;
-      const mapName = ARENAS[data.mapIdx] ? ARENAS[data.mapIdx].name : 'Arena';
-      inviteToastTitleEl.textContent = `Convite de ${data.fromName || 'Jogador'}!`;
-      inviteToastSubEl.textContent = `Sala "${data.roomTitle || 'Duelo'}" • ${mapName} • ${data.rounds || 4} Rounds`;
-      inviteToastEl.classList.add('show');
-      playTone(640, 'sine', 0.12, 0.06, 180);
-    }
-
-    if (data.type === 'kickedFromRoom') {
-      currentStagingRoom = null;
-      isRoomHost = true;
-      renderStagingAndPresence();
-      if (gameMode === 'match') enterLobbyMode(false);
-      showBanner('SALA ENCERRADA', data.reason || 'Você saiu da sala.', 1500);
-    }
-
-    if (data.type === 'peers' && Array.isArray(data.peers)) {
-      mergeRemotePeers(data.peers);
-      syncRivalFromPeers();
-    }
-
-    if ((data.type === 'dashHit' || data.type === 'doubleJumpHit') && (!data.targetId || data.targetId === mySocketId)) {
-      const kbX = Number(data.kbX) || 0;
-      const kbY = Number(data.kbY) || -280;
-      const isDoubleJump = data.type === 'doubleJumpHit';
-      player.vx = kbX;
-      player.vy = kbY;
-      player.onGround = false;
-      player.staggerTimer = Math.min(0.45, (data.isDouble || isDoubleJump) ? 0.45 : 0.32);
-      camera.shake = (data.isDouble || isDoubleJump) ? 11 : 7;
-      spawnParticles(player.x, player.y, '#fde047', (data.isDouble || isDoubleJump) ? 18 : 10, 195);
-      addFloatingText(player.x, player.y - 26, isDoubleJump ? 'DOUBLE JUMP HIT!' : (data.isDouble ? 'DOUBLE DASH HIT!' : 'DESEQUILIBRADO!'), '#fde047');
-    }
-
-    if (data.type === 'matchStart' && data.room) {
-      currentStagingRoom = data.room;
-      isRoomHost = data.room.hostId === mySocketId;
-      applyServerRoomMatch(data.room);
-    }
-
-    if (data.type === 'chat') {
-      const isMe = data.sender === playerDisplayName;
-      pushChat(data.sender || 'Jogador', data.text || '', isMe ? 'you' : 'rival');
-    }
-  });
-
-  ws.addEventListener('close', (event) => {
-    remotePeers = [];
-    currentStagingRoom = null;
-    renderStagingAndPresence();
-    if (event && event.code === 4001 && !forcedLogoutPending) {
-      handleForceLogout('Sua conta foi conectada em outro dispositivo.');
-      return;
-    }
-    setChatStatus('Offline', false);
-  });
-
-  ws.addEventListener('error', () => setChatStatus('Offline', false));
-}
-
-function sendSocket(payload) {
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    try {
-      ws.send(JSON.stringify(payload));
-      return true;
-    } catch { return false; }
-  }
-  return false;
-}
-
-/* ================= CHAT ================= */
-const chatMessagesEl = document.getElementById('chat-messages');
-const chatFormEl = document.getElementById('chat-form');
-const chatInputEl = document.getElementById('chat-input');
-
-function pushChat(sender, text, role = 'sys') {
-  const line = document.createElement('div');
-  line.className = 'chat-line';
-  const tagClass = role === 'you' ? 'tag-you' : (role === 'rival' ? 'tag-rival' : 'tag-sys');
-  line.innerHTML = `<span class="${tagClass}">[${escapeHtml(sender)}]</span> ${escapeHtml(text)}`;
-  chatMessagesEl.appendChild(line);
-  while (chatMessagesEl.children.length > 35) chatMessagesEl.removeChild(chatMessagesEl.firstChild);
-  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
-}
-
-chatFormEl.addEventListener('submit', e => {
-  e.preventDefault();
-  markUserInteraction();
-  const raw = chatInputEl.value.trim();
-  if (!raw) return;
-  chatInputEl.value = '';
-
-  if (raw.toLowerCase() === '/limpar') {
-    chatMessagesEl.innerHTML = '';
-    pushChat('Sistema', 'Chat limpo.', 'sys');
-    return;
-  }
-
-  if (!sendSocket({ type: 'chat', text: raw })) {
-    pushChat('Sistema', 'Servidor offline no momento.', 'sys');
-  }
-});
-
-/* ================= CRIAR, ESPERAR, CONVIDAR & PROCURAR SALA ================= */
-const roomMapListEl = document.getElementById('room-map-list');
-const roomRoundsListEl = document.getElementById('room-rounds-list');
-const panelStagingRoomEl = document.getElementById('panel-staging-room');
-const panelCreateRoomEl = document.getElementById('panel-create-room');
-const panelFindRoomEl = document.getElementById('panel-find-room');
-const roomSearchInputEl = document.getElementById('room-search-input');
-const publicRoomsListEl = document.getElementById('public-rooms-list');
-const stagingMembersGridEl = document.getElementById('staging-members-grid');
-const stagingInviteListEl = document.getElementById('staging-invite-list');
-const findOnlinePlayersListEl = document.getElementById('find-online-players-list');
-const btnStartStagingMatchEl = document.getElementById('btn-start-staging-match');
-const btnLeaveStagingRoomEl = document.getElementById('btn-leave-staging-room');
-let lobbyActiveTab = 'create';
-
-function setLobbyTab(tab) {
-  lobbyActiveTab = tab;
-  document.getElementById('tab-create-room').classList.toggle('active', tab === 'create');
-  document.getElementById('tab-find-room').classList.toggle('active', tab === 'find');
-  renderStagingAndPresence();
-  if (tab === 'create') renderCreateRoomOptions();
-  else renderPublicRooms();
-}
-
-document.getElementById('tab-create-room').onclick = () => setLobbyTab('create');
-document.getElementById('tab-find-room').onclick = () => setLobbyTab('find');
-
-function renderStagingAndPresence() {
-  const inStaging = Boolean(currentStagingRoom && currentStagingRoom.status !== 'playing' && gameMode === 'lobby');
-  if (panelStagingRoomEl) panelStagingRoomEl.style.display = inStaging ? 'block' : 'none';
-  if (panelCreateRoomEl) panelCreateRoomEl.style.display = (!inStaging && lobbyActiveTab === 'create') ? 'block' : 'none';
-  if (panelFindRoomEl) panelFindRoomEl.style.display = (!inStaging && lobbyActiveTab === 'find') ? 'block' : 'none';
-
-  if (inStaging && currentStagingRoom) {
-    const arena = ARENAS[currentStagingRoom.mapIdx] || ARENAS[0];
-    document.getElementById('staging-room-title').textContent = currentStagingRoom.title || 'Sala de Espera';
-    document.getElementById('staging-room-meta').textContent =
-      `${arena.name} • ${currentStagingRoom.rounds || 4} Rounds • ${currentStagingRoom.players || '1/2'}`;
-
-    const members = Array.isArray(currentStagingRoom.members) ? currentStagingRoom.members : [];
-    const renderSlot = (m, idx) => {
-      if (!m) return `<div class="staging-slot empty">Vaga ${idx + 1}/2 • Aguardando jogador ou convite</div>`;
-      const isHostMember = m.id === currentStagingRoom.hostId;
-      const canKick = isRoomHost && m.id !== mySocketId;
-      return `
-        <div class="staging-slot">
-          <div>
-            <div class="staging-member-name">${escapeHtml(m.name)}</div>
-            <div class="staging-member-role">${isHostMember ? 'Anfitrião' : 'Desafiante'} • ${Number(m.matchWins) || 0} Vitórias</div>
-          </div>
-          ${canKick ? `<button type="button" class="ui-btn danger" onclick="kickStagingMember('${escapeHtml(m.id)}')">Remover</button>` : ''}
-        </div>
-      `;
-    };
-
-    stagingMembersGridEl.innerHTML = renderSlot(members[0], 0) + renderSlot(members[1], 1);
-
-    if (btnStartStagingMatchEl) {
-      btnStartStagingMatchEl.disabled = !isRoomHost;
-      btnStartStagingMatchEl.textContent = isRoomHost
-        ? (members.length >= 2 ? 'Iniciar Partida (2/2)' : 'Iniciar Partida')
-        : 'Aguardando o anfitrião iniciar...';
-    }
-
-    const invitable = onlinePlayersList.filter(p => p.id !== mySocketId && !members.some(m => m.id === p.id));
-    if (invitable.length === 0) {
-      stagingInviteListEl.innerHTML = `<div class="room-item-meta">Nenhum outro jogador online disponível para convidar agora.</div>`;
-    } else {
-      stagingInviteListEl.innerHTML = invitable.map(p => {
-        const isBusy = p.status === 'em_partida' || members.length >= 2;
-        const statusText = p.status === 'em_partida' ? 'Em partida' : (p.status === 'na_sala' ? 'Em outra sala' : 'Disponível');
-        return `
-          <div class="online-player-row">
-            <div>
-              <div class="room-item-title">${escapeHtml(p.name)}</div>
-              <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
-            </div>
-            <button type="button" class="invite-btn" ${isBusy ? 'disabled' : ''} onclick="inviteOnlinePlayer('${escapeHtml(p.id)}')">Convidar</button>
-          </div>
-        `;
-      }).join('');
-    }
-  }
-
-  if (findOnlinePlayersListEl) {
-    const others = onlinePlayersList.filter(p => p.id !== mySocketId);
-    if (others.length === 0) {
-      findOnlinePlayersListEl.innerHTML = `<div class="room-item-meta">Nenhum outro jogador online neste momento.</div>`;
-    } else {
-      findOnlinePlayersListEl.innerHTML = others.map(p => {
-        const statusText = p.status === 'em_partida' ? 'Em partida' : (p.status === 'na_sala' ? 'Na sala' : 'No lobby');
-        return `
-          <div class="online-player-row">
-            <div>
-              <div class="room-item-title">${escapeHtml(p.name)}</div>
-              <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
-            </div>
-            <span class="room-item-meta" style="color:#7dd3fc;font-weight:800;">${statusText}</span>
-          </div>
-        `;
-      }).join('');
-    }
-  }
-}
-
-window.inviteOnlinePlayer = function(targetId) {
-  markUserInteraction();
-  if (sendSocket({ type: 'invitePlayer', targetId })) pushChat('Sistema', 'Convite enviado para o jogador.', 'sys');
-};
-
-window.kickStagingMember = function(targetId) {
-  markUserInteraction();
-  sendSocket({ type: 'kickPlayer', targetId });
-};
-
-if (btnStartStagingMatchEl) {
-  btnStartStagingMatchEl.addEventListener('click', () => {
-    markUserInteraction();
-    if (isRoomHost) sendSocket({ type: 'startRoomMatch' });
-  });
-}
-
-if (btnLeaveStagingRoomEl) {
-  btnLeaveStagingRoomEl.addEventListener('click', () => {
-    markUserInteraction();
-    currentStagingRoom = null;
-    sendSocket({ type: 'leaveRoom' });
-    renderStagingAndPresence();
-  });
-}
-
-function updateLobbySelectionTexts() {
-  const arena = ARENAS[roomConfig.mapIdx] || ARENAS[0];
-  const rLabel = `${roomConfig.totalRounds}R`;
-  lobbySelectedInfoEl.textContent = `${arena.name} • ${rLabel}`;
-  lobbyRoomSummaryEl.textContent = `Quarto • ${arena.name} (${rLabel})`;
-}
-
-function renderCreateRoomOptions() {
-  roomMapListEl.innerHTML = ARENAS.map((a, idx) => `
-    <button type="button" class="map-option ${a.hardcore ? 'hardcore' : ''} ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
-      ${a.name}
-    </button>
-  `).join('');
-
-  roomRoundsListEl.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(r => `
-    <button type="button" class="round-chip ${roomConfig.totalRounds === r ? 'selected' : ''}" onclick="selectRoomRounds(${r})">
-      ${r}
-    </button>
-  `).join('');
-
-  updateLobbySelectionTexts();
-}
-
-window.selectRoomMap = function(idx) {
-  markUserInteraction();
-  roomConfig.mapIdx = idx;
-  renderCreateRoomOptions();
-  updateHUD(true);
-};
-
-window.selectRoomRounds = function(r) {
-  markUserInteraction();
-  roomConfig.totalRounds = r;
-  renderCreateRoomOptions();
-  updateHUD(true);
-};
-
-function renderPublicRooms() {
-  const term = (roomSearchInputEl.value || '').trim().toLowerCase();
-  const filtered = serverRooms.filter(r => {
-    const mapName = (ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : '').toLowerCase();
-    return !term ||
-      String(r.title || '').toLowerCase().includes(term) ||
-      String(r.host || '').toLowerCase().includes(term) ||
-      mapName.includes(term);
-  });
-
-  if (filtered.length === 0) {
-    publicRoomsListEl.innerHTML = `<div class="room-item"><span class="room-item-meta">Nenhuma sala ativa no servidor no momento. Crie uma na aba "Criar Sala"!</span></div>`;
-    return;
-  }
-
-  publicRoomsListEl.innerHTML = filtered.map(r => {
-    const mapName = ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : 'Arena';
-    const stageBadge = r.status === 'playing' ? 'Em jogo' : 'Na espera';
-    return `
-      <div class="room-item">
-        <div>
-          <div class="room-item-title">${escapeHtml(r.title)} <span style="color:#fde047;font-size:10px;">[${stageBadge}]</span></div>
-          <div class="room-item-meta">Host: <b>${escapeHtml(r.host)}</b> • ${escapeHtml(mapName)} • ${r.rounds}R • ${r.players}</div>
-        </div>
-        <button type="button" class="join-room-btn" onclick="joinServerRoom('${escapeHtml(r.id)}')">Entrar</button>
-      </div>
-    `;
-  }).join('');
-}
-
-roomSearchInputEl.addEventListener('input', renderPublicRooms);
-document.getElementById('btn-refresh-rooms').onclick = () => {
-  sendSocket({
-    type: 'hello',
-    token: authToken,
-    name: playerDisplayName,
-    skinId: currentSkin.id,
-    hasKawaiiHat: readHatState(false),
-    hasConicalHat: readHatState(false)
-  });
-  renderPublicRooms();
-  renderStagingAndPresence();
-};
-
-window.joinServerRoom = function(roomId) {
-  markUserInteraction();
-  lockLandscapeAndFullscreen();
-  syncPlayerNameFromLobbyInput();
-  isRoomHost = false;
-  if (!sendSocket({ type: 'joinRoom', roomId })) {
-    pushChat('Sistema', 'Verifique se o servidor está online para entrar na sala.', 'sys');
-  }
-};
-
-function createRoomAction() {
-  markUserInteraction();
-  lockLandscapeAndFullscreen();
-  syncPlayerNameFromLobbyInput();
-  isRoomHost = true;
-  const isHardcore = Boolean(ARENAS[roomConfig.mapIdx]?.hardcore);
-  const title = isHardcore ? `Hardcore • ${playerDisplayName}` : `Sala de ${playerDisplayName}`;
-  if (!sendSocket({ type: 'createRoom', title, mapIdx: roomConfig.mapIdx, rounds: roomConfig.totalRounds })) {
-    pushChat('Sistema', 'Verifique se o servidor está online para criar a sala.', 'sys');
-  }
-}
-
-document.getElementById('btn-start-room-fight').onclick = createRoomAction;
-
-/* ================= TRANSIÇÃO LOBBY / BATALHA ================= */
-let roundNumber = 1;
-let playerRoundWins = 0;
-let rivalRoundWins = 0;
-let roundPaused = false;
-let matchFinished = false;
-let dashHitCooldown = 0;
-let doubleJumpHitCooldown = 0;
-
-function syncBodyModeClasses() {
-  document.body.classList.toggle('in-match', gameMode === 'match');
-  lobbyShowcaseEl.classList.toggle('active', gameMode === 'lobby' && lobbyReady);
-  if (gameMode !== 'lobby') {
-    closeRoomsModal();
-    closeSkinShopModal();
-    closeRankingModal();
-  }
-}
-
-function enterLobbyMode(showWelcome = true) {
-  syncPlayerNameFromLobbyInput();
-  clearTouchInputs();
-  gameMode = 'lobby';
-  activePlatforms = [];
-  roundPaused = false;
-  matchFinished = false;
-  dashHitCooldown = 0;
-  doubleJumpHitCooldown = 0;
-  player.trail = [];
-
-  lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
-  syncSoundButtons();
-  if (typeof renderLobbySkins === 'function') renderLobbySkins();
-  renderCreateRoomOptions();
-  renderPublicRooms();
-  renderStagingAndPresence();
-  syncBodyModeClasses();
-  updateHUD(true);
-
-  if (showWelcome) {
-    showBanner('LOBBY PRONTO', 'Gerencie suas cores e o Kawaii Hat ou entre em uma sala.', 1200);
-  }
-}
-
-function resetPositionsForRound() {
-  const spawnX = isRoomHost ? currentArena.pSpawnX : currentArena.rSpawnX;
-  const spawnFacing = isRoomHost ? 1 : -1;
-  const spawnY = currentArena.startFloorY - player.h * 0.5 - 4;
-  dashHitCooldown = 0;
-  doubleJumpHitCooldown = 0;
-  const hatState = readHatState(false);
-
-  Object.assign(player, {
-    x: spawnX, y: spawnY, vx: 0, vy: 0, facing: spawnFacing,
-    onGround: false, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
-    coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
-    doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
-    dashTimer: 0, dashCooldown: 0, isDoubleDashActive: false,
-    doubleDashCooldown: 0, staggerTimer: 0, bounceCooldown: 0,
-    hasKawaiiHat: hatState, hasConicalHat: hatState,
-    trail: []
-  });
-}
-
-function applyServerRoomMatch(room) {
-  currentStagingRoom = null;
-  syncPlayerNameFromLobbyInput();
-  clearTouchInputs();
-  gameMode = 'match';
-  roomConfig.mapIdx = Math.max(0, Math.min(ARENAS.length - 1, Number(room.mapIdx) || 0));
-  roomConfig.totalRounds = Math.max(1, Math.min(8, Number(room.rounds) || 4));
-  roomConfig.roomLabel = room.title || `Sala de ${playerDisplayName}`;
-  currentArena = ARENAS[roomConfig.mapIdx];
-  activePlatforms = buildArenaPlatforms(currentArena);
-
-  roundNumber = 1;
-  playerRoundWins = 0;
-  rivalRoundWins = 0;
-  player.bounces = 0;
-  rival.bounces = 0;
-  roundPaused = false;
-  matchFinished = false;
-
-  resetPositionsForRound();
-  syncBodyModeClasses();
-  const hatState = readHatState(false);
-  sendSocket({
-    type: 'state',
-    x: Math.round(player.x),
-    y: Math.round(player.y),
-    vx: 0, vy: 0,
-    facing: player.facing,
-    mode: gameMode,
-    skinId: currentSkin.id,
-    hasKawaiiHat: hatState,
-    hasConicalHat: hatState
-  });
-  syncRivalFromPeers();
-  updateCamera(1, true);
-  updateHUD(true);
-
-  showBanner(
-    `${currentArena.name} • ${roomConfig.totalRounds} Rounds`,
-    currentArena.hardcore
-      ? `HARDCORE — Apenas 1 piso pequeno no meio! Round 1 / ${roomConfig.totalRounds}`
-      : `Sala "${roomConfig.roomLabel}" — Round 1 / ${roomConfig.totalRounds}`,
-    1600
-  );
-  pushChat('Sistema', `Partida iniciada em "${roomConfig.roomLabel}" (${currentArena.name}).`, 'sys');
-}
-
-document.getElementById('hud-buttons').innerHTML = `
-  <button type="button" class="ui-btn" id="hud-leave-room">Voltar ao Lobby</button>
-  <button type="button" class="ui-btn" id="hud-toggle-sound">Som: On</button>
-`;
-document.getElementById('hud-leave-room').onclick = () => {
-  markUserInteraction();
-  currentStagingRoom = null;
-  sendSocket({ type: 'leaveRoom' });
-  enterLobbyMode(true);
-};
-document.getElementById('hud-toggle-sound').onclick = toggleSound;
-
-function syncRivalFromPeers() {
-  if (gameMode === 'match' && remotePeers.length > 0) {
-    const peer = remotePeers[0];
-    const sk = getSkinById(peer.skinId);
-    const rawHat = peer.hasKawaiiHat !== undefined && peer.hasKawaiiHat !== null
-      ? peer.hasKawaiiHat
-      : peer.hasConicalHat;
-    rival.name = peer.name || 'Oponente';
-    rival.skinId = sk.id;
-    rival.hasKawaiiHat = rawHat !== undefined && rawHat !== null
-      ? safeParseBool(rawHat, false)
-      : false;
-    rival.hasConicalHat = rival.hasKawaiiHat;
-    rival.body = sk.body;
-    rival.ear = sk.ear;
-    rival.hat = sk.hat;
-    rival.hatShade = sk.hatShade;
-  } else if (gameMode === 'match') {
-    rival.name = 'Aguardando...';
-    rival.hasKawaiiHat = false;
-    rival.hasConicalHat = false;
-  }
-  if (typeof drawAvatarPortrait === 'function') {
-    drawAvatarPortrait(document.getElementById('ui-rival-avatar'), {
-      body: rival.body || '#f472b6',
-      ear: rival.ear || '#fbcfe8',
-      hat: rival.hat || '#f59e0b',
-      hatShade: rival.hatShade || '#d97706'
-    }, rival.hasKawaiiHat);
-  }
-  updateHUD(true);
-}
-
-function getWinsNeeded(rounds) {
-  return Math.floor(rounds / 2) + 1;
-}
-
-function spawnParticles(x, y, color, count = 10, speed = 170) {
-  const scaledCount = isMobileDevice() ? Math.ceil(count * 0.6) : count;
-  const allowed = Math.min(scaledCount, MAX_PARTICLES - particles.length);
-  for (let i = 0; i < allowed; i++) {
-    const a = Math.random() * 6.283185;
-    const s = 35 + Math.random() * speed;
-    particles.push({
-      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
-      life: 0.28 + Math.random() * 0.2, maxLife: 0.48,
-      size: 2.5 + Math.random() * 2.5, color
-    });
-  }
-}
-
-function addFloatingText(x, y, text, color = '#fff') {
-  if (floatingTexts.length > 8) floatingTexts.shift();
-  floatingTexts.push({ x, y, text, color, life: 0.9 });
-}
-
-function showBanner(title, sub, durationMs = 1500) {
-  const b = document.getElementById('duel-banner');
-  document.getElementById('banner-title').textContent = title;
-  document.getElementById('banner-sub').textContent = sub;
-  b.classList.add('show');
-  clearTimeout(showBanner._t);
-  if (durationMs > 0) showBanner._t = setTimeout(() => b.classList.remove('show'), durationMs);
-}
-
-/* ================= FÍSICA DE COMBATE & MOVIMENTO ================= */
-function requestJump() {
-  player.jumpBufferTimer = PHYSICS.jumpBuffer;
-}
-
-function executeJump(fighter, isPlayer = true) {
-  if (fighter.onGround || fighter.coyoteTimer > 0) {
-    fighter.vy = -PHYSICS.jumpForce;
-    fighter.onGround = false;
-    fighter.coyoteTimer = 0;
-    fighter.jumpBufferTimer = 0;
-    fighter.wjReady = false;
-    fighter.wjTimer = 0;
-    if (isPlayer) {
-      playTone(340, 'sine', 0.12, 0.06, 160);
-      spawnParticles(fighter.x, fighter.y + fighter.h / 2, '#94a3b8', 5, 90);
-    }
-    return true;
-  }
-
-  if (fighter.wjReady && fighter.wjTimer > 0) {
-    const side = fighter.wjWallSide || fighter.onWall || fighter.facing;
-    fighter.vy = -PHYSICS.wjJumpVy;
-    fighter.vx = -side * PHYSICS.wjPushVx;
-    fighter.facing = -side;
-    fighter.wjReady = false;
-    fighter.wjTimer = 0;
-    fighter.jumpBufferTimer = 0;
-    if (isPlayer) {
-      playTone(500, 'triangle', 0.13, 0.075, 240);
-      spawnParticles(fighter.x + side * (fighter.w / 2), fighter.y, '#38bdf8', 8, 130);
-      addFloatingText(fighter.x, fighter.y - 22, 'WJ!', '#38bdf8');
-    }
-    return true;
-  }
-
-  if (isPlayer && (fighter.doubleJumpCooldown || 0) <= 0) {
-    fighter.doubleJumpCooldown = PHYSICS.doubleJumpCooldown;
-    fighter.doubleJumpAnimTimer = 0.35;
-    fighter.doubleJumpAttackTimer = PHYSICS.doubleJumpAttackWindow;
-    fighter.vy = -PHYSICS.doubleJumpForce;
-    fighter.onGround = false;
-    fighter.jumpBufferTimer = 0;
-    playTone(580, 'triangle', 0.18, 0.085, 280);
-    spawnParticles(fighter.x, fighter.y + fighter.h / 2, '#fde047', 14, 180);
-    addFloatingText(fighter.x, fighter.y - 24, 'DOUBLE JUMP!', '#fde047');
-    updateHUD(true);
-    return true;
-  }
-
-  return false;
-}
-
-function triggerDash(fighter, dirX, dirY, isPlayer = true) {
-  if (fighter.dashTimer > 0) return;
-  const canUseDoubleDash = isPlayer && fighter.doubleDashCooldown <= 0;
-
-  if (canUseDoubleDash) {
-    fighter.doubleDashCooldown = PHYSICS.doubleDashCooldown;
-    fighter.dashCooldown = PHYSICS.dashCooldown;
-    fighter.dashTimer = PHYSICS.doubleDashDuration;
-    fighter.dashSpeedActive = PHYSICS.doubleDashSpeed;
-    fighter.isDoubleDashActive = true;
-  } else {
-    if (fighter.dashCooldown > 0) return;
-    fighter.dashCooldown = PHYSICS.dashCooldown;
-    fighter.dashTimer = PHYSICS.dashDuration;
-    fighter.dashSpeedActive = PHYSICS.dashSpeed;
-    fighter.isDoubleDashActive = false;
-  }
-
-  let dx = dirX, dy = dirY;
-  if (dx === 0 && dy === 0) dx = fighter.facing;
-  const len = Math.hypot(dx, dy) || 1;
-  fighter.dashDirX = dx / len;
-  fighter.dashDirY = dy / len;
-
-  if (isPlayer) {
-    if (fighter.isDoubleDashActive) {
-      playTone(620, 'sawtooth', 0.2, 0.09, 320);
-      spawnParticles(fighter.x, fighter.y, '#fde047', 16, 220);
-      addFloatingText(fighter.x, fighter.y - 24, 'DOUBLE DASH!', '#fde047');
-    } else {
-      playTone(460, 'sine', 0.14, 0.08, 220);
-      spawnParticles(fighter.x, fighter.y, currentSkin.body, 9, 140);
-    }
-    updateHUD(true);
-  }
-}
-
-function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
-  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-}
-
-function finishRoundByFall(fallenIsPlayer) {
-  if (roundPaused || matchFinished || gameMode !== 'match') return;
-  roundPaused = true;
-  camera.shake = 9;
-  playTone(150, 'sawtooth', 0.28, 0.09, -90);
-  spawnParticles(player.x, Math.min(player.y, currentArena.abyssY - 6), '#ef4444', 18, 200);
-
-  if (fallenIsPlayer) rivalRoundWins++;
-  else playerRoundWins++;
-  updateHUD(true);
-
-  const roundsPlayed = playerRoundWins + rivalRoundWins;
-  const winsTarget = getWinsNeeded(roomConfig.totalRounds);
-  const reachedTarget = playerRoundWins >= winsTarget || rivalRoundWins >= winsTarget;
-  const reachedMaxRounds = roundsPlayed >= roomConfig.totalRounds && playerRoundWins !== rivalRoundWins;
-
-  if (reachedTarget || reachedMaxRounds) {
-    matchFinished = true;
-    const playerWonMatch = playerRoundWins > rivalRoundWins;
-    if (playerWonMatch) {
-      player.matchWins++;
-      lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
-      renderGlobalRanking();
-      sendSocket({
-        type: 'pvpWin',
-        token: authToken,
-        winnerName: playerDisplayName,
-        matchWins: player.matchWins
-      });
-      savePlayerProgress(true);
-      fetchGlobalRankingFromServer();
-      showBanner('VITÓRIA NA PARTIDA!', `Placar final: ${playerRoundWins} x ${rivalRoundWins}. +1 Vitória salva no ranking!`, 1800);
-    } else {
-      rival.matchWins++;
-      showBanner('DERROTA NA PARTIDA', `${rival.name} venceu ${rivalRoundWins} x ${playerRoundWins}. Voltando ao Lobby...`, 1800);
-    }
-    updateHUD(true);
-
-    setTimeout(() => {
-      if (gameMode === 'match') {
-        sendSocket({ type: 'leaveRoom' });
-        enterLobbyMode(true);
-      }
-    }, 1850);
-    return;
-  }
-
-  const isSuddenDeath = roundsPlayed >= roomConfig.totalRounds && playerRoundWins === rivalRoundWins;
-  const nextLabel = isSuddenDeath ? 'ROUND DECISIVO!' : `ROUND ${roundNumber + 1} / ${roomConfig.totalRounds}`;
-
-  showBanner(
-    fallenIsPlayer ? `${rival.name} venceu o round!` : `${playerDisplayName} venceu o round!`,
-    `${nextLabel} — Placar: ${playerRoundWins} - ${rivalRoundWins}`,
-    1400
-  );
-
-  setTimeout(() => {
-    if (gameMode !== 'match' || matchFinished) return;
-    roundNumber++;
-    resetPositionsForRound();
-    roundPaused = false;
-    updateHUD(true);
-  }, 1450);
-}
-
-function resolveFighterCollisions(dt) {
-  if (roundPaused || matchFinished || remotePeers.length === 0) return;
-  dashHitCooldown = Math.max(0, dashHitCooldown - dt);
-  doubleJumpHitCooldown = Math.max(0, doubleJumpHitCooldown - dt);
-
-  for (const peer of remotePeers) {
-    if (peer.mode && peer.mode !== gameMode) continue;
-    const dx = peer.x - player.x;
-    const dy = peer.y - player.y;
-    const overlapX = (player.w + 28) * 0.5 - Math.abs(dx);
-    const overlapY = (player.h + 30) * 0.5 - Math.abs(dy);
-
-    if (overlapX > 0 && overlapY > 0) {
-      if (player.dashTimer > 0 && dashHitCooldown <= 0) {
-        const wasDouble = player.isDoubleDashActive;
-        dashHitCooldown = 0.25;
-        player.dashTimer = 0;
-        player.isDoubleDashActive = false;
-
-        const dirSign = (player.dashDirX >= 0 ? 1 : -1) || (dx >= 0 ? 1 : -1);
-        const kbVx = dirSign * (wasDouble ? PHYSICS.doubleDashKnockbackX : PHYSICS.dashKnockbackX);
-        const kbVy = wasDouble ? PHYSICS.doubleDashKnockbackY : PHYSICS.dashKnockbackY;
-
-        peer.targetVx = kbVx;
-        peer.targetVy = kbVy;
-        peer.targetX += dirSign * (wasDouble ? 56 : 38);
-        peer.targetY -= wasDouble ? 20 : 12;
-        peer.staggerTimer = wasDouble ? 0.68 : 0.5;
-        peer.staggerTilt = dirSign * (wasDouble ? 0.48 : 0.36);
-
-        player.vx = -dirSign * (wasDouble ? 180 : 140);
-        player.vy = wasDouble ? -160 : -120;
-        camera.shake = wasDouble ? 11 : 8;
-
-        playTone(wasDouble ? 165 : 210, 'square', wasDouble ? 0.24 : 0.18, 0.09, -120);
-        spawnParticles(peer.x, peer.y, '#fde047', wasDouble ? 18 : 14, 220);
-        addFloatingText(peer.x, peer.y - 26, wasDouble ? 'DOUBLE DASH!' : 'DESEQUILIBRADO!', '#fde047');
-
-        sendSocket({ type: 'dashHit', targetId: peer.id, kbX: kbVx, kbY: kbVy, isDouble: wasDouble });
-      } else if ((player.doubleJumpAttackTimer || 0) > 0 && doubleJumpHitCooldown <= 0) {
-        doubleJumpHitCooldown = 0.35;
-        player.doubleJumpAttackTimer = 0;
-
-        const dirSign = (dx >= 0 ? 1 : -1) || player.facing || 1;
-        const kbVx = dirSign * PHYSICS.doubleJumpKnockbackX;
-        const kbVy = PHYSICS.doubleJumpKnockbackY;
-
-        peer.targetVx = kbVx;
-        peer.targetVy = kbVy;
-        peer.targetX += dirSign * 48;
-        peer.targetY -= 18;
-        peer.staggerTimer = 0.65;
-        peer.staggerTilt = dirSign * 0.45;
-
-        player.vy = Math.min(player.vy, -360);
-        player.vx = -dirSign * 140;
-        camera.shake = 10;
-
-        playTone(520, 'sawtooth', 0.22, 0.09, 260);
-        spawnParticles(peer.x, peer.y, '#fde047', 16, 210);
-        addFloatingText(peer.x, peer.y - 28, 'DOUBLE JUMP HIT!', '#fde047');
-
-        sendSocket({ type: 'doubleJumpHit', targetId: peer.id, kbX: kbVx, kbY: kbVy, isDouble: true });
-      } else if (overlapX < overlapY) {
-        const pushDir = dx >= 0 ? 1 : -1;
-        const sep = overlapX * 0.5;
-        player.x -= pushDir * sep;
-        peer.x += pushDir * sep;
-        peer.targetX += pushDir * sep;
-        if (player.vx * pushDir > 0) player.vx *= 0.25;
-      }
-    }
-  }
-}
-
-function stepFighter(fighter, moveInput, dt, isPlayer) {
-  if (roundPaused || matchFinished) return;
-
-  fighter.coyoteTimer = Math.max(0, fighter.coyoteTimer - dt);
-  fighter.jumpBufferTimer = Math.max(0, fighter.jumpBufferTimer - dt);
-  fighter.dashCooldown = Math.max(0, fighter.dashCooldown - dt);
-  fighter.doubleDashCooldown = Math.max(0, (fighter.doubleDashCooldown || 0) - dt);
-  fighter.doubleJumpCooldown = Math.max(0, (fighter.doubleJumpCooldown || 0) - dt);
-  fighter.doubleJumpAnimTimer = Math.max(0, (fighter.doubleJumpAnimTimer || 0) - dt);
-  fighter.doubleJumpAttackTimer = Math.max(0, (fighter.doubleJumpAttackTimer || 0) - dt);
-  fighter.wjTimer = Math.max(0, fighter.wjTimer - dt);
-  fighter.bounceCooldown = Math.max(0, fighter.bounceCooldown - dt);
-  fighter.staggerTimer = Math.max(0, Math.min(0.45, (fighter.staggerTimer || 0) - dt));
-  if (fighter.wjTimer <= 0) fighter.wjReady = false;
-
-  const spdCap = PHYSICS.maxRunSpeed;
-  const effectiveMove = fighter.staggerTimer > 0.25 ? 0 : moveInput;
-
-  if (Math.abs(effectiveMove) > 0.05 && fighter.dashTimer <= 0) {
-    fighter.facing = effectiveMove > 0 ? 1 : -1;
-  }
-
-  if (fighter.dashTimer > 0) {
-    fighter.dashTimer -= dt;
-    const spd = fighter.dashSpeedActive || PHYSICS.dashSpeed;
-    fighter.vx = fighter.dashDirX * spd;
-    fighter.vy = fighter.dashDirY * spd * 0.78;
-    if (isPlayer) {
-      fighter.trail.push({
-        x: fighter.x, y: fighter.y, alpha: 0.5,
-        color: fighter.isDoubleDashActive ? '#fde047' : currentSkin.body
-      });
-      if (fighter.trail.length > 5) fighter.trail.shift();
-    }
-    if (fighter.dashTimer <= 0) fighter.isDoubleDashActive = false;
-    if (isPlayer && Math.random() < 0.45) {
-      spawnParticles(fighter.x, fighter.y, fighter.isDoubleDashActive ? '#fde047' : currentSkin.body, fighter.isDoubleDashActive ? 2 : 1, 55);
-    }
-  } else {
-    const accel = fighter.onGround ? PHYSICS.moveAccel : PHYSICS.airAccel;
-    if (Math.abs(effectiveMove) > 0.04) {
-      fighter.vx += effectiveMove * accel * dt;
-      if (Math.abs(fighter.vx) > spdCap && fighter.staggerTimer <= 0) {
-        fighter.vx = Math.sign(fighter.vx) * spdCap;
-      }
-    } else {
-      const decel = (fighter.staggerTimer > 0 ? PHYSICS.friction * 0.5 : PHYSICS.friction) * dt;
-      if (Math.abs(fighter.vx) <= decel) fighter.vx = 0;
-      else fighter.vx -= Math.sign(fighter.vx) * decel;
-    }
-
-    fighter.vy += PHYSICS.gravity * dt;
-    if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.wallSlideMaxSpeed) {
-      fighter.vy = PHYSICS.wallSlideMaxSpeed;
-    }
-  }
-
-  if (isPlayer && Array.isArray(fighter.trail)) {
-    for (let i = fighter.trail.length - 1; i >= 0; i--) {
-      fighter.trail[i].alpha -= dt * 3.4;
-      if (fighter.trail[i].alpha <= 0) fighter.trail.splice(i, 1);
-    }
-  }
-
-  if (fighter.jumpBufferTimer > 0) executeJump(fighter, isPlayer);
-
-  const prevVy = fighter.vy;
-  fighter.x += fighter.vx * dt;
-  fighter.onWall = 0;
-
-  for (const p of activePlatforms) {
-    if (p.type === 'startFloor' || p.type === 'upperFloor') continue;
-    if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
-      if (fighter.vx > 0) {
-        fighter.x = p.x - fighter.w / 2;
-        fighter.vx = 0;
-        fighter.onWall = 1;
-        if (!fighter.onGround && prevVy > PHYSICS.minFallForWj) {
-          fighter.wjReady = true; fighter.wjWallSide = 1; fighter.wjTimer = PHYSICS.wjChargeWindow;
-        }
-      } else if (fighter.vx < 0) {
-        fighter.x = p.x + p.w + fighter.w / 2;
-        fighter.vx = 0;
-        fighter.onWall = -1;
-        if (!fighter.onGround && prevVy > PHYSICS.minFallForWj) {
-          fighter.wjReady = true; fighter.wjWallSide = -1; fighter.wjTimer = PHYSICS.wjChargeWindow;
-        }
-      }
-    }
-  }
-
-  if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.minFallForWj) {
-    fighter.wjReady = true;
-    fighter.wjWallSide = fighter.onWall;
-    fighter.wjTimer = Math.max(fighter.wjTimer, PHYSICS.wjChargeWindow);
-  }
-
-  const prevBottom = fighter.y + fighter.h / 2;
-  const wasGround = fighter.onGround;
-  fighter.y += fighter.vy * dt;
-  fighter.onGround = false;
-
-  for (const p of activePlatforms) {
-    if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
-      if (p.type === 'startFloor' || p.type === 'upperFloor') {
-        if (fighter.vy >= 0 && prevBottom <= p.y + 18) {
-          fighter.y = p.y - fighter.h / 2;
-          fighter.vy = 0;
-          fighter.onGround = true;
-          fighter.wjReady = false;
-          fighter.wjTimer = 0;
-          fighter.coyoteTimer = PHYSICS.coyoteTime;
-        }
-      } else if (fighter.vy < 0) {
-        fighter.y = p.y + p.h + fighter.h / 2;
-        fighter.vy = 0;
-      }
-    }
-  }
-
-  if (wasGround && !fighter.onGround && fighter.vy >= 0) {
-    fighter.coyoteTimer = PHYSICS.coyoteTime;
-  }
-
-  if (gameMode === 'match' && fighter.y + fighter.h / 2 >= currentArena.abyssY) {
-    finishRoundByFall(isPlayer);
-  }
-}
-
-function checkAirHeadBounce() {
-  if (roundPaused || matchFinished || player.bounceCooldown > 0 || remotePeers.length === 0) return;
-  for (const peer of remotePeers) {
-    if (peer.mode && peer.mode !== gameMode) continue;
-    const dx = Math.abs(player.x - peer.x);
-    const dy = peer.y - player.y;
-    if (dx < 32 && dy > 6 && dy < 44 && player.vy >= -90) {
-      const forwardDir = (peer.x >= player.x ? 1 : -1) * (player.facing || 1);
-      player.vy = -PHYSICS.overJumpBoostVy;
-      player.vx = forwardDir * PHYSICS.overJumpBoostVx;
-      player.onGround = false;
-      player.dashCooldown = Math.max(0, player.dashCooldown - 0.45);
-      player.bounceCooldown = 0.24;
-      player.bounces++;
-      playTone(680, 'triangle', 0.16, 0.085, 260);
-      spawnParticles(player.x, player.y + player.h / 2, '#fde047', 12, 175);
-      addFloatingText(player.x, player.y - 26, 'IMPULSO EXTRA!', '#fde047');
-      break;
-    }
-  }
-}
-
-/* ================= CONTROLES & HUD ================= */
-const keys = {};
-const btnLeftEl = document.getElementById('btn-left');
-const btnRightEl = document.getElementById('btn-right');
-const activeSlidePointers = new Map();
-
-function clearTouchInputs() {
-  activeSlidePointers.clear();
-  btnLeftEl.classList.remove('pressed');
-  btnRightEl.classList.remove('pressed');
-  document.getElementById('btn-jump').classList.remove('pressed');
-  document.getElementById('btn-dash').classList.remove('pressed');
-}
-
-function syncSlideButtonsVisual() {
-  let leftPressed = false, rightPressed = false;
-  for (const dir of activeSlidePointers.values()) {
-    if (dir === -1) leftPressed = true;
-    else if (dir === 1) rightPressed = true;
-  }
-  btnLeftEl.classList.toggle('pressed', leftPressed);
-  btnRightEl.classList.toggle('pressed', rightPressed);
-}
-
-function getButtonDirAtPoint(clientX, clientY) {
-  const hit = document.elementFromPoint(clientX, clientY);
-  if (hit) {
-    if (hit === btnLeftEl || btnLeftEl.contains(hit)) return -1;
-    if (hit === btnRightEl || btnRightEl.contains(hit)) return 1;
-  }
-  const lRect = btnLeftEl.getBoundingClientRect();
-  const rRect = btnRightEl.getBoundingClientRect();
-  if (clientY >= lRect.top - 32 && clientY <= lRect.bottom + 32) {
-    if (clientX >= lRect.left - 24 && clientX <= lRect.right + 8) return -1;
-    if (clientX > lRect.right + 8 && clientX <= rRect.right + 24) return 1;
-  }
-  return 0;
-}
-
-function handleSlidePointerDown(e, fallbackDir) {
-  if (gameMode !== 'match') return;
-  markUserInteraction();
-  e.preventDefault();
-  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-  activeSlidePointers.set(e.pointerId, getButtonDirAtPoint(e.clientX, e.clientY) || fallbackDir);
-  syncSlideButtonsVisual();
-}
-
-function handleSlidePointerMove(e) {
-  if (!activeSlidePointers.has(e.pointerId)) return;
-  e.preventDefault();
-  activeSlidePointers.set(e.pointerId, getButtonDirAtPoint(e.clientX, e.clientY));
-  syncSlideButtonsVisual();
-}
-
-function handleSlidePointerUp(e) {
-  if (!activeSlidePointers.has(e.pointerId)) return;
-  e.preventDefault();
-  activeSlidePointers.delete(e.pointerId);
-  syncSlideButtonsVisual();
-}
-
-btnLeftEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, -1));
-btnRightEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, 1));
-btnLeftEl.addEventListener('pointermove', handleSlidePointerMove);
-btnRightEl.addEventListener('pointermove', handleSlidePointerMove);
-btnLeftEl.addEventListener('pointerup', handleSlidePointerUp);
-btnRightEl.addEventListener('pointerup', handleSlidePointerUp);
-btnLeftEl.addEventListener('pointercancel', handleSlidePointerUp);
-btnRightEl.addEventListener('pointercancel', handleSlidePointerUp);
-window.addEventListener('pointerup', handleSlidePointerUp);
-window.addEventListener('pointercancel', handleSlidePointerUp);
-window.addEventListener('blur', clearTouchInputs);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearTouchInputs();
-});
-
-window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    closeRoomsModal();
-    closeSkinShopModal();
-    closeRankingModal();
-  }
-  if (gameMode !== 'match' || document.activeElement === chatInputEl || document.activeElement === roomSearchInputEl) return;
-  markUserInteraction();
-  const k = e.key.toLowerCase();
-  if (!e.repeat && !keys[k]) {
-    if (k === 'w' || k === 'arrowup' || e.code === 'Space') {
-      e.preventDefault();
-      requestJump();
-    }
-    if (k === 'shift' || k === 'k') {
-      e.preventDefault();
-      const dx = (keys['a'] || keys['arrowleft']) ? -1 : ((keys['d'] || keys['arrowright']) ? 1 : player.facing);
-      const dy = (keys['w'] || keys['arrowup']) ? -0.55 : -0.25;
-      triggerDash(player, dx, dy, true);
-    }
-  }
-  keys[k] = true;
-});
-
-window.addEventListener('keyup', e => {
-  if (!e || typeof e.key !== 'string') return;
-  keys[e.key.toLowerCase()] = false;
-});
-
-function bindPulse(id, fn) {
-  const el = document.getElementById(id);
-  el.addEventListener('pointerdown', e => {
-    if (gameMode !== 'match') return;
-    markUserInteraction();
-    e.preventDefault();
-    el.classList.add('pressed');
-    fn();
-  });
-  const clear = () => el.classList.remove('pressed');
-  el.addEventListener('pointerup', clear);
-  el.addEventListener('pointercancel', clear);
-  el.addEventListener('pointerleave', clear);
-}
-
-bindPulse('btn-jump', requestJump);
-bindPulse('btn-dash', () => {
-  let touchDir = 0;
-  for (const dir of activeSlidePointers.values()) {
-    if (dir === -1 || dir === 1) { touchDir = dir; break; }
-  }
-  triggerDash(player, touchDir || player.facing, -0.45, true);
-});
-
-const hudEls = {
-  dashFill: document.getElementById('dash-fill'),
-  dashTxt: document.getElementById('ui-dash-txt'),
-  jumpSpecialFill: document.getElementById('jump-special-fill'),
-  jumpTxt: document.getElementById('ui-jump-txt'),
-  playerName: document.getElementById('ui-player-name'),
-  modeBadge: document.getElementById('ui-mode-badge'),
-  roomCfg: document.getElementById('ui-room-cfg'),
-  bounces: document.getElementById('ui-bounces'),
-  rivalName: document.getElementById('ui-rival-name'),
-  score: document.getElementById('ui-score'),
-  matchWins: document.getElementById('ui-match-wins'),
-  btnDash: document.getElementById('btn-dash'),
-  dashCooldownLabel: document.getElementById('dash-cooldown-label'),
-  btnJump: document.getElementById('btn-jump'),
-  jumpCooldownLabel: document.getElementById('jump-cooldown-label')
-};
-
-let lastHudSyncAt = 0;
-function updateHUD(force = false) {
-  const now = performance.now();
-  if (!force && now - lastHudSyncAt < 80) return;
-  lastHudSyncAt = now;
-
-  const ddCd = Math.max(0, player.doubleDashCooldown || 0);
-  const isDashReady = ddCd <= 0;
-  const dashPct = Math.round(Math.max(0, Math.min(100, (1 - ddCd / PHYSICS.doubleDashCooldown) * 100)));
-
-  const djCd = Math.max(0, player.doubleJumpCooldown || 0);
-  const isJumpReady = djCd <= 0;
-  const jumpPct = Math.round(Math.max(0, Math.min(100, (1 - djCd / PHYSICS.doubleJumpCooldown) * 100)));
-
-  hudEls.btnDash.classList.toggle('special-ready', isDashReady);
-  hudEls.btnDash.classList.toggle('cooling', !isDashReady);
-  hudEls.dashCooldownLabel.textContent = isDashReady ? '2X DASH' : `${ddCd.toFixed(1)}s`;
-  hudEls.dashFill.style.width = `${dashPct}%`;
-  hudEls.dashFill.style.background = isDashReady ? 'linear-gradient(90deg, #eab308, #fde047)' : 'linear-gradient(90deg, #0284c7, #38bdf8)';
-  hudEls.dashTxt.textContent = isDashReady ? '2X Pronto!' : `${ddCd.toFixed(1)}s`;
-
-  hudEls.btnJump.classList.toggle('special-ready', isJumpReady);
-  hudEls.btnJump.classList.toggle('cooling', !isJumpReady);
-  hudEls.jumpCooldownLabel.textContent = isJumpReady ? '2X PULO' : `${djCd.toFixed(1)}s`;
-  hudEls.jumpSpecialFill.style.width = `${jumpPct}%`;
-  hudEls.jumpSpecialFill.style.background = isJumpReady ? 'linear-gradient(90deg, #eab308, #fde047)' : 'linear-gradient(90deg, #0284c7, #38bdf8)';
-  hudEls.jumpTxt.textContent = isJumpReady ? '2X Pronto!' : `${djCd.toFixed(1)}s`;
-
-  hudEls.playerName.textContent = playerDisplayName;
-  hudEls.modeBadge.textContent = roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`;
-  hudEls.roomCfg.textContent = `${currentArena.name} • ${roomConfig.totalRounds}R`;
-  hudEls.bounces.textContent = player.bounces;
-  hudEls.rivalName.textContent = rival.name;
-  hudEls.score.textContent = `${playerRoundWins} - ${rivalRoundWins}`;
-  hudEls.matchWins.textContent = player.matchWins;
-}
-
-function update(dt, now) {
-  if (!lobbyReady) return;
-
-  if (gameMode === 'match') {
-    let moveInput = 0;
-    if (document.activeElement !== chatInputEl && document.activeElement !== roomSearchInputEl) {
-      if (keys['a'] || keys['arrowleft']) moveInput -= 1;
-      if (keys['d'] || keys['arrowright']) moveInput += 1;
-      for (const dir of activeSlidePointers.values()) {
-        if (dir === -1 || dir === 1) { moveInput = dir; break; }
-      }
-    }
-
-    if (!roundPaused && !matchFinished) {
-      stepFighter(player, moveInput, dt, true);
-      resolveFighterCollisions(dt);
-      checkAirHeadBounce();
-    }
-
-    const smoothFactor = Math.min(1, 20 * dt);
-    for (const peer of remotePeers) {
-      peer.staggerTimer = Math.max(0, (peer.staggerTimer || 0) - dt);
-      if (peer.staggerTimer <= 0) peer.staggerTilt = (peer.staggerTilt || 0) * Math.pow(0.05, dt);
-      if (Number.isFinite(peer.targetX)) {
-        peer.targetX += (peer.targetVx || 0) * dt * 0.65;
-        peer.x += (peer.targetX - peer.x) * smoothFactor;
-      }
-      if (Number.isFinite(peer.targetY)) {
-        peer.targetY += (peer.targetVy || 0) * dt * 0.65;
-        peer.y += (peer.targetY - peer.y) * smoothFactor;
-      }
-    }
-
-    if (now - lastStateSentAt >= STATE_SEND_INTERVAL) {
-      lastStateSentAt = now;
-      const hatState = readHatState(false);
-      sendSocket({
-        type: 'state',
-        x: Math.round(player.x),
-        y: Math.round(player.y),
-        vx: Math.round(player.vx),
-        vy: Math.round(player.vy),
-        facing: player.facing,
-        mode: gameMode,
-        skinId: currentSkin.id,
-        hasKawaiiHat: hatState,
-        hasConicalHat: hatState
-      });
-    }
-
-    updateArenaPetals(dt);
-    updateCamera(dt, false);
-    camera.shake = Math.max(0, camera.shake - 24 * dt);
-    updateHUD(false);
-  }
-
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-    if (p.life <= 0) particles.splice(i, 1);
-  }
-  for (let i = floatingTexts.length - 1; i >= 0; i--) {
-    const ft = floatingTexts[i];
-    ft.y -= 30 * dt; ft.life -= dt;
-    if (ft.life <= 0) floatingTexts.splice(i, 1);
-  }
-}
-
-let lastTime = performance.now();
-function loop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
-  lastTime = now;
-  update(dt, now);
-  draw(now);
-  requestAnimationFrame(loop);
-}
-
-syncSoundButtons();
-if (typeof renderLobbySkins === 'function') renderLobbySkins();
-renderCreateRoomOptions();
-renderPublicRooms();
-renderStagingAndPresence();
-tryAutoLoginWithSavedToken();
-requestAnimationFrame(loop);
