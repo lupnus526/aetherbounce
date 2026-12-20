@@ -508,7 +508,7 @@ function drawChibiSpriteSheet(context, options = {}, animTime = performance.now(
     facing = 1,
     isMoving = false,
     kawaiiHat = false,
-    targetHeight = 38
+    targetHeight = 52
   } = options;
 
   const frameW = chibiSpriteSheet.naturalWidth / CHIBI_SHEET_COLS;
@@ -530,11 +530,11 @@ function drawChibiSpriteSheet(context, options = {}, animTime = performance.now(
   context.drawImage(
     chibiSpriteSheet,
     sx, 0, frameW, frameH,
-    -drawW * 0.5, -drawH * 0.58, drawW, drawH
+    -drawW * 0.5, -drawH * 0.62, drawW, drawH
   );
 
   if (kawaiiHat) {
-    drawKawaiiHatShape(context, -drawH * 0.42, HAT_CONFIG.color || '#322a2a');
+    drawKawaiiHatShape(context, -drawH * 0.48, HAT_CONFIG.color || '#322a2a');
   }
   context.restore();
   return true;
