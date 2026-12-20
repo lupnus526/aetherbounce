@@ -255,6 +255,14 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
     ctx.stroke();
   }
 
+  const hatFlag = f.hasKawaiiHat !== undefined && f.hasKawaiiHat !== null
+    ? parseClientBoolean(f.hasKawaiiHat, false)
+    : (f.hasConicalHat !== undefined && f.hasConicalHat !== null
+      ? parseClientBoolean(f.hasConicalHat, false)
+      : false);
+
+  const isMoving = Math.abs(f.vx || 0) > 5;
+
   drawCharacterSprite(ctx, skinObj, {
     earLift,
     bambooSway: Math.sin(nowSec * 4 + (f.x || 0) * 0.02) * 0.6,
@@ -263,9 +271,9 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
     lineWidth: isMe ? 2.3 : 1.8,
     showTail: true,
     tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5,
-    conicalHat: f.hasConicalHat !== undefined && f.hasConicalHat !== null
-      ? parseClientBoolean(f.hasConicalHat, true)
-      : true
+    kawaiiHat: hatFlag,
+    conicalHat: hatFlag,
+    isMoving
   });
 
   ctx.restore();
@@ -396,10 +404,17 @@ function draw(now = performance.now()) {
     if (peer.mode && peer.mode !== 'match') continue;
     const sk = getSkinById(peer.skinId);
     const peerOnGround = Math.abs((peer.y + 15) - currentArena.startFloorY) < 4;
+    const peerHasHat = peer.hasKawaiiHat !== undefined && peer.hasKawaiiHat !== null
+      ? parseClientBoolean(peer.hasKawaiiHat, false)
+      : (peer.hasConicalHat !== undefined && peer.hasConicalHat !== null
+        ? parseClientBoolean(peer.hasConicalHat, false)
+        : false);
+
     drawFighter(
       {
         x: peer.x,
         y: peer.y,
+        vx: peer.targetVx || 0,
         vy: peer.targetVy || 0,
         onGround: peerOnGround,
         dashTimer: 0,
@@ -409,9 +424,8 @@ function draw(now = performance.now()) {
         wjReady: false,
         staggerTimer: peer.staggerTimer || 0,
         tilt: peer.staggerTilt || 0,
-        hasConicalHat: peer.hasConicalHat !== undefined && peer.hasConicalHat !== null
-          ? parseClientBoolean(peer.hasConicalHat, true)
-          : true
+        hasKawaiiHat: peerHasHat,
+        hasConicalHat: peerHasHat
       },
       sk,
       peer.name || 'Jogador',
@@ -420,8 +434,14 @@ function draw(now = performance.now()) {
     );
   }
 
+  const myHat = Boolean(hasKawaiiHat || hasConicalHat);
   drawFighter(
-    { ...player, tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0, hasConicalHat: Boolean(hasConicalHat) },
+    {
+      ...player,
+      tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0,
+      hasKawaiiHat: myHat,
+      hasConicalHat: myHat
+    },
     currentSkin,
     playerDisplayName,
     true,
@@ -495,14 +515,17 @@ function draw(now = performance.now()) {
 
   function getHatEquippedState() {
     try {
+      if (typeof hasKawaiiHat !== 'undefined') return Boolean(hasKawaiiHat);
       if (typeof hasConicalHat !== 'undefined') return Boolean(hasConicalHat);
     } catch (e) {}
-    return true;
+    return false;
   }
 
   function setHatEquippedState(value) {
     try {
-      if (typeof hasConicalHat !== 'undefined') hasConicalHat = Boolean(value);
+      const boolVal = Boolean(value);
+      if (typeof hasKawaiiHat !== 'undefined') hasKawaiiHat = boolVal;
+      if (typeof hasConicalHat !== 'undefined') hasConicalHat = boolVal;
       if (typeof syncHatVisuals === 'function') syncHatVisuals();
       if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
       if (typeof renderLobbySkins === 'function') renderLobbySkins();
@@ -516,7 +539,7 @@ function draw(now = performance.now()) {
     const c = canvas.getContext('2d');
     if (!c) return;
     const w = canvas.width || 180, h = canvas.height || 120;
-    const accent = (SHOP_ITEM_META[skinObj.id] || {}).accent || skinObj.body || '#38bdf8';
+    const accent = (typeof SHOP_ITEM_META !== 'undefined' && SHOP_ITEM_META[skinObj.id] && SHOP_ITEM_META[skinObj.id].accent) || skinObj.body || '#38bdf8';
     c.clearRect(0, 0, w, h);
     c.save();
     c.globalAlpha = .16;
@@ -565,7 +588,7 @@ function draw(now = performance.now()) {
           bambooSway: Math.sin(t * 3.5) * .6,
           facing: Math.cos(previewSpinAngle) >= 0 ? 1 : -1,
           strokeColor: '#fff', lineWidth: 2, showTail: true,
-          tailWave: Math.sin(t * 5.5) * 2.2, conicalHat: hatOn
+          tailWave: Math.sin(t * 5.5) * 2.2, kawaiiHat: hatOn, conicalHat: hatOn, isMoving: false
         });
       } else {
         sCtx.fillStyle = skin.body || '#38bdf8';
@@ -583,11 +606,11 @@ function draw(now = performance.now()) {
     const active = getCurrentSkinObj();
     const owned = getOwnedSkinIds();
     if (title) title.textContent = skin.name || 'Personagem';
-    if (subtitle) subtitle.textContent = `Conical Hat: ${hatOn ? 'Equipado' : 'Desequipado'}`;
+    if (subtitle) subtitle.textContent = `Kawaii Hat: ${hatOn ? 'Equipado' : 'Desequipado'}`;
     if (equipBtn) {
       const equipped = active && active.id === skin.id;
       const isOwned = owned.has(skin.id);
-      const price = (SHOP_ITEM_META[skin.id] || {}).price || 0;
+      const price = (typeof SHOP_ITEM_META !== 'undefined' && SHOP_ITEM_META[skin.id] && SHOP_ITEM_META[skin.id].price) || 0;
       equipBtn.textContent = equipped ? 'Equipado' : (isOwned ? 'Equipar' : `Desbloquear (${price} vitórias)`);
       equipBtn.disabled = Boolean(equipped);
     }
@@ -624,7 +647,7 @@ function draw(now = performance.now()) {
     const found = getSkinCatalog().find(s => s.id === id);
     if (!found) return;
     const owned = getOwnedSkinIds();
-    const meta = SHOP_ITEM_META[id] || { price: 0 };
+    const meta = (typeof SHOP_ITEM_META !== 'undefined' && SHOP_ITEM_META[id]) || { price: 0 };
     if (!owned.has(id)) {
       const wins = (typeof player !== 'undefined' && player) ? Number(player.matchWins) || 0 : 0;
       if (wins < meta.price) {
@@ -709,7 +732,7 @@ function draw(now = performance.now()) {
       const equipped = active && active.id === skin.id;
       const isPreview = preview && preview.id === skin.id;
       const isOwned = owned.has(skin.id);
-      const price = (SHOP_ITEM_META[skin.id] || {}).price || 0;
+      const price = (typeof SHOP_ITEM_META !== 'undefined' && SHOP_ITEM_META[skin.id] && SHOP_ITEM_META[skin.id].price) || 0;
       const label = isOwned ? (equipped ? 'EQUIPADA' : 'OBTIDA') : (price === 0 ? 'GRÁTIS' : `${price} VITÓRIA${price > 1 ? 'S' : ''}`);
       return `<div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreview ? 'previewing' : ''}" data-shop-skin="${skin.id}">
         <canvas class="shop-card-bg-canvas" width="180" height="120"></canvas>
