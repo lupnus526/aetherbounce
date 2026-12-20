@@ -227,6 +227,21 @@ const EAR_CONFIG = { mode: 'long', rx: 4, ry: 9.5, y: -22, color: '#000000' };
 const HAT_CONFIG = { type: 'kawaii', y: -2.5, color: '#322a2a' };
 const BACK_CONFIG = { type: 'bow', x: -10.5, rot: -0.4 };
 
+const CHIBI_SHEET_COLS = 5;
+const CHIBI_SHEET_ROWS = 1;
+const CHIBI_SHEET_PATH = './assets/sprites/chibi-sheet.png';
+
+const chibiSpriteSheet = new Image();
+let chibiSpriteLoaded = false;
+
+chibiSpriteSheet.onload = () => {
+  chibiSpriteLoaded = true;
+};
+chibiSpriteSheet.onerror = () => {
+  chibiSpriteLoaded = false;
+};
+chibiSpriteSheet.src = CHIBI_SHEET_PATH;
+
 function rgbToHex(r, g, b) {
   return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 }
@@ -484,6 +499,47 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   sctx.restore();
 }
 
+function drawChibiSpriteSheet(context, options = {}, animTime = performance.now() * 0.001) {
+  if (!chibiSpriteLoaded || !chibiSpriteSheet.naturalWidth || !chibiSpriteSheet.naturalHeight) {
+    return false;
+  }
+
+  const {
+    facing = 1,
+    isMoving = false,
+    kawaiiHat = false,
+    targetHeight = 38
+  } = options;
+
+  const frameW = chibiSpriteSheet.naturalWidth / CHIBI_SHEET_COLS;
+  const frameH = chibiSpriteSheet.naturalHeight / CHIBI_SHEET_ROWS;
+
+  const walkFrame = 1 + (Math.floor(animTime * 10) % 4);
+  const frameIndex = isMoving ? walkFrame : 0;
+  const sx = frameIndex * frameW;
+
+  const scale = targetHeight / frameH;
+  const drawW = frameW * scale;
+  const drawH = frameH * scale;
+
+  context.save();
+  context.imageSmoothingEnabled = false;
+  if (facing === -1) {
+    context.scale(-1, 1);
+  }
+  context.drawImage(
+    chibiSpriteSheet,
+    sx, 0, frameW, frameH,
+    -drawW * 0.5, -drawH * 0.58, drawW, drawH
+  );
+
+  if (kawaiiHat) {
+    drawKawaiiHatShape(context, -drawH * 0.42, HAT_CONFIG.color || '#322a2a');
+  }
+  context.restore();
+  return true;
+}
+
 function drawCharacterSprite(context, skinObj, options = {}) {
   const {
     earLift = 0,
@@ -494,7 +550,8 @@ function drawCharacterSprite(context, skinObj, options = {}) {
     showTail = false,
     tailWave = 0,
     kawaiiHat = false,
-    conicalHat
+    conicalHat,
+    isMoving = false
   } = options;
 
   const hatFlag = kawaiiHat !== undefined && kawaiiHat !== null
@@ -502,6 +559,13 @@ function drawCharacterSprite(context, skinObj, options = {}) {
     : Boolean(conicalHat);
 
   const t = performance.now() * 0.001;
+  const usedSheet = drawChibiSpriteSheet(context, {
+    facing,
+    isMoving,
+    kawaiiHat: hatFlag
+  }, t);
+  if (usedSheet) return;
+
   const cfg = buildBenchConfig(skinObj, hatFlag);
 
   drawBackPanel(context, bambooSway, t, cfg);
@@ -531,7 +595,8 @@ function drawAvatarPortrait(targetCanvas, skinObj, kawaiiHat = false, phaseIndex
     lineWidth: 1.9,
     showTail: true,
     tailWave: Math.sin(t * 5 + phaseIndex) * 1.8,
-    kawaiiHat: Boolean(kawaiiHat)
+    kawaiiHat: Boolean(kawaiiHat),
+    isMoving: false
   });
   actx.restore();
 }
@@ -560,7 +625,8 @@ function drawHeroShowcaseCanvas(nowSec) {
     lineWidth: 2.1,
     showTail: true,
     tailWave: Math.sin(nowSec * 4) * 3,
-    kawaiiHat: Boolean(hasKawaiiHat)
+    kawaiiHat: Boolean(hasKawaiiHat),
+    isMoving: false
   });
   hctx.restore();
 }
@@ -590,7 +656,8 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
     lineWidth: 2.1,
     showTail: true,
     tailWave: Math.sin(t * 4) * 2.5,
-    kawaiiHat: Boolean(previewKawaiiHat)
+    kawaiiHat: Boolean(previewKawaiiHat),
+    isMoving: false
   });
   sctx.restore();
 }
