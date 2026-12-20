@@ -1,80 +1,16 @@
 /* =============== CATÁLOGO: CORES, ACESSÓRIOS (KAWAII HAT) E EFEITOS =============== */
 const SKINS = [
-  {
-    id: 'color_red',
-    name: 'Vermelho',
-    category: 'skins',
-    price: 100,
-    unlocked: false,
-    body: '#ef4444',
-    ear: '#fecaca'
-  },
-  {
-    id: 'color_yellow',
-    name: 'Amarelo',
-    category: 'skins',
-    price: 100,
-    unlocked: false,
-    body: '#eab308',
-    ear: '#fef08a'
-  },
-  {
-    id: 'color_green',
-    name: 'Verde',
-    category: 'skins',
-    price: 100,
-    unlocked: false,
-    body: '#22c55e',
-    ear: '#bbf7d0'
-  },
-  {
-    id: 'color_cyan',
-    name: 'Cyan',
-    category: 'skins',
-    price: 120,
-    unlocked: false,
-    body: '#06b6d4',
-    ear: '#a5f3fc'
-  },
-  {
-    id: 'color_water',
-    name: 'Água',
-    category: 'skins',
-    price: 120,
-    unlocked: false,
-    body: '#2dd4bf',
-    ear: '#99f6e4'
-  },
-  {
-    id: 'color_emerald',
-    name: 'Esmeralda',
-    category: 'skins',
-    price: 150,
-    unlocked: false,
-    body: '#10b981',
-    ear: '#a7f3d0'
-  },
-  {
-    id: 'color_purple',
-    name: 'Roxo',
-    category: 'skins',
-    price: 150,
-    unlocked: false,
-    body: '#a855f7',
-    ear: '#e9d5ff'
-  }
+  { id: 'color_red', name: 'Vermelho', category: 'skins', price: 100, unlocked: false, body: '#ef4444', ear: '#fecaca' },
+  { id: 'color_yellow', name: 'Amarelo', category: 'skins', price: 100, unlocked: false, body: '#eab308', ear: '#fef08a' },
+  { id: 'color_green', name: 'Verde', category: 'skins', price: 100, unlocked: false, body: '#22c55e', ear: '#bbf7d0' },
+  { id: 'color_cyan', name: 'Cyan', category: 'skins', price: 120, unlocked: false, body: '#06b6d4', ear: '#a5f3fc' },
+  { id: 'color_water', name: 'Água', category: 'skins', price: 120, unlocked: false, body: '#2dd4bf', ear: '#99f6e4' },
+  { id: 'color_emerald', name: 'Esmeralda', category: 'skins', price: 150, unlocked: false, body: '#10b981', ear: '#a7f3d0' },
+  { id: 'color_purple', name: 'Roxo', category: 'skins', price: 150, unlocked: false, body: '#a855f7', ear: '#e9d5ff' }
 ];
 
-/* Adicione novos acessórios aqui seguindo este mesmo padrão (um objeto por acessório) */
 const SHOP_ACCESSORIES = [
-  {
-    id: 'kawaii_hat',
-    name: 'Kawaii Hat',
-    category: 'accessories',
-    drawType: 'kawaii_hat',
-    price: 120,
-    unlocked: false
-  }
+  { id: 'kawaii_hat', name: 'Kawaii Hat', category: 'accessories', drawType: 'kawaii_hat', price: 120, unlocked: false }
 ];
 
 const SHOP_EFFECTS = [];
@@ -120,6 +56,16 @@ const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
 
+function safeEscapeHtml(value) {
+  if (typeof escapeHtml === 'function') return escapeHtml(value);
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /* =============== REGRAS DE CONTA (SHURI) E RÓTULOS DO MENU =============== */
 function applyAccountOwnershipRules() {
   const nameInputEl = lobbyNameInputEl || document.getElementById('lobby-name-input');
@@ -132,15 +78,9 @@ function applyAccountOwnershipRules() {
 }
 
 function resetLocalCatalogAndWallet(nameHint = '') {
-  SKINS.forEach(s => {
-    s.unlocked = false;
-  });
-  SHOP_ACCESSORIES.forEach(a => {
-    a.unlocked = false;
-  });
-  SHOP_EFFECTS.forEach(ef => {
-    ef.unlocked = false;
-  });
+  SKINS.forEach(s => { s.unlocked = false; });
+  SHOP_ACCESSORIES.forEach(a => { a.unlocked = false; });
+  SHOP_EFFECTS.forEach(ef => { ef.unlocked = false; });
 
   playerCoins = INITIAL_PLAYER_COINS;
   currentSkin = DEFAULT_BASE_MODEL;
@@ -161,13 +101,9 @@ function syncShopLabels() {
   document.querySelectorAll('button, a, span, div, label').forEach(el => {
     if (el.children.length === 0 && typeof el.textContent === 'string') {
       const txt = el.textContent.trim();
-      if (txt === 'Minhas Skins') {
-        el.textContent = 'Inventário';
-      } else if (txt === 'SKINS' || txt === 'Skins') {
-        el.textContent = 'CORES';
-      } else if (txt === 'Conical Hat') {
-        el.textContent = 'Kawaii Hat';
-      }
+      if (txt === 'Minhas Skins') el.textContent = 'Inventário';
+      else if (txt === 'SKINS' || txt === 'Skins') el.textContent = 'CORES';
+      else if (txt === 'Conical Hat') el.textContent = 'Kawaii Hat';
     }
   });
 }
@@ -200,10 +136,7 @@ function getSkinById(id) {
 }
 
 function formatItemPrice(price) {
-  if (typeof price === 'number' && price > 0) {
-    return `${price} moedas`;
-  }
-  return 'Grátis';
+  return typeof price === 'number' && price > 0 ? `${price} moedas` : 'Grátis';
 }
 
 function isItemEquipped(item) {
@@ -234,12 +167,8 @@ const CHIBI_SHEET_PATH = './assets/sprites/chibi-sheet.png';
 const chibiSpriteSheet = new Image();
 let chibiSpriteLoaded = false;
 
-chibiSpriteSheet.onload = () => {
-  chibiSpriteLoaded = true;
-};
-chibiSpriteSheet.onerror = () => {
-  chibiSpriteLoaded = false;
-};
+chibiSpriteSheet.onload = () => { chibiSpriteLoaded = true; };
+chibiSpriteSheet.onerror = () => { chibiSpriteLoaded = false; };
 chibiSpriteSheet.src = CHIBI_SHEET_PATH;
 
 function rgbToHex(r, g, b) {
@@ -469,6 +398,7 @@ function drawHatPanel(context, airLift = 0, t = 0, cfg = buildBenchConfig(previe
 function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   if (!targetCanvas || !item) return;
   const sctx = targetCanvas.getContext('2d');
+  if (!sctx) return;
   const w = targetCanvas.width;
   const h = targetCanvas.height;
   const t = performance.now() * 0.001;
@@ -504,13 +434,7 @@ function drawChibiSpriteSheet(context, options = {}, animTime = performance.now(
     return false;
   }
 
-  const {
-    facing = 1,
-    isMoving = false,
-    kawaiiHat = false,
-    targetHeight = 52
-  } = options;
-
+  const { facing = 1, isMoving = false, kawaiiHat = false, targetHeight = 90 } = options;
   const frameW = chibiSpriteSheet.naturalWidth / CHIBI_SHEET_COLS;
   const frameH = chibiSpriteSheet.naturalHeight / CHIBI_SHEET_ROWS;
 
@@ -524,14 +448,8 @@ function drawChibiSpriteSheet(context, options = {}, animTime = performance.now(
 
   context.save();
   context.imageSmoothingEnabled = false;
-  if (facing === -1) {
-    context.scale(-1, 1);
-  }
-  context.drawImage(
-    chibiSpriteSheet,
-    sx, 0, frameW, frameH,
-    -drawW * 0.5, -drawH * 0.62, drawW, drawH
-  );
+  if (facing === -1) context.scale(-1, 1);
+  context.drawImage(chibiSpriteSheet, sx, 0, frameW, frameH, -drawW * 0.5, -drawH * 0.62, drawW, drawH);
 
   if (kawaiiHat) {
     drawKawaiiHatShape(context, -drawH * 0.48, HAT_CONFIG.color || '#322a2a');
@@ -554,20 +472,12 @@ function drawCharacterSprite(context, skinObj, options = {}) {
     isMoving = false
   } = options;
 
-  const hatFlag = kawaiiHat !== undefined && kawaiiHat !== null
-    ? Boolean(kawaiiHat)
-    : Boolean(conicalHat);
-
+  const hatFlag = kawaiiHat !== undefined && kawaiiHat !== null ? Boolean(kawaiiHat) : Boolean(conicalHat);
   const t = performance.now() * 0.001;
-  const usedSheet = drawChibiSpriteSheet(context, {
-    facing,
-    isMoving,
-    kawaiiHat: hatFlag
-  }, t);
+  const usedSheet = drawChibiSpriteSheet(context, { facing, isMoving, kawaiiHat: hatFlag }, t);
   if (usedSheet) return;
 
   const cfg = buildBenchConfig(skinObj, hatFlag);
-
   drawBackPanel(context, bambooSway, t, cfg);
   drawBodyPanel(context, cfg.bodyColor, t, strokeColor, lineWidth, showTail, tailWave, facing);
   drawHatPanel(context, earLift, t, cfg);
@@ -577,6 +487,7 @@ function drawCharacterSprite(context, skinObj, options = {}) {
 function drawAvatarPortrait(targetCanvas, skinObj, kawaiiHat = false, phaseIndex = 0) {
   if (!targetCanvas) return;
   const actx = targetCanvas.getContext('2d');
+  if (!actx) return;
   const cw = targetCanvas.width;
   const ch = targetCanvas.height;
   const t = performance.now() * 0.001;
@@ -605,6 +516,7 @@ function drawHeroShowcaseCanvas(nowSec) {
   const heroCanvas = document.getElementById('hero-preview-canvas');
   if (!heroCanvas) return;
   const hctx = heroCanvas.getContext('2d');
+  if (!hctx) return;
   const cw = heroCanvas.width;
   const ch = heroCanvas.height;
   hctx.clearRect(0, 0, cw, ch);
@@ -634,6 +546,7 @@ function drawHeroShowcaseCanvas(nowSec) {
 function drawShopFittingStage(targetCanvas = document.getElementById('shop-preview-avatar')) {
   if (!targetCanvas) return;
   const sctx = targetCanvas.getContext('2d');
+  if (!sctx) return;
   const w = targetCanvas.width;
   const h = targetCanvas.height;
   const t = performance.now() * 0.001;
@@ -685,8 +598,8 @@ function renderLobbySkins() {
       lobbySkinGridEl.innerHTML = ownedColors.map(s => {
         const isEquipped = s.id === currentSkin.id;
         return `
-          <div class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${s.name}">
-            <span class="color-dot" style="background:${s.body}"></span>
+          <div class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${safeEscapeHtml(s.name)}">
+            <span class="color-dot" style="background:${safeEscapeHtml(s.body)}"></span>
           </div>
         `;
       }).join('');
@@ -696,9 +609,6 @@ function renderLobbySkins() {
     drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, hasKawaiiHat);
     drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, hasKawaiiHat);
     renderSkinShopModal();
-    if (typeof window.renderSkinShopModal === 'function') {
-      try { window.renderSkinShopModal(); } catch (e) {}
-    }
   } finally {
     isSyncingShopUI = false;
   }
@@ -720,11 +630,8 @@ function getItemsForCurrentTab() {
 function animateShopAvatars() {
   if (!shopSkinsGridEl) return;
   shopSkinsGridEl.querySelectorAll('.shop-skin-avatar').forEach((canvasEl, idx) => {
-    const itemId = canvasEl.dataset.skinId;
-    const itemObj = getItemById(itemId);
-    if (itemObj) {
-      drawIsolatedShopItem(canvasEl, itemObj, idx);
-    }
+    const itemObj = getItemById(canvasEl.dataset.skinId);
+    if (itemObj) drawIsolatedShopItem(canvasEl, itemObj, idx);
   });
 }
 
@@ -743,9 +650,7 @@ function renderSkinShopModal() {
   }
 
   const titleEl = document.getElementById('shop-active-skin-title');
-  if (titleEl) {
-    titleEl.textContent = getActivePreviewLabel();
-  }
+  if (titleEl) titleEl.textContent = getActivePreviewLabel();
   drawShopFittingStage();
 
   if (!shopSkinsGridEl) return;
@@ -754,41 +659,25 @@ function renderSkinShopModal() {
 
   if (items.length === 0) {
     const emptyMsg = isInventorySection
-      ? 'Você ainda não possui itens nesta aba do Inventário.'
+      ? 'Ainda não tens itens nesta aba do Inventário.'
       : 'Nenhum item disponível nesta aba.';
-    shopSkinsGridEl.innerHTML = `
-      <div style="grid-column:1/-1;padding:20px;text-align:center;opacity:0.75;font-size:12px;">
-        ${emptyMsg}
-      </div>
-    `;
+    shopSkinsGridEl.innerHTML = `<div style="grid-column:1/-1;padding:20px;text-align:center;opacity:0.75;font-size:12px;">${emptyMsg}</div>`;
     return;
   }
 
   shopSkinsGridEl.innerHTML = items.map(item => {
     const owned = Boolean(item.unlocked);
     const equipped = isItemEquipped(item);
-    const isPreviewing =
-      (item.category === 'skins' && item.id === previewSkin.id) ||
-      (item.id === 'kawaii_hat' && previewKawaiiHat);
+    const isPreviewing = (item.category === 'skins' && item.id === previewSkin.id) || (item.id === 'kawaii_hat' && previewKawaiiHat);
     const priceLabel = formatItemPrice(item.price);
 
     let actionButtonHtml = '';
     if (isInventorySection) {
-      actionButtonHtml = `
-        <button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); equipItemFromShop('${item.id}')">
-          ${equipped ? 'Equipado' : 'Equipar'}
-        </button>
-      `;
+      actionButtonHtml = `<button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); equipItemFromShop('${item.id}')">${equipped ? 'Equipado' : 'Equipar'}</button>`;
     } else if (owned) {
-      actionButtonHtml = `
-        <span class="shop-skin-badge owned">Possui</span>
-      `;
+      actionButtonHtml = `<span class="shop-skin-badge owned">Possui</span>`;
     } else {
-      actionButtonHtml = `
-        <button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); buyItemInShop('${item.id}')">
-          Comprar (${priceLabel})
-        </button>
-      `;
+      actionButtonHtml = `<button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); buyItemInShop('${item.id}')">Comprar (${priceLabel})</button>`;
     }
 
     return `
@@ -798,7 +687,7 @@ function renderSkinShopModal() {
           ${isInventorySection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
         </div>
         <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="54" height="54"></canvas>
-        <div class="shop-skin-name">${item.name}</div>
+        <div class="shop-skin-name">${safeEscapeHtml(item.name)}</div>
         ${actionButtonHtml}
       </div>
     `;
@@ -831,16 +720,17 @@ window.buyItemInShop = async function(id) {
   if (!item || item.unlocked) return;
 
   const cost = typeof item.price === 'number' && item.price > 0 ? item.price : 0;
-  if (playerCoins < cost) return;
+  if (playerCoins < cost) {
+    if (typeof showBanner === 'function') showBanner('MOEDAS INSUFICIENTES', `Precisas de ${cost} moedas para ${item.name}.`, 1500);
+    if (typeof pushChat === 'function') pushChat('Sistema', `Saldo insuficiente para comprar ${item.name} (${playerCoins}/${cost} moedas).`, 'sys');
+    return;
+  }
 
   playerCoins -= cost;
   item.unlocked = true;
 
-  if (item.category === 'skins') {
-    previewSkin = item;
-  } else if (item.id === 'kawaii_hat') {
-    previewKawaiiHat = true;
-  }
+  if (item.category === 'skins') previewSkin = item;
+  else if (item.id === 'kawaii_hat') previewKawaiiHat = true;
 
   renderLobbySkins();
   if (typeof playTone === 'function') playTone(620, 'triangle', 0.09, 0.06, 140);
@@ -1007,12 +897,15 @@ async function lockLandscapeAndFullscreen() {
   } catch (e) {}
 }
 
-document.getElementById('btn-force-landscape').addEventListener('click', () => {
-  markUserInteraction();
-  document.body.classList.add('ignore-rotate');
-  lockLandscapeAndFullscreen();
-  handleResize();
-});
+const btnForceLandscapeEl = document.getElementById('btn-force-landscape');
+if (btnForceLandscapeEl) {
+  btnForceLandscapeEl.addEventListener('click', () => {
+    markUserInteraction();
+    document.body.classList.add('ignore-rotate');
+    lockLandscapeAndFullscreen();
+    handleResize();
+  });
+}
 
 /* ================= ÁUDIO PROCEDURAL ================= */
 let soundEnabled = true;
@@ -1087,28 +980,20 @@ function setAuthFeedback(message, isOk = false) {
 
 function setAuthMode(mode) {
   authMode = mode === 'register' ? 'register' : 'login';
-  tabAuthLoginEl.classList.toggle('active', authMode === 'login');
-  tabAuthRegisterEl.classList.toggle('active', authMode === 'register');
-  btnPlayStartEl.textContent = authMode === 'login' ? 'Entrar no Jogo' : 'Criar Conta e Jogar';
-  startPassInputEl.setAttribute('autocomplete', authMode === 'login' ? 'current-password' : 'new-password');
+  if (tabAuthLoginEl) tabAuthLoginEl.classList.toggle('active', authMode === 'login');
+  if (tabAuthRegisterEl) tabAuthRegisterEl.classList.toggle('active', authMode === 'register');
+  if (btnPlayStartEl) btnPlayStartEl.textContent = authMode === 'login' ? 'Entrar no Jogo' : 'Criar Conta e Jogar';
+  if (startPassInputEl) {
+    startPassInputEl.setAttribute('autocomplete', authMode === 'login' ? 'current-password' : 'new-password');
+  }
   setAuthFeedback('');
 }
 
-tabAuthLoginEl.addEventListener('click', () => {
-  markUserInteraction();
-  setAuthMode('login');
-});
-tabAuthRegisterEl.addEventListener('click', () => {
-  markUserInteraction();
-  setAuthMode('register');
-});
+if (tabAuthLoginEl) tabAuthLoginEl.addEventListener('click', () => { markUserInteraction(); setAuthMode('login'); });
+if (tabAuthRegisterEl) tabAuthRegisterEl.addEventListener('click', () => { markUserInteraction(); setAuthMode('register'); });
 
 function resolveSkinItem(skinId) {
-  if (typeof getSkinById === 'function') {
-    const found = getSkinById(skinId);
-    if (found) return found;
-  }
-  return currentSkin;
+  return typeof getSkinById === 'function' ? getSkinById(skinId) : currentSkin;
 }
 
 function readHatState(fallback = false) {
@@ -1129,10 +1014,11 @@ function hydratePlayerFromServer(profile) {
   resetLocalCatalogAndWallet(loadedName);
 
   playerDisplayName = loadedName;
-  startNameInputEl.value = loadedName;
-  lobbyNameInputEl.value = loadedName;
-  heroTitleNameEl.textContent = loadedName;
-  document.getElementById('ui-player-name').textContent = loadedName;
+  if (startNameInputEl) startNameInputEl.value = loadedName;
+  if (lobbyNameInputEl) lobbyNameInputEl.value = loadedName;
+  if (heroTitleNameEl) heroTitleNameEl.textContent = loadedName;
+  const uiNameEl = document.getElementById('ui-player-name');
+  if (uiNameEl) uiNameEl.textContent = loadedName;
 
   const rawCoins = profile.coins !== undefined ? profile.coins : profile.playerCoins;
   if (rawCoins !== undefined && rawCoins !== null && Number.isFinite(Number(rawCoins))) {
@@ -1142,15 +1028,11 @@ function hydratePlayerFromServer(profile) {
   if (Array.isArray(profile.unlockedIds)) {
     const unlockedSet = new Set(profile.unlockedIds.map(String));
     getAllCatalogItems().forEach(item => {
-      if (unlockedSet.has(item.id)) {
-        item.unlocked = true;
-      }
+      if (unlockedSet.has(item.id)) item.unlocked = true;
     });
   }
 
-  if ('currentEffectId' in profile) {
-    currentEffectId = profile.currentEffectId || null;
-  }
+  if ('currentEffectId' in profile) currentEffectId = profile.currentEffectId || null;
 
   if (profile.skinId) {
     const resolved = resolveSkinItem(profile.skinId);
@@ -1176,8 +1058,8 @@ function hydratePlayerFromServer(profile) {
     player.matchWins = Math.max(0, Math.floor(Number(profile.matchWins)));
   }
 
-  lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
-  if (typeof renderLobbySkins === 'function') renderLobbySkins();
+  if (lobbyWinsChipEl) lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+  renderLobbySkins();
   renderGlobalRanking();
   updateHUD(true);
 }
@@ -1188,9 +1070,7 @@ async function savePlayerProgress(immediate = false, extraPayload = {}) {
 
   const doSave = async () => {
     const hatValue = readHatState(false);
-    const unlockedIds = getAllCatalogItems()
-      .filter(item => Boolean(item.unlocked))
-      .map(item => item.id);
+    const unlockedIds = getAllCatalogItems().filter(item => Boolean(item.unlocked)).map(item => item.id);
 
     const payload = {
       displayName: playerDisplayName,
@@ -1212,10 +1092,7 @@ async function savePlayerProgress(immediate = false, extraPayload = {}) {
       let res = await fetch(`${apiUrl}/api/progress`, {
         method: 'PUT',
         keepalive: true,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
         body: JSON.stringify(payload)
       });
 
@@ -1223,10 +1100,7 @@ async function savePlayerProgress(immediate = false, extraPayload = {}) {
         res = await fetch(`${apiUrl}/api/progress`, {
           method: 'POST',
           keepalive: true,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${authToken}`
-          },
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
           body: JSON.stringify(payload)
         });
       }
@@ -1240,34 +1114,27 @@ async function savePlayerProgress(immediate = false, extraPayload = {}) {
           }
           if (Array.isArray(saved.unlockedIds)) {
             const set = new Set(saved.unlockedIds.map(String));
-            getAllCatalogItems().forEach(item => {
-              if (set.has(item.id)) item.unlocked = true;
-            });
+            getAllCatalogItems().forEach(item => { if (set.has(item.id)) item.unlocked = true; });
           }
           const savedHat = saved.hasKawaiiHat !== undefined ? saved.hasKawaiiHat : saved.hasConicalHat;
-          if (savedHat !== undefined) {
-            writeHatState(parseClientBoolean(savedHat, hatValue));
-          }
-          if (typeof renderLobbySkins === 'function') renderLobbySkins();
+          if (savedHat !== undefined) writeHatState(parseClientBoolean(savedHat, hatValue));
+          renderLobbySkins();
         }
         fetchGlobalRankingFromServer();
       }
     } catch (err) {
-      console.warn('Falha ao salvar progresso:', err);
+      console.warn('Falha ao guardar progresso:', err);
     }
   };
 
   clearTimeout(saveProgressTimer);
-  if (immediate) {
-    await doSave();
-  } else {
-    saveProgressTimer = setTimeout(doSave, 350);
-  }
+  if (immediate) await doSave();
+  else saveProgressTimer = setTimeout(doSave, 350);
 }
 
 function enterAuthenticatedLobby() {
   forcedLogoutPending = false;
-  startScreenEl.classList.add('hidden');
+  if (startScreenEl) startScreenEl.classList.add('hidden');
   lobbyReady = true;
   document.body.classList.add('ready-in-lobby');
   enterLobbyMode(true);
@@ -1277,7 +1144,7 @@ function enterAuthenticatedLobby() {
   try { connectSocket(); } catch (err) {}
 }
 
-function handleForceLogout(reason = 'Sua conta foi conectada em outro dispositivo.') {
+function handleForceLogout(reason = 'A tua conta foi ligada noutro dispositivo.') {
   forcedLogoutPending = true;
   authToken = '';
   localStorage.removeItem(AUTH_TOKEN_KEY);
@@ -1300,14 +1167,14 @@ function handleForceLogout(reason = 'Sua conta foi conectada em outro dispositiv
   closeSkinShopModal();
   closeRankingModal();
   document.body.classList.remove('ready-in-lobby', 'in-match');
-  lobbyShowcaseEl.classList.remove('active');
-  startPassInputEl.value = '';
+  if (lobbyShowcaseEl) lobbyShowcaseEl.classList.remove('active');
+  if (startPassInputEl) startPassInputEl.value = '';
   setAuthMode('login');
   setAuthFeedback(reason, false);
   showBanner('DESCONECTADO', reason, 2200);
   pushChat('Sistema', reason, 'sys');
   setChatStatus('Desconectado', false);
-  startScreenEl.classList.remove('hidden');
+  if (startScreenEl) startScreenEl.classList.remove('hidden');
 
   if (ws) {
     try { ws.close(4001, 'Logged in from another device'); } catch (e) {}
@@ -1333,24 +1200,23 @@ function logoutAccount() {
   lobbyReady = false;
   gameMode = 'lobby';
   document.body.classList.remove('ready-in-lobby', 'in-match');
-  lobbyShowcaseEl.classList.remove('active');
-  startPassInputEl.value = '';
+  if (lobbyShowcaseEl) lobbyShowcaseEl.classList.remove('active');
+  if (startPassInputEl) startPassInputEl.value = '';
   setAuthFeedback('Sessão encerrada.', true);
-  startScreenEl.classList.remove('hidden');
+  if (startScreenEl) startScreenEl.classList.remove('hidden');
 }
 
-document.getElementById('btn-logout').addEventListener('click', logoutAccount);
+const btnLogoutEl = document.getElementById('btn-logout');
+if (btnLogoutEl) btnLogoutEl.addEventListener('click', logoutAccount);
 
 async function tryAutoLoginWithSavedToken() {
   if (!authToken || forcedLogoutPending) return;
   const apiUrl = resolveApiBaseUrl();
-  setAuthFeedback('Restaurando sessão salva...', true);
-  btnPlayStartEl.disabled = true;
+  setAuthFeedback('A restaurar sessão guardada...', true);
+  if (btnPlayStartEl) btnPlayStartEl.disabled = true;
 
   try {
-    const res = await fetch(`${apiUrl}/api/me`, {
-      headers: { 'Authorization': `Bearer ${authToken}` }
-    });
+    const res = await fetch(`${apiUrl}/api/me`, { headers: { 'Authorization': `Bearer ${authToken}` } });
     if (!res.ok) throw new Error(`Sessão inválida (${res.status})`);
     const data = await res.json();
     if (forcedLogoutPending) return;
@@ -1363,29 +1229,23 @@ async function tryAutoLoginWithSavedToken() {
     localStorage.removeItem(AUTH_TOKEN_KEY);
     if (!forcedLogoutPending) setAuthFeedback('');
   } finally {
-    btnPlayStartEl.disabled = false;
+    if (btnPlayStartEl) btnPlayStartEl.disabled = false;
   }
 }
 
 async function handleAuthSubmit(e) {
   if (e) e.preventDefault();
-  if (startScreenEl.classList.contains('hidden')) return;
+  if (startScreenEl && startScreenEl.classList.contains('hidden')) return;
 
   markUserInteraction();
-  const username = String(startNameInputEl.value || '').trim();
-  const password = String(startPassInputEl.value || '');
+  const username = String(startNameInputEl ? startNameInputEl.value : '').trim();
+  const password = String(startPassInputEl ? startPassInputEl.value : '');
 
-  if (username.length < 3) {
-    setAuthFeedback('O usuário precisa ter pelo menos 3 caracteres.');
-    return;
-  }
-  if (password.length < 4) {
-    setAuthFeedback('A senha precisa ter pelo menos 4 caracteres.');
-    return;
-  }
+  if (username.length < 3) return setAuthFeedback('O utilizador precisa de pelo menos 3 caracteres.');
+  if (password.length < 4) return setAuthFeedback('A palavra-passe precisa de pelo menos 4 caracteres.');
 
-  btnPlayStartEl.disabled = true;
-  setAuthFeedback(authMode === 'login' ? 'Entrando...' : 'Criando conta...', true);
+  if (btnPlayStartEl) btnPlayStartEl.disabled = true;
+  setAuthFeedback(authMode === 'login' ? 'A entrar...' : 'A criar conta...', true);
 
   try {
     const apiUrl = resolveApiBaseUrl();
@@ -1408,14 +1268,14 @@ async function handleAuthSubmit(e) {
     setAuthFeedback('');
     enterAuthenticatedLobby();
   } catch (err) {
-    console.error('Erro de conexão em handleAuthSubmit:', err);
-    setAuthFeedback('Erro de conexão com o servidor. Tente novamente.');
+    console.error('Erro de ligação em handleAuthSubmit:', err);
+    setAuthFeedback('Erro de ligação com o servidor. Tenta novamente.');
   } finally {
-    btnPlayStartEl.disabled = false;
+    if (btnPlayStartEl) btnPlayStartEl.disabled = false;
   }
 }
 
-startFormEl.addEventListener('submit', handleAuthSubmit);
+if (startFormEl) startFormEl.addEventListener('submit', handleAuthSubmit);
 
 /* ================= RANKING GLOBAL ================= */
 let globalRankingEntries = [];
@@ -1423,12 +1283,8 @@ let globalRankingEntries = [];
 function normalizeRankingEntry(entry) {
   const name = String(entry.displayName || entry.username || entry.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
   const skinId = entry.skinId || 'base_model';
-  const rawHat = entry.hasKawaiiHat !== undefined && entry.hasKawaiiHat !== null
-    ? entry.hasKawaiiHat
-    : entry.hasConicalHat;
-  const hat = rawHat !== undefined && rawHat !== null
-    ? parseClientBoolean(rawHat, false)
-    : false;
+  const rawHat = entry.hasKawaiiHat !== undefined && entry.hasKawaiiHat !== null ? entry.hasKawaiiHat : entry.hasConicalHat;
+  const hat = rawHat !== undefined && rawHat !== null ? parseClientBoolean(rawHat, false) : false;
   const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
   return { name, skinId, hasKawaiiHat: hat, matchWins: wins };
 }
@@ -1446,10 +1302,7 @@ function renderGlobalRanking() {
     const norm = normalizeRankingEntry(p);
     const key = norm.name.toLowerCase();
     const existing = mapByName.get(key);
-    mapByName.set(key, {
-      ...norm,
-      matchWins: Math.max(norm.matchWins, existing ? existing.matchWins : 0)
-    });
+    mapByName.set(key, { ...norm, matchWins: Math.max(norm.matchWins, existing ? existing.matchWins : 0) });
   }
 
   if (lobbyReady && playerDisplayName) {
@@ -1461,16 +1314,13 @@ function renderGlobalRanking() {
     });
     const selfKey = selfNorm.name.toLowerCase();
     const existingSelf = mapByName.get(selfKey);
-    mapByName.set(selfKey, {
-      ...selfNorm,
-      matchWins: Math.max(selfNorm.matchWins, existingSelf ? existingSelf.matchWins : 0)
-    });
+    mapByName.set(selfKey, { ...selfNorm, matchWins: Math.max(selfNorm.matchWins, existingSelf ? existingSelf.matchWins : 0) });
   }
 
   const sorted = Array.from(mapByName.values()).sort((a, b) => b.matchWins - a.matchWins || a.name.localeCompare(b.name));
 
   if (sorted.length === 0) {
-    rankingListContainerEl.innerHTML = `<div class="ranking-row-card"><span class="ranking-player-sub">Nenhum jogador registrado no ranking ainda.</span></div>`;
+    rankingListContainerEl.innerHTML = `<div class="ranking-row-card"><span class="ranking-player-sub">Nenhum jogador registado no ranking ainda.</span></div>`;
     return;
   }
 
@@ -1486,8 +1336,8 @@ function renderGlobalRanking() {
           <div class="ranking-pos-badge">#${pos}</div>
           <canvas id="${canvasId}" class="ranking-char-photo" width="88" height="88"></canvas>
           <div style="min-width:0;">
-            <div class="ranking-player-name">${escapeHtml(entry.name)}</div>
-            <div class="ranking-player-sub">${escapeHtml(sk.name)} • ${hatActive ? 'Kawaii Hat' : 'Sem Hat'}</div>
+            <div class="ranking-player-name">${safeEscapeHtml(entry.name)}</div>
+            <div class="ranking-player-sub">${safeEscapeHtml(sk.name)} • ${hatActive ? 'Kawaii Hat' : 'Sem Hat'}</div>
           </div>
         </div>
         <div class="ranking-wins-badge">${entry.matchWins} ${entry.matchWins === 1 ? 'Vitória' : 'Vitórias'}</div>
@@ -1524,27 +1374,33 @@ function openRankingModal() {
   markUserInteraction();
   renderGlobalRanking();
   fetchGlobalRankingFromServer();
-  rankingModalBackdropEl.classList.add('open');
+  if (rankingModalBackdropEl) rankingModalBackdropEl.classList.add('open');
 }
 
 function closeRankingModal() {
-  rankingModalBackdropEl.classList.remove('open');
+  if (rankingModalBackdropEl) rankingModalBackdropEl.classList.remove('open');
 }
 
-document.getElementById('btn-open-ranking-lobby').addEventListener('click', openRankingModal);
-document.getElementById('btn-close-ranking').addEventListener('click', closeRankingModal);
-document.getElementById('btn-refresh-ranking').addEventListener('click', fetchGlobalRankingFromServer);
-rankingModalBackdropEl.addEventListener('click', e => {
-  if (e.target === rankingModalBackdropEl) closeRankingModal();
-});
+const btnOpenRankingEl = document.getElementById('btn-open-ranking-lobby');
+const btnCloseRankingEl = document.getElementById('btn-close-ranking');
+const btnRefreshRankingEl = document.getElementById('btn-refresh-ranking');
+if (btnOpenRankingEl) btnOpenRankingEl.addEventListener('click', openRankingModal);
+if (btnCloseRankingEl) btnCloseRankingEl.addEventListener('click', closeRankingModal);
+if (btnRefreshRankingEl) btnRefreshRankingEl.addEventListener('click', fetchGlobalRankingFromServer);
+if (rankingModalBackdropEl) {
+  rankingModalBackdropEl.addEventListener('click', e => {
+    if (e.target === rankingModalBackdropEl) closeRankingModal();
+  });
+}
 
 function applyPlayerName(rawName, persist = true) {
   const clean = String(rawName || '').trim().slice(0, 16) || 'Jogador';
   const changed = clean !== playerDisplayName;
   playerDisplayName = clean;
-  lobbyNameInputEl.value = clean;
-  heroTitleNameEl.textContent = clean;
-  document.getElementById('ui-player-name').textContent = clean;
+  if (lobbyNameInputEl) lobbyNameInputEl.value = clean;
+  if (heroTitleNameEl) heroTitleNameEl.textContent = clean;
+  const uiNameEl = document.getElementById('ui-player-name');
+  if (uiNameEl) uiNameEl.textContent = clean;
   if (lobbyReady) {
     sendSocket({
       type: 'hello',
@@ -1554,47 +1410,52 @@ function applyPlayerName(rawName, persist = true) {
       hasKawaiiHat: readHatState(false),
       hasConicalHat: readHatState(false)
     });
-    if (typeof renderLobbySkins === 'function') renderLobbySkins();
+    renderLobbySkins();
     renderGlobalRanking();
-    if (persist && changed) {
-      savePlayerProgress(false);
-    }
+    if (persist && changed) savePlayerProgress(false);
   }
 }
 
 function syncPlayerNameFromLobbyInput() {
+  if (!lobbyNameInputEl) return;
   applyPlayerName(lobbyNameInputEl.value, true);
 }
 
-lobbyNameInputEl.addEventListener('change', syncPlayerNameFromLobbyInput);
-lobbyNameInputEl.addEventListener('input', () => {
-  const val = lobbyNameInputEl.value.trim() || 'Jogador';
-  heroTitleNameEl.textContent = val;
-  document.getElementById('ui-player-name').textContent = val;
-  if (typeof updateOwnedCounters === 'function') updateOwnedCounters();
-});
+if (lobbyNameInputEl) {
+  lobbyNameInputEl.addEventListener('change', syncPlayerNameFromLobbyInput);
+  lobbyNameInputEl.addEventListener('input', () => {
+    const val = lobbyNameInputEl.value.trim().slice(0, 16) || 'Jogador';
+    if (heroTitleNameEl) heroTitleNameEl.textContent = val;
+    const uiNameEl = document.getElementById('ui-player-name');
+    if (uiNameEl) uiNameEl.textContent = val;
+    updateOwnedCounters();
+  });
+}
 
-document.getElementById('lobby-toggle-sound').addEventListener('click', toggleSound);
+const lobbyToggleSoundEl = document.getElementById('lobby-toggle-sound');
+if (lobbyToggleSoundEl) lobbyToggleSoundEl.addEventListener('click', toggleSound);
 
 function openRoomsModal(defaultTab = 'create') {
   markUserInteraction();
   syncPlayerNameFromLobbyInput();
-  if (!currentStagingRoom) {
-    setLobbyTab(defaultTab);
-  }
+  if (!currentStagingRoom) setLobbyTab(defaultTab);
   renderStagingAndPresence();
-  roomsModalBackdropEl.classList.add('open');
+  if (roomsModalBackdropEl) roomsModalBackdropEl.classList.add('open');
 }
 
 function closeRoomsModal() {
-  roomsModalBackdropEl.classList.remove('open');
+  if (roomsModalBackdropEl) roomsModalBackdropEl.classList.remove('open');
 }
 
-document.getElementById('btn-open-rooms-modal').addEventListener('click', () => openRoomsModal('create'));
-document.getElementById('btn-close-rooms-modal').addEventListener('click', closeRoomsModal);
-roomsModalBackdropEl.addEventListener('click', e => {
-  if (e.target === roomsModalBackdropEl) closeRoomsModal();
-});
+const btnOpenRoomsEl = document.getElementById('btn-open-rooms-modal');
+const btnCloseRoomsEl = document.getElementById('btn-close-rooms-modal');
+if (btnOpenRoomsEl) btnOpenRoomsEl.addEventListener('click', () => openRoomsModal('create'));
+if (btnCloseRoomsEl) btnCloseRoomsEl.addEventListener('click', closeRoomsModal);
+if (roomsModalBackdropEl) {
+  roomsModalBackdropEl.addEventListener('click', e => {
+    if (e.target === roomsModalBackdropEl) closeRoomsModal();
+  });
+}
 
 /* ================= CHAT RETRÁTIL ================= */
 const chatDockEl = document.getElementById('chat-dock');
@@ -1603,11 +1464,11 @@ let chatMinimized = false;
 
 function setChatMinimized(state) {
   chatMinimized = state;
-  chatDockEl.classList.toggle('minimized', chatMinimized);
-  btnToggleChatEl.textContent = chatMinimized ? 'Abrir' : '—';
+  if (chatDockEl) chatDockEl.classList.toggle('minimized', chatMinimized);
+  if (btnToggleChatEl) btnToggleChatEl.textContent = chatMinimized ? 'Abrir' : '—';
 }
 
-btnToggleChatEl.addEventListener('click', () => setChatMinimized(!chatMinimized));
+if (btnToggleChatEl) btnToggleChatEl.addEventListener('click', () => setChatMinimized(!chatMinimized));
 
 /* ================= WEBSOCKET, SALA DE ESPERA & CONVITES ================= */
 let ws = null;
@@ -1627,22 +1488,20 @@ const btnDeclineInviteEl = document.getElementById('btn-decline-invite');
 
 function hideInviteToast() {
   pendingInvite = null;
-  inviteToastEl.classList.remove('show');
+  if (inviteToastEl) inviteToastEl.classList.remove('show');
 }
 
-btnDeclineInviteEl.addEventListener('click', () => {
-  markUserInteraction();
-  hideInviteToast();
-});
-
-btnAcceptInviteEl.addEventListener('click', () => {
-  markUserInteraction();
-  if (!pendingInvite) return;
-  const targetRoomId = pendingInvite.roomId;
-  hideInviteToast();
-  isRoomHost = false;
-  sendSocket({ type: 'joinRoom', roomId: targetRoomId });
-});
+if (btnDeclineInviteEl) btnDeclineInviteEl.addEventListener('click', () => { markUserInteraction(); hideInviteToast(); });
+if (btnAcceptInviteEl) {
+  btnAcceptInviteEl.addEventListener('click', () => {
+    markUserInteraction();
+    if (!pendingInvite) return;
+    const targetRoomId = pendingInvite.roomId;
+    hideInviteToast();
+    isRoomHost = false;
+    sendSocket({ type: 'joinRoom', roomId: targetRoomId });
+  });
+}
 
 function setChatStatus(label, connected) {
   const el = document.getElementById('ui-chat-status');
@@ -1660,26 +1519,17 @@ function mergeRemotePeers(incomingPeers) {
     const targetVx = Number.isFinite(Number(raw.vx)) ? Number(raw.vx) : 0;
     const targetVy = Number.isFinite(Number(raw.vy)) ? Number(raw.vy) : 0;
     const facing = raw.facing === -1 ? -1 : 1;
-    const rawHat = raw.hasKawaiiHat !== undefined && raw.hasKawaiiHat !== null
-      ? raw.hasKawaiiHat
-      : raw.hasConicalHat;
+    const rawHat = raw.hasKawaiiHat !== undefined && raw.hasKawaiiHat !== null ? raw.hasKawaiiHat : raw.hasConicalHat;
     const peerHasHat = rawHat !== undefined && rawHat !== null
       ? parseClientBoolean(rawHat, false)
       : (prev && prev.hasKawaiiHat !== undefined ? Boolean(prev.hasKawaiiHat) : false);
 
     if (!prev) {
-      return {
-        ...raw,
-        hasKawaiiHat: peerHasHat,
-        hasConicalHat: peerHasHat,
-        x: targetX, y: targetY, targetX, targetY, targetVx, targetVy,
-        staggerTimer: 0, staggerTilt: 0, facing
-      };
+      return { ...raw, hasKawaiiHat: peerHasHat, hasConicalHat: peerHasHat, x: targetX, y: targetY, targetX, targetY, targetVx, targetVy, staggerTimer: 0, staggerTilt: 0, facing };
     }
 
     const dist = Math.hypot(targetX - prev.x, targetY - prev.y);
     const snapFar = dist > 280;
-
     return {
       ...prev,
       ...raw,
@@ -1697,10 +1547,8 @@ function mergeRemotePeers(incomingPeers) {
 
 function connectSocket() {
   if (forcedLogoutPending) return;
-  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-    return;
-  }
-  setChatStatus('Conectando...', false);
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+  setChatStatus('A ligar...', false);
   try {
     ws = new WebSocket(getServerWsUrl());
   } catch (e) {
@@ -1710,7 +1558,7 @@ function connectSocket() {
 
   ws.addEventListener('open', () => {
     setChatStatus('Online', true);
-    pushChat('Sistema', `Conectado como ${playerDisplayName}.`, 'sys');
+    pushChat('Sistema', `Ligado como ${playerDisplayName}.`, 'sys');
     sendSocket({
       type: 'hello',
       token: authToken,
@@ -1722,14 +1570,11 @@ function connectSocket() {
     sendSocket({ type: 'getRanking' });
   });
 
-  ws.addEventListener('message', (event) => {
+  ws.addEventListener('message', event => {
     let data;
     try { data = JSON.parse(event.data); } catch { return; }
 
-    if (data.type === 'force_logout') {
-      handleForceLogout(data.reason || 'Sua conta foi conectada em outro dispositivo.');
-      return;
-    }
+    if (data.type === 'force_logout') return handleForceLogout(data.reason || 'A tua conta foi ligada noutro dispositivo.');
 
     if (data.type === 'ranking' || data.type === 'rankingUpdate') {
       const list = data.ranking || data.players || data.users;
@@ -1771,7 +1616,7 @@ function connectSocket() {
       roomConfig.roomLabel = data.room.title || `Sala de ${playerDisplayName}`;
       updateLobbySelectionTexts();
       renderStagingAndPresence();
-      if (gameMode === 'lobby' && !roomsModalBackdropEl.classList.contains('open')) {
+      if (gameMode === 'lobby' && roomsModalBackdropEl && !roomsModalBackdropEl.classList.contains('open')) {
         roomsModalBackdropEl.classList.add('open');
       }
     }
@@ -1780,9 +1625,9 @@ function connectSocket() {
       if (gameMode === 'match') return;
       pendingInvite = data;
       const mapName = ARENAS[data.mapIdx] ? ARENAS[data.mapIdx].name : 'Arena';
-      inviteToastTitleEl.textContent = `Convite de ${data.fromName || 'Jogador'}!`;
-      inviteToastSubEl.textContent = `Sala "${data.roomTitle || 'Duelo'}" • ${mapName} • ${data.rounds || 4} Rounds`;
-      inviteToastEl.classList.add('show');
+      if (inviteToastTitleEl) inviteToastTitleEl.textContent = `Convite de ${data.fromName || 'Jogador'}!`;
+      if (inviteToastSubEl) inviteToastSubEl.textContent = `Sala "${data.roomTitle || 'Duelo'}" • ${mapName} • ${data.rounds || 4} Rounds`;
+      if (inviteToastEl) inviteToastEl.classList.add('show');
       playTone(640, 'sine', 0.12, 0.06, 180);
     }
 
@@ -1791,7 +1636,7 @@ function connectSocket() {
       isRoomHost = true;
       renderStagingAndPresence();
       if (gameMode === 'match') enterLobbyMode(false);
-      showBanner('SALA ENCERRADA', data.reason || 'Você saiu da sala.', 1500);
+      showBanner('SALA ENCERRADA', data.reason || 'Saíste da sala.', 1500);
     }
 
     if (data.type === 'peers' && Array.isArray(data.peers)) {
@@ -1824,12 +1669,12 @@ function connectSocket() {
     }
   });
 
-  ws.addEventListener('close', (event) => {
+  ws.addEventListener('close', event => {
     remotePeers = [];
     currentStagingRoom = null;
     renderStagingAndPresence();
     if (event && event.code === 4001 && !forcedLogoutPending) {
-      handleForceLogout('Sua conta foi conectada em outro dispositivo.');
+      handleForceLogout('A tua conta foi ligada noutro dispositivo.');
       return;
     }
     setChatStatus('Offline', false);
@@ -1854,32 +1699,35 @@ const chatFormEl = document.getElementById('chat-form');
 const chatInputEl = document.getElementById('chat-input');
 
 function pushChat(sender, text, role = 'sys') {
+  if (!chatMessagesEl) return;
   const line = document.createElement('div');
   line.className = 'chat-line';
   const tagClass = role === 'you' ? 'tag-you' : (role === 'rival' ? 'tag-rival' : 'tag-sys');
-  line.innerHTML = `<span class="${tagClass}">[${escapeHtml(sender)}]</span> ${escapeHtml(text)}`;
+  line.innerHTML = `<span class="${tagClass}">[${safeEscapeHtml(sender)}]</span> ${safeEscapeHtml(text)}`;
   chatMessagesEl.appendChild(line);
   while (chatMessagesEl.children.length > 35) chatMessagesEl.removeChild(chatMessagesEl.firstChild);
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
 
-chatFormEl.addEventListener('submit', e => {
-  e.preventDefault();
-  markUserInteraction();
-  const raw = chatInputEl.value.trim();
-  if (!raw) return;
-  chatInputEl.value = '';
+if (chatFormEl && chatInputEl) {
+  chatFormEl.addEventListener('submit', e => {
+    e.preventDefault();
+    markUserInteraction();
+    const raw = chatInputEl.value.trim();
+    if (!raw) return;
+    chatInputEl.value = '';
 
-  if (raw.toLowerCase() === '/limpar') {
-    chatMessagesEl.innerHTML = '';
-    pushChat('Sistema', 'Chat limpo.', 'sys');
-    return;
-  }
+    if (raw.toLowerCase() === '/limpar') {
+      chatMessagesEl.innerHTML = '';
+      pushChat('Sistema', 'Chat limpo.', 'sys');
+      return;
+    }
 
-  if (!sendSocket({ type: 'chat', text: raw })) {
-    pushChat('Sistema', 'Servidor offline no momento.', 'sys');
-  }
-});
+    if (!sendSocket({ type: 'chat', text: raw })) {
+      pushChat('Sistema', 'Servidor offline de momento.', 'sys');
+    }
+  });
+}
 
 /* ================= CRIAR, ESPERAR, CONVIDAR & PROCURAR SALA ================= */
 const roomMapListEl = document.getElementById('room-map-list');
@@ -1898,15 +1746,19 @@ let lobbyActiveTab = 'create';
 
 function setLobbyTab(tab) {
   lobbyActiveTab = tab;
-  document.getElementById('tab-create-room').classList.toggle('active', tab === 'create');
-  document.getElementById('tab-find-room').classList.toggle('active', tab === 'find');
+  const createTab = document.getElementById('tab-create-room');
+  const findTab = document.getElementById('tab-find-room');
+  if (createTab) createTab.classList.toggle('active', tab === 'create');
+  if (findTab) findTab.classList.toggle('active', tab === 'find');
   renderStagingAndPresence();
   if (tab === 'create') renderCreateRoomOptions();
   else renderPublicRooms();
 }
 
-document.getElementById('tab-create-room').onclick = () => setLobbyTab('create');
-document.getElementById('tab-find-room').onclick = () => setLobbyTab('find');
+const tabCreateRoomEl = document.getElementById('tab-create-room');
+const tabFindRoomEl = document.getElementById('tab-find-room');
+if (tabCreateRoomEl) tabCreateRoomEl.onclick = () => setLobbyTab('create');
+if (tabFindRoomEl) tabFindRoomEl.onclick = () => setLobbyTab('find');
 
 function renderStagingAndPresence() {
   const inStaging = Boolean(currentStagingRoom && currentStagingRoom.status !== 'playing' && gameMode === 'lobby');
@@ -1916,52 +1768,55 @@ function renderStagingAndPresence() {
 
   if (inStaging && currentStagingRoom) {
     const arena = ARENAS[currentStagingRoom.mapIdx] || ARENAS[0];
-    document.getElementById('staging-room-title').textContent = currentStagingRoom.title || 'Sala de Espera';
-    document.getElementById('staging-room-meta').textContent =
-      `${arena.name} • ${currentStagingRoom.rounds || 4} Rounds • ${currentStagingRoom.players || '1/2'}`;
+    const titleEl = document.getElementById('staging-room-title');
+    const metaEl = document.getElementById('staging-room-meta');
+    if (titleEl) titleEl.textContent = currentStagingRoom.title || 'Sala de Espera';
+    if (metaEl) metaEl.textContent = `${arena.name} • ${currentStagingRoom.rounds || 4} Rounds • ${currentStagingRoom.players || '1/2'}`;
 
     const members = Array.isArray(currentStagingRoom.members) ? currentStagingRoom.members : [];
     const renderSlot = (m, idx) => {
-      if (!m) return `<div class="staging-slot empty">Vaga ${idx + 1}/2 • Aguardando jogador ou convite</div>`;
+      if (!m) return `<div class="staging-slot empty">Vaga ${idx + 1}/2 • A aguardar jogador ou convite</div>`;
       const isHostMember = m.id === currentStagingRoom.hostId;
       const canKick = isRoomHost && m.id !== mySocketId;
       return `
         <div class="staging-slot">
           <div>
-            <div class="staging-member-name">${escapeHtml(m.name)}</div>
+            <div class="staging-member-name">${safeEscapeHtml(m.name)}</div>
             <div class="staging-member-role">${isHostMember ? 'Anfitrião' : 'Desafiante'} • ${Number(m.matchWins) || 0} Vitórias</div>
           </div>
-          ${canKick ? `<button type="button" class="ui-btn danger" onclick="kickStagingMember('${escapeHtml(m.id)}')">Remover</button>` : ''}
+          ${canKick ? `<button type="button" class="ui-btn danger" onclick="kickStagingMember('${safeEscapeHtml(m.id)}')">Remover</button>` : ''}
         </div>
       `;
     };
 
-    stagingMembersGridEl.innerHTML = renderSlot(members[0], 0) + renderSlot(members[1], 1);
+    if (stagingMembersGridEl) stagingMembersGridEl.innerHTML = renderSlot(members[0], 0) + renderSlot(members[1], 1);
 
     if (btnStartStagingMatchEl) {
       btnStartStagingMatchEl.disabled = !isRoomHost;
       btnStartStagingMatchEl.textContent = isRoomHost
         ? (members.length >= 2 ? 'Iniciar Partida (2/2)' : 'Iniciar Partida')
-        : 'Aguardando o anfitrião iniciar...';
+        : 'A aguardar o anfitrião iniciar...';
     }
 
-    const invitable = onlinePlayersList.filter(p => p.id !== mySocketId && !members.some(m => m.id === p.id));
-    if (invitable.length === 0) {
-      stagingInviteListEl.innerHTML = `<div class="room-item-meta">Nenhum outro jogador online disponível para convidar agora.</div>`;
-    } else {
-      stagingInviteListEl.innerHTML = invitable.map(p => {
-        const isBusy = p.status === 'em_partida' || members.length >= 2;
-        const statusText = p.status === 'em_partida' ? 'Em partida' : (p.status === 'na_sala' ? 'Em outra sala' : 'Disponível');
-        return `
-          <div class="online-player-row">
-            <div>
-              <div class="room-item-title">${escapeHtml(p.name)}</div>
-              <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
+    if (stagingInviteListEl) {
+      const invitable = onlinePlayersList.filter(p => p.id !== mySocketId && !members.some(m => m.id === p.id));
+      if (invitable.length === 0) {
+        stagingInviteListEl.innerHTML = `<div class="room-item-meta">Nenhum outro jogador online disponível para convidar agora.</div>`;
+      } else {
+        stagingInviteListEl.innerHTML = invitable.map(p => {
+          const isBusy = p.status === 'em_partida' || members.length >= 2;
+          const statusText = p.status === 'em_partida' ? 'Em partida' : (p.status === 'na_sala' ? 'Noutra sala' : 'Disponível');
+          return `
+            <div class="online-player-row">
+              <div>
+                <div class="room-item-title">${safeEscapeHtml(p.name)}</div>
+                <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
+              </div>
+              <button type="button" class="invite-btn" ${isBusy ? 'disabled' : ''} onclick="inviteOnlinePlayer('${safeEscapeHtml(p.id)}')">Convidar</button>
             </div>
-            <button type="button" class="invite-btn" ${isBusy ? 'disabled' : ''} onclick="inviteOnlinePlayer('${escapeHtml(p.id)}')">Convidar</button>
-          </div>
-        `;
-      }).join('');
+          `;
+        }).join('');
+      }
     }
   }
 
@@ -1975,7 +1830,7 @@ function renderStagingAndPresence() {
         return `
           <div class="online-player-row">
             <div>
-              <div class="room-item-title">${escapeHtml(p.name)}</div>
+              <div class="room-item-title">${safeEscapeHtml(p.name)}</div>
               <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
             </div>
             <span class="room-item-meta" style="color:#7dd3fc;font-weight:800;">${statusText}</span>
@@ -2015,22 +1870,26 @@ if (btnLeaveStagingRoomEl) {
 function updateLobbySelectionTexts() {
   const arena = ARENAS[roomConfig.mapIdx] || ARENAS[0];
   const rLabel = `${roomConfig.totalRounds}R`;
-  lobbySelectedInfoEl.textContent = `${arena.name} • ${rLabel}`;
-  lobbyRoomSummaryEl.textContent = `Quarto • ${arena.name} (${rLabel})`;
+  if (lobbySelectedInfoEl) lobbySelectedInfoEl.textContent = `${arena.name} • ${rLabel}`;
+  if (lobbyRoomSummaryEl) lobbyRoomSummaryEl.textContent = `Quarto • ${arena.name} (${rLabel})`;
 }
 
 function renderCreateRoomOptions() {
-  roomMapListEl.innerHTML = ARENAS.map((a, idx) => `
-    <button type="button" class="map-option ${a.hardcore ? 'hardcore' : ''} ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
-      ${a.name}
-    </button>
-  `).join('');
+  if (roomMapListEl) {
+    roomMapListEl.innerHTML = ARENAS.map((a, idx) => `
+      <button type="button" class="map-option ${a.hardcore ? 'hardcore' : ''} ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
+        ${safeEscapeHtml(a.name)}
+      </button>
+    `).join('');
+  }
 
-  roomRoundsListEl.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(r => `
-    <button type="button" class="round-chip ${roomConfig.totalRounds === r ? 'selected' : ''}" onclick="selectRoomRounds(${r})">
-      ${r}
-    </button>
-  `).join('');
+  if (roomRoundsListEl) {
+    roomRoundsListEl.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(r => `
+      <button type="button" class="round-chip ${roomConfig.totalRounds === r ? 'selected' : ''}" onclick="selectRoomRounds(${r})">
+        ${r}
+      </button>
+    `).join('');
+  }
 
   updateLobbySelectionTexts();
 }
@@ -2050,7 +1909,8 @@ window.selectRoomRounds = function(r) {
 };
 
 function renderPublicRooms() {
-  const term = (roomSearchInputEl.value || '').trim().toLowerCase();
+  if (!publicRoomsListEl) return;
+  const term = (roomSearchInputEl ? roomSearchInputEl.value : '').trim().toLowerCase();
   const filtered = serverRooms.filter(r => {
     const mapName = (ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : '').toLowerCase();
     return !term ||
@@ -2060,38 +1920,42 @@ function renderPublicRooms() {
   });
 
   if (filtered.length === 0) {
-    publicRoomsListEl.innerHTML = `<div class="room-item"><span class="room-item-meta">Nenhuma sala ativa no servidor no momento. Crie uma na aba "Criar Sala"!</span></div>`;
+    publicRoomsListEl.innerHTML = `<div class="room-item"><span class="room-item-meta">Nenhuma sala ativa no servidor de momento. Cria uma no separador "Criar Sala"!</span></div>`;
     return;
   }
 
   publicRoomsListEl.innerHTML = filtered.map(r => {
     const mapName = ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : 'Arena';
-    const stageBadge = r.status === 'playing' ? 'Em jogo' : 'Na espera';
+    const stageBadge = r.status === 'playing' ? 'Em jogo' : 'Em espera';
     return `
       <div class="room-item">
         <div>
-          <div class="room-item-title">${escapeHtml(r.title)} <span style="color:#fde047;font-size:10px;">[${stageBadge}]</span></div>
-          <div class="room-item-meta">Host: <b>${escapeHtml(r.host)}</b> • ${escapeHtml(mapName)} • ${r.rounds}R • ${r.players}</div>
+          <div class="room-item-title">${safeEscapeHtml(r.title)} <span style="color:#fde047;font-size:10px;">[${stageBadge}]</span></div>
+          <div class="room-item-meta">Host: <b>${safeEscapeHtml(r.host)}</b> • ${safeEscapeHtml(mapName)} • ${r.rounds}R • ${r.players}</div>
         </div>
-        <button type="button" class="join-room-btn" onclick="joinServerRoom('${escapeHtml(r.id)}')">Entrar</button>
+        <button type="button" class="join-room-btn" onclick="joinServerRoom('${safeEscapeHtml(r.id)}')">Entrar</button>
       </div>
     `;
   }).join('');
 }
 
-roomSearchInputEl.addEventListener('input', renderPublicRooms);
-document.getElementById('btn-refresh-rooms').onclick = () => {
-  sendSocket({
-    type: 'hello',
-    token: authToken,
-    name: playerDisplayName,
-    skinId: currentSkin.id,
-    hasKawaiiHat: readHatState(false),
-    hasConicalHat: readHatState(false)
-  });
-  renderPublicRooms();
-  renderStagingAndPresence();
-};
+if (roomSearchInputEl) roomSearchInputEl.addEventListener('input', renderPublicRooms);
+
+const btnRefreshRoomsEl = document.getElementById('btn-refresh-rooms');
+if (btnRefreshRoomsEl) {
+  btnRefreshRoomsEl.onclick = () => {
+    sendSocket({
+      type: 'hello',
+      token: authToken,
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasKawaiiHat: readHatState(false),
+      hasConicalHat: readHatState(false)
+    });
+    renderPublicRooms();
+    renderStagingAndPresence();
+  };
+}
 
 window.joinServerRoom = function(roomId) {
   markUserInteraction();
@@ -2099,7 +1963,7 @@ window.joinServerRoom = function(roomId) {
   syncPlayerNameFromLobbyInput();
   isRoomHost = false;
   if (!sendSocket({ type: 'joinRoom', roomId })) {
-    pushChat('Sistema', 'Verifique se o servidor está online para entrar na sala.', 'sys');
+    pushChat('Sistema', 'Verifica se o servidor está online para entrar na sala.', 'sys');
   }
 };
 
@@ -2111,11 +1975,12 @@ function createRoomAction() {
   const isHardcore = Boolean(ARENAS[roomConfig.mapIdx]?.hardcore);
   const title = isHardcore ? `Hardcore • ${playerDisplayName}` : `Sala de ${playerDisplayName}`;
   if (!sendSocket({ type: 'createRoom', title, mapIdx: roomConfig.mapIdx, rounds: roomConfig.totalRounds })) {
-    pushChat('Sistema', 'Verifique se o servidor está online para criar a sala.', 'sys');
+    pushChat('Sistema', 'Verifica se o servidor está online para criar a sala.', 'sys');
   }
 }
 
-document.getElementById('btn-start-room-fight').onclick = createRoomAction;
+const btnStartRoomFightEl = document.getElementById('btn-start-room-fight');
+if (btnStartRoomFightEl) btnStartRoomFightEl.onclick = createRoomAction;
 
 /* ================= TRANSIÇÃO LOBBY / BATALHA ================= */
 let roundNumber = 1;
@@ -2128,7 +1993,7 @@ let doubleJumpHitCooldown = 0;
 
 function syncBodyModeClasses() {
   document.body.classList.toggle('in-match', gameMode === 'match');
-  lobbyShowcaseEl.classList.toggle('active', gameMode === 'lobby' && lobbyReady);
+  if (lobbyShowcaseEl) lobbyShowcaseEl.classList.toggle('active', gameMode === 'lobby' && lobbyReady);
   if (gameMode !== 'lobby') {
     closeRoomsModal();
     closeSkinShopModal();
@@ -2147,18 +2012,16 @@ function enterLobbyMode(showWelcome = true) {
   doubleJumpHitCooldown = 0;
   player.trail = [];
 
-  lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+  if (lobbyWinsChipEl) lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
   syncSoundButtons();
-  if (typeof renderLobbySkins === 'function') renderLobbySkins();
+  renderLobbySkins();
   renderCreateRoomOptions();
   renderPublicRooms();
   renderStagingAndPresence();
   syncBodyModeClasses();
   updateHUD(true);
 
-  if (showWelcome) {
-    showBanner('LOBBY PRONTO', 'Gerencie suas cores e o Kawaii Hat ou entre em uma sala.', 1200);
-  }
+  if (showWelcome) showBanner('LOBBY PRONTO', 'Gere as tuas cores e o Kawaii Hat ou entra numa sala.', 1200);
 }
 
 function resetPositionsForRound() {
@@ -2223,37 +2086,40 @@ function applyServerRoomMatch(room) {
   pushChat('Sistema', `Partida iniciada em "${roomConfig.roomLabel}" (${currentArena.name}).`, 'sys');
 }
 
-document.getElementById('hud-buttons').innerHTML = `
-  <button type="button" class="ui-btn" id="hud-leave-room">Voltar ao Lobby</button>
-  <button type="button" class="ui-btn" id="hud-toggle-sound">Som: On</button>
-`;
-document.getElementById('hud-leave-room').onclick = () => {
-  markUserInteraction();
-  currentStagingRoom = null;
-  sendSocket({ type: 'leaveRoom' });
-  enterLobbyMode(true);
-};
-document.getElementById('hud-toggle-sound').onclick = toggleSound;
+const hudButtonsEl = document.getElementById('hud-buttons');
+if (hudButtonsEl) {
+  hudButtonsEl.innerHTML = `
+    <button type="button" class="ui-btn" id="hud-leave-room">Voltar ao Lobby</button>
+    <button type="button" class="ui-btn" id="hud-toggle-sound">Som: On</button>
+  `;
+  const leaveBtn = document.getElementById('hud-leave-room');
+  const soundBtn = document.getElementById('hud-toggle-sound');
+  if (leaveBtn) {
+    leaveBtn.onclick = () => {
+      markUserInteraction();
+      currentStagingRoom = null;
+      sendSocket({ type: 'leaveRoom' });
+      enterLobbyMode(true);
+    };
+  }
+  if (soundBtn) soundBtn.onclick = toggleSound;
+}
 
 function syncRivalFromPeers() {
   if (gameMode === 'match' && remotePeers.length > 0) {
     const peer = remotePeers[0];
     const sk = getSkinById(peer.skinId);
-    const rawHat = peer.hasKawaiiHat !== undefined && peer.hasKawaiiHat !== null
-      ? peer.hasKawaiiHat
-      : peer.hasConicalHat;
+    const rawHat = peer.hasKawaiiHat !== undefined && peer.hasKawaiiHat !== null ? peer.hasKawaiiHat : peer.hasConicalHat;
     rival.name = peer.name || 'Oponente';
     rival.skinId = sk.id;
-    rival.hasKawaiiHat = rawHat !== undefined && rawHat !== null
-      ? parseClientBoolean(rawHat, false)
-      : false;
+    rival.hasKawaiiHat = rawHat !== undefined && rawHat !== null ? parseClientBoolean(rawHat, false) : false;
     rival.hasConicalHat = rival.hasKawaiiHat;
     rival.body = sk.body;
     rival.ear = sk.ear;
     rival.hat = sk.hat;
     rival.hatShade = sk.hatShade;
   } else if (gameMode === 'match') {
-    rival.name = 'Aguardando...';
+    rival.name = 'A aguardar...';
     rival.hasKawaiiHat = false;
     rival.hasConicalHat = false;
   }
@@ -2293,8 +2159,11 @@ function addFloatingText(x, y, text, color = '#fff') {
 
 function showBanner(title, sub, durationMs = 1500) {
   const b = document.getElementById('duel-banner');
-  document.getElementById('banner-title').textContent = title;
-  document.getElementById('banner-sub').textContent = sub;
+  if (!b) return;
+  const titleEl = document.getElementById('banner-title');
+  const subEl = document.getElementById('banner-sub');
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) subEl.textContent = sub;
   b.classList.add('show');
   clearTimeout(showBanner._t);
   if (durationMs > 0) showBanner._t = setTimeout(() => b.classList.remove('show'), durationMs);
@@ -2415,20 +2284,15 @@ function finishRoundByFall(fallenIsPlayer) {
     const playerWonMatch = playerRoundWins > rivalRoundWins;
     if (playerWonMatch) {
       player.matchWins++;
-      lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+      if (lobbyWinsChipEl) lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
       renderGlobalRanking();
-      sendSocket({
-        type: 'pvpWin',
-        token: authToken,
-        winnerName: playerDisplayName,
-        matchWins: player.matchWins
-      });
+      sendSocket({ type: 'pvpWin', token: authToken, winnerName: playerDisplayName, matchWins: player.matchWins });
       savePlayerProgress(true);
       fetchGlobalRankingFromServer();
-      showBanner('VITÓRIA NA PARTIDA!', `Placar final: ${playerRoundWins} x ${rivalRoundWins}. +1 Vitória salva no ranking!`, 1800);
+      showBanner('VITÓRIA NA PARTIDA!', `Resultado final: ${playerRoundWins} x ${rivalRoundWins}. +1 Vitória guardada no ranking!`, 1800);
     } else {
       rival.matchWins++;
-      showBanner('DERROTA NA PARTIDA', `${rival.name} venceu ${rivalRoundWins} x ${playerRoundWins}. Voltando ao Lobby...`, 1800);
+      showBanner('DERROTA NA PARTIDA', `${rival.name} venceu ${rivalRoundWins} x ${playerRoundWins}. A voltar ao Lobby...`, 1800);
     }
     updateHUD(true);
 
@@ -2562,10 +2426,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     fighter.vx = fighter.dashDirX * spd;
     fighter.vy = fighter.dashDirY * spd * 0.78;
     if (isPlayer) {
-      fighter.trail.push({
-        x: fighter.x, y: fighter.y, alpha: 0.5,
-        color: fighter.isDoubleDashActive ? '#fde047' : currentSkin.body
-      });
+      fighter.trail.push({ x: fighter.x, y: fighter.y, alpha: 0.5, color: fighter.isDoubleDashActive ? '#fde047' : currentSkin.body });
       if (fighter.trail.length > 5) fighter.trail.shift();
     }
     if (fighter.dashTimer <= 0) fighter.isDoubleDashActive = false;
@@ -2654,9 +2515,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     }
   }
 
-  if (wasGround && !fighter.onGround && fighter.vy >= 0) {
-    fighter.coyoteTimer = PHYSICS.coyoteTime;
-  }
+  if (wasGround && !fighter.onGround && fighter.vy >= 0) fighter.coyoteTimer = PHYSICS.coyoteTime;
 
   if (gameMode === 'match' && fighter.y + fighter.h / 2 >= currentArena.abyssY) {
     finishRoundByFall(isPlayer);
@@ -2693,10 +2552,12 @@ const activeSlidePointers = new Map();
 
 function clearTouchInputs() {
   activeSlidePointers.clear();
-  btnLeftEl.classList.remove('pressed');
-  btnRightEl.classList.remove('pressed');
-  document.getElementById('btn-jump').classList.remove('pressed');
-  document.getElementById('btn-dash').classList.remove('pressed');
+  if (btnLeftEl) btnLeftEl.classList.remove('pressed');
+  if (btnRightEl) btnRightEl.classList.remove('pressed');
+  const jumpBtn = document.getElementById('btn-jump');
+  const dashBtn = document.getElementById('btn-dash');
+  if (jumpBtn) jumpBtn.classList.remove('pressed');
+  if (dashBtn) dashBtn.classList.remove('pressed');
 }
 
 function syncSlideButtonsVisual() {
@@ -2705,21 +2566,23 @@ function syncSlideButtonsVisual() {
     if (dir === -1) leftPressed = true;
     else if (dir === 1) rightPressed = true;
   }
-  btnLeftEl.classList.toggle('pressed', leftPressed);
-  btnRightEl.classList.toggle('pressed', rightPressed);
+  if (btnLeftEl) btnLeftEl.classList.toggle('pressed', leftPressed);
+  if (btnRightEl) btnRightEl.classList.toggle('pressed', rightPressed);
 }
 
 function getButtonDirAtPoint(clientX, clientY) {
   const hit = document.elementFromPoint(clientX, clientY);
-  if (hit) {
+  if (hit && btnLeftEl && btnRightEl) {
     if (hit === btnLeftEl || btnLeftEl.contains(hit)) return -1;
     if (hit === btnRightEl || btnRightEl.contains(hit)) return 1;
   }
-  const lRect = btnLeftEl.getBoundingClientRect();
-  const rRect = btnRightEl.getBoundingClientRect();
-  if (clientY >= lRect.top - 32 && clientY <= lRect.bottom + 32) {
-    if (clientX >= lRect.left - 24 && clientX <= lRect.right + 8) return -1;
-    if (clientX > lRect.right + 8 && clientX <= rRect.right + 24) return 1;
+  if (btnLeftEl && btnRightEl) {
+    const lRect = btnLeftEl.getBoundingClientRect();
+    const rRect = btnRightEl.getBoundingClientRect();
+    if (clientY >= lRect.top - 32 && clientY <= lRect.bottom + 32) {
+      if (clientX >= lRect.left - 24 && clientX <= lRect.right + 8) return -1;
+      if (clientX > lRect.right + 8 && clientX <= rRect.right + 24) return 1;
+    }
   }
   return 0;
 }
@@ -2747,20 +2610,22 @@ function handleSlidePointerUp(e) {
   syncSlideButtonsVisual();
 }
 
-btnLeftEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, -1));
-btnRightEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, 1));
-btnLeftEl.addEventListener('pointermove', handleSlidePointerMove);
-btnRightEl.addEventListener('pointermove', handleSlidePointerMove);
-btnLeftEl.addEventListener('pointerup', handleSlidePointerUp);
-btnRightEl.addEventListener('pointerup', handleSlidePointerUp);
-btnLeftEl.addEventListener('pointercancel', handleSlidePointerUp);
-btnRightEl.addEventListener('pointercancel', handleSlidePointerUp);
+if (btnLeftEl) {
+  btnLeftEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, -1));
+  btnLeftEl.addEventListener('pointermove', handleSlidePointerMove);
+  btnLeftEl.addEventListener('pointerup', handleSlidePointerUp);
+  btnLeftEl.addEventListener('pointercancel', handleSlidePointerUp);
+}
+if (btnRightEl) {
+  btnRightEl.addEventListener('pointerdown', e => handleSlidePointerDown(e, 1));
+  btnRightEl.addEventListener('pointermove', handleSlidePointerMove);
+  btnRightEl.addEventListener('pointerup', handleSlidePointerUp);
+  btnRightEl.addEventListener('pointercancel', handleSlidePointerUp);
+}
 window.addEventListener('pointerup', handleSlidePointerUp);
 window.addEventListener('pointercancel', handleSlidePointerUp);
 window.addEventListener('blur', clearTouchInputs);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearTouchInputs();
-});
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTouchInputs(); });
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
@@ -2793,6 +2658,7 @@ window.addEventListener('keyup', e => {
 
 function bindPulse(id, fn) {
   const el = document.getElementById(id);
+  if (!el) return;
   el.addEventListener('pointerdown', e => {
     if (gameMode !== 'match') return;
     markUserInteraction();
@@ -2847,27 +2713,35 @@ function updateHUD(force = false) {
   const isJumpReady = djCd <= 0;
   const jumpPct = Math.round(Math.max(0, Math.min(100, (1 - djCd / PHYSICS.doubleJumpCooldown) * 100)));
 
-  hudEls.btnDash.classList.toggle('special-ready', isDashReady);
-  hudEls.btnDash.classList.toggle('cooling', !isDashReady);
-  hudEls.dashCooldownLabel.textContent = isDashReady ? '2X DASH' : `${ddCd.toFixed(1)}s`;
-  hudEls.dashFill.style.width = `${dashPct}%`;
-  hudEls.dashFill.style.background = isDashReady ? 'linear-gradient(90deg, #eab308, #fde047)' : 'linear-gradient(90deg, #0284c7, #38bdf8)';
-  hudEls.dashTxt.textContent = isDashReady ? '2X Pronto!' : `${ddCd.toFixed(1)}s`;
+  if (hudEls.btnDash) {
+    hudEls.btnDash.classList.toggle('special-ready', isDashReady);
+    hudEls.btnDash.classList.toggle('cooling', !isDashReady);
+  }
+  if (hudEls.dashCooldownLabel) hudEls.dashCooldownLabel.textContent = isDashReady ? '2X DASH' : `${ddCd.toFixed(1)}s`;
+  if (hudEls.dashFill) {
+    hudEls.dashFill.style.width = `${dashPct}%`;
+    hudEls.dashFill.style.background = isDashReady ? 'linear-gradient(90deg, #eab308, #fde047)' : 'linear-gradient(90deg, #0284c7, #38bdf8)';
+  }
+  if (hudEls.dashTxt) hudEls.dashTxt.textContent = isDashReady ? '2X Pronto!' : `${ddCd.toFixed(1)}s`;
 
-  hudEls.btnJump.classList.toggle('special-ready', isJumpReady);
-  hudEls.btnJump.classList.toggle('cooling', !isJumpReady);
-  hudEls.jumpCooldownLabel.textContent = isJumpReady ? '2X PULO' : `${djCd.toFixed(1)}s`;
-  hudEls.jumpSpecialFill.style.width = `${jumpPct}%`;
-  hudEls.jumpSpecialFill.style.background = isJumpReady ? 'linear-gradient(90deg, #eab308, #fde047)' : 'linear-gradient(90deg, #0284c7, #38bdf8)';
-  hudEls.jumpTxt.textContent = isJumpReady ? '2X Pronto!' : `${djCd.toFixed(1)}s`;
+  if (hudEls.btnJump) {
+    hudEls.btnJump.classList.toggle('special-ready', isJumpReady);
+    hudEls.btnJump.classList.toggle('cooling', !isJumpReady);
+  }
+  if (hudEls.jumpCooldownLabel) hudEls.jumpCooldownLabel.textContent = isJumpReady ? '2X PULO' : `${djCd.toFixed(1)}s`;
+  if (hudEls.jumpSpecialFill) {
+    hudEls.jumpSpecialFill.style.width = `${jumpPct}%`;
+    hudEls.jumpSpecialFill.style.background = isJumpReady ? 'linear-gradient(90deg, #eab308, #fde047)' : 'linear-gradient(90deg, #0284c7, #38bdf8)';
+  }
+  if (hudEls.jumpTxt) hudEls.jumpTxt.textContent = isJumpReady ? '2X Pronto!' : `${djCd.toFixed(1)}s`;
 
-  hudEls.playerName.textContent = playerDisplayName;
-  hudEls.modeBadge.textContent = roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`;
-  hudEls.roomCfg.textContent = `${currentArena.name} • ${roomConfig.totalRounds}R`;
-  hudEls.bounces.textContent = player.bounces;
-  hudEls.rivalName.textContent = rival.name;
-  hudEls.score.textContent = `${playerRoundWins} - ${rivalRoundWins}`;
-  hudEls.matchWins.textContent = player.matchWins;
+  if (hudEls.playerName) hudEls.playerName.textContent = playerDisplayName;
+  if (hudEls.modeBadge) hudEls.modeBadge.textContent = roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`;
+  if (hudEls.roomCfg) hudEls.roomCfg.textContent = `${currentArena.name} • ${roomConfig.totalRounds}R`;
+  if (hudEls.bounces) hudEls.bounces.textContent = player.bounces;
+  if (hudEls.rivalName) hudEls.rivalName.textContent = rival.name;
+  if (hudEls.score) hudEls.score.textContent = `${playerRoundWins} - ${rivalRoundWins}`;
+  if (hudEls.matchWins) hudEls.matchWins.textContent = player.matchWins;
 }
 
 function update(dt, now) {
@@ -2946,7 +2820,7 @@ function loop(now) {
 }
 
 syncSoundButtons();
-if (typeof renderLobbySkins === 'function') renderLobbySkins();
+renderLobbySkins();
 renderCreateRoomOptions();
 renderPublicRooms();
 renderStagingAndPresence();
