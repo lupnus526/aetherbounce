@@ -417,24 +417,44 @@ function renderLobbySkins() {
   }
 }
 
-window.equipItemFromLobby = async function(id) {
+async function applyEquippedSkin(id, persist = true) {
   const item = getItemById(id);
   if (!item) return;
+
   item.unlocked = true;
   currentSkin = item;
   previewSkin = item;
+
+  if (heroSkinLabelEl) heroSkinLabelEl.textContent = item.name;
+  const titleEl = document.getElementById('shop-active-skin-title');
+  if (titleEl) titleEl.textContent = item.name;
+
+  drawHeroShowcaseCanvas(performance.now() * 0.001);
   renderLobbySkins();
-  sendSocket({
-    type: 'hello',
-    token: authToken,
-    name: playerDisplayName,
-    skinId: currentSkin.id,
-    hasKawaiiHat: false,
-    hasConicalHat: false
-  });
-  if (typeof savePlayerProgress === 'function') {
-    await savePlayerProgress(true, { skinId: item.id, currentSkinId: item.id, equippedId: item.id });
+
+  if (typeof sendSocket === 'function') {
+    sendSocket({
+      type: 'hello',
+      token: authToken,
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      hasKawaiiHat: false,
+      hasConicalHat: false
+    });
   }
+
+  if (persist && typeof savePlayerProgress === 'function') {
+    await savePlayerProgress(true, {
+      skinId: item.id,
+      currentSkinId: item.id,
+      equippedId: item.id,
+      coins: playerCoins
+    });
+  }
+}
+
+window.equipItemFromLobby = async function(id) {
+  await applyEquippedSkin(id, true);
 };
 
 function getItemsForCurrentTab() {
@@ -459,7 +479,13 @@ function renderSkinShopModal() {
 
   const btnEquipPreviewEl = document.getElementById('btn-equip-preview');
   if (btnEquipPreviewEl) {
-    btnEquipPreviewEl.style.display = activeShopSection === 'mine' ? '' : 'none';
+    btnEquipPreviewEl.style.display = '';
+    btnEquipPreviewEl.disabled = false;
+    btnEquipPreviewEl.onclick = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      applyEquippedSkin(previewSkin?.id || currentSkin.id, true);
+    };
   }
 
   const titleEl = document.getElementById('shop-active-skin-title');
@@ -543,36 +569,8 @@ window.buyItemInShop = async function(id) {
 
 window.equipItemFromShop = async function(id) {
   if (typeof markUserInteraction === 'function') markUserInteraction();
-
-  const item = getItemById(id);
-  if (!item) return;
-
-  item.unlocked = true;
-  currentSkin = item;
-  previewSkin = item;
-
-  if (heroSkinLabelEl) heroSkinLabelEl.textContent = item.name;
-  drawHeroShowcaseCanvas(performance.now() * 0.001);
-  renderLobbySkins();
-
-  sendSocket({
-    type: 'hello',
-    token: authToken,
-    name: playerDisplayName,
-    skinId: currentSkin.id,
-    hasKawaiiHat: false,
-    hasConicalHat: false
-  });
-
+  await applyEquippedSkin(id, true);
   if (typeof playTone === 'function') playTone(540, 'sine', 0.09, 0.06, 120);
-  if (typeof savePlayerProgress === 'function') {
-    await savePlayerProgress(true, {
-      skinId: item.id,
-      currentSkinId: item.id,
-      equippedId: item.id,
-      coins: playerCoins
-    });
-  }
 };
 
 window.rotateShopPreview360 = function() {
@@ -593,6 +591,31 @@ window.setShopSectionTab = function(sectionName) {
 window.equipSkinFromShop = function(id) {
   window.equipItemFromShop(id);
 };
+
+/* Captura de cliques em cards/botões do modal mesmo que o HTML use marcação antiga */
+document.addEventListener('click', e => {
+  const modal = document.getElementById('skin-shop-modal-backdrop');
+  if (!modal || !modal.classList.contains('open')) return;
+
+  const card = e.target.closest('[data-skin-id], .shop-skin-item, .shop-card, [class*="skin"]');
+  if (!card) return;
+
+  const rawText = (card.textContent || '').toLowerCase();
+  const skinId =
+    card.dataset?.skinId ||
+    (rawText.includes('elfo arqueiro') ? 'elfo_arqueiro_sheet' : null) ||
+    ((rawText.includes('chibi clássico') || rawText.includes('chibi classico')) ? 'chibi_default' : null);
+
+  if (!skinId) return;
+
+  const clickedBtn = e.target.closest('button');
+  const isEquipAction = clickedBtn && /equipar|usar|selecionar/i.test(clickedBtn.textContent || '');
+  if (isEquipAction || e.detail === 2) {
+    e.preventDefault();
+    e.stopPropagation();
+    applyEquippedSkin(skinId, true);
+  }
+}, true);
 
 function openSkinShopModal() {
   closeRankingModal();
