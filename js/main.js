@@ -30,6 +30,59 @@ const SKINS = SPRITE_SKINS;
 const DEFAULT_BASE_MODEL = SPRITE_SKINS[0];
 const INITIAL_PLAYER_COINS = 1000;
 
+const SAFE_AUTH_TOKEN_KEY = typeof AUTH_TOKEN_KEY !== 'undefined' ? AUTH_TOKEN_KEY : 'eldash_auth_token';
+const SAFE_STATE_SEND_INTERVAL = typeof STATE_SEND_INTERVAL !== 'undefined' ? STATE_SEND_INTERVAL : 65;
+const SAFE_MAX_PARTICLES = typeof MAX_PARTICLES !== 'undefined' ? MAX_PARTICLES : 120;
+
+const SAFE_PHYSICS = typeof PHYSICS !== 'undefined' ? PHYSICS : {
+  gravity: 1350,
+  maxRunSpeed: 310,
+  moveAccel: 2200,
+  airAccel: 1500,
+  friction: 1850,
+  jumpForce: 540,
+  coyoteTime: 0.12,
+  jumpBuffer: 0.12,
+  wallSlideMaxSpeed: 190,
+  minFallForWj: 140,
+  wjChargeWindow: 0.35,
+  wjJumpVy: 520,
+  wjPushVx: 320,
+  doubleJumpForce: 560,
+  doubleJumpCooldown: 15,
+  doubleJumpAnimTimer: 0.35,
+  doubleJumpAttackWindow: 0.35,
+  doubleJumpKnockbackX: 460,
+  doubleJumpKnockbackY: -360,
+  dashSpeed: 640,
+  dashDuration: 0.16,
+  dashCooldown: 1.2,
+  dashKnockbackX: 380,
+  dashKnockbackY: -280,
+  doubleDashSpeed: 760,
+  doubleDashDuration: 0.2,
+  doubleDashCooldown: 10,
+  doubleDashKnockbackX: 520,
+  doubleDashKnockbackY: -400,
+  overJumpBoostVx: 240,
+  overJumpBoostVy: 480
+};
+
+if (typeof window.roomConfig === 'undefined') {
+  window.roomConfig = { mapIdx: 0, totalRounds: 4, roomLabel: 'Sala Principal' };
+}
+const roomConfig = window.roomConfig;
+
+if (typeof window.camera === 'undefined') {
+  window.camera = { x: 0, y: 0, zoom: 1, shake: 0 };
+}
+const camera = window.camera;
+
+if (typeof window.activePlatforms === 'undefined') {
+  window.activePlatforms = [];
+}
+let activePlatforms = window.activePlatforms;
+
 let playerCoins = INITIAL_PLAYER_COINS;
 let currentSkin = DEFAULT_BASE_MODEL;
 let hasKawaiiHat = false;
@@ -78,6 +131,33 @@ function safeEscapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function getArenasSafe() {
+  return (typeof ARENAS !== 'undefined' && Array.isArray(ARENAS) && ARENAS.length > 0)
+    ? ARENAS
+    : [{
+        name: 'Fenda da Floresta',
+        theme: 'forest',
+        width: 1140,
+        height: 640,
+        startFloorY: 500,
+        abyssY: 565,
+        pSpawnX: 300,
+        rSpawnX: 840,
+        hardcore: false
+      }];
+}
+
+function safeResolveApiBaseUrl() {
+  if (typeof resolveApiBaseUrl === 'function') return resolveApiBaseUrl();
+  return window.location.origin;
+}
+
+function safeGetServerWsUrl() {
+  if (typeof getServerWsUrl === 'function') return getServerWsUrl();
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}`;
 }
 
 /* =============== REGRAS DE CONTA E LIMPEZA DE ABAS REMOVIDAS =============== */
@@ -735,7 +815,7 @@ async function fetchGlobalRankingFromServer(force = false) {
   sendSocket({ type: 'getRanking' });
   if (!rankingEndpointAvailable && !force) return;
   try {
-    const apiUrl = resolveApiBaseUrl();
+    const apiUrl = safeResolveApiBaseUrl();
     const res = await fetch(`${apiUrl}/api/ranking`);
     if (res.status === 404) {
       rankingEndpointAvailable = false;
@@ -777,7 +857,7 @@ if (rankingModalBackdropEl) {
 
 /* ================= LOOP PRINCIPAL, AUTH, WEBSOCKET, SALAS & CONTROLES ================= */
 const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+const ctx = canvas ? canvas.getContext('2d', { alpha: false, desynchronized: true }) : null;
 
 let W = 800;
 let H = 600;
@@ -812,25 +892,31 @@ const rival = {
 const particles = [];
 const floatingTexts = [];
 
+function safeIsMobileDevice() {
+  if (typeof isMobileDevice === 'function') return isMobileDevice();
+  return window.innerWidth <= 900 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
 function handleResize() {
+  if (!canvas || !ctx) return;
   W = Math.max(320, window.innerWidth || 800);
   H = Math.max(240, window.innerHeight || 600);
-  const maxDpr = isMobileDevice() ? 1.5 : 2;
+  const maxDpr = safeIsMobileDevice() ? 1.5 : 2;
   dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  rebuildBackgroundCache();
-  updateCamera(1, true);
+  if (typeof rebuildBackgroundCache === 'function') rebuildBackgroundCache();
+  if (typeof updateCamera === 'function') updateCamera(1, true);
 }
 handleResize();
 window.addEventListener('resize', handleResize);
 window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
 
 async function lockLandscapeAndFullscreen() {
-  if (!isMobileDevice()) return;
+  if (!safeIsMobileDevice()) return;
   try {
     const docEl = document.documentElement;
     if (!document.fullscreenElement && docEl.requestFullscreen) {
@@ -908,7 +994,7 @@ function playTone(freq, type, duration, vol = 0.07, slide = 0) {
 }
 
 /* ================= AUTENTICAÇÃO & PERSISTÊNCIA ================= */
-let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
+let authToken = localStorage.getItem(SAFE_AUTH_TOKEN_KEY) || '';
 let authMode = 'login';
 let saveProgressTimer = null;
 let forcedLogoutPending = false;
@@ -944,10 +1030,6 @@ if (tabAuthRegisterEl) tabAuthRegisterEl.addEventListener('click', () => { markU
 
 function resolveSkinItem(skinId) {
   return typeof getSkinById === 'function' ? getSkinById(skinId) : currentSkin;
-}
-
-function readHatState() {
-  return false;
 }
 
 function writeHatState() {
@@ -998,7 +1080,7 @@ function hydratePlayerFromServer(profile) {
 
 async function savePlayerProgress(immediate = false, extraPayload = {}) {
   if (!authToken) return;
-  const apiUrl = resolveApiBaseUrl();
+  const apiUrl = safeResolveApiBaseUrl();
 
   const doSave = async () => {
     const unlockedIds = getAllCatalogItems().filter(item => Boolean(item.unlocked)).map(item => item.id);
@@ -1075,7 +1157,7 @@ function enterAuthenticatedLobby() {
 function handleForceLogout(reason = 'A tua conta foi ligada noutro dispositivo.') {
   forcedLogoutPending = true;
   authToken = '';
-  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(SAFE_AUTH_TOKEN_KEY);
   resetLocalCatalogAndWallet();
   player.matchWins = 0;
   remotePeers = [];
@@ -1114,7 +1196,7 @@ function logoutAccount() {
   markUserInteraction();
   forcedLogoutPending = false;
   authToken = '';
-  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(SAFE_AUTH_TOKEN_KEY);
   resetLocalCatalogAndWallet();
   player.matchWins = 0;
   currentStagingRoom = null;
@@ -1139,7 +1221,7 @@ if (btnLogoutEl) btnLogoutEl.addEventListener('click', logoutAccount);
 
 async function tryAutoLoginWithSavedToken() {
   if (!authToken || forcedLogoutPending) return;
-  const apiUrl = resolveApiBaseUrl();
+  const apiUrl = safeResolveApiBaseUrl();
   setAuthFeedback('A restaurar sessão guardada...', true);
   if (btnPlayStartEl) btnPlayStartEl.disabled = true;
 
@@ -1154,7 +1236,7 @@ async function tryAutoLoginWithSavedToken() {
   } catch (err) {
     console.warn('Auto-login falhou:', err);
     authToken = '';
-    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(SAFE_AUTH_TOKEN_KEY);
     if (!forcedLogoutPending) setAuthFeedback('');
   } finally {
     if (btnPlayStartEl) btnPlayStartEl.disabled = false;
@@ -1176,7 +1258,7 @@ async function handleAuthSubmit(e) {
   setAuthFeedback(authMode === 'login' ? 'A entrar...' : 'A criar conta...', true);
 
   try {
-    const apiUrl = resolveApiBaseUrl();
+    const apiUrl = safeResolveApiBaseUrl();
     const endpoint = authMode === 'login' ? '/api/login' : '/api/register';
     const res = await fetch(`${apiUrl}${endpoint}`, {
       method: 'POST',
@@ -1191,7 +1273,7 @@ async function handleAuthSubmit(e) {
     }
 
     authToken = data.token;
-    localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+    localStorage.setItem(SAFE_AUTH_TOKEN_KEY, authToken);
     hydratePlayerFromServer(data.user || data.player || { username });
     setAuthFeedback('');
     enterAuthenticatedLobby();
@@ -1248,6 +1330,7 @@ const lobbyToggleSoundEl = document.getElementById('lobby-toggle-sound');
 if (lobbyToggleSoundEl) lobbyToggleSoundEl.addEventListener('click', toggleSound);
 
 function openRoomsModal(defaultTab = 'create') {
+  if (gameMode === 'match') return;
   markUserInteraction();
   closeSkinShopModal();
   closeRankingModal();
@@ -1360,7 +1443,7 @@ function connectSocket() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
   setChatStatus('A ligar...', false);
   try {
-    ws = new WebSocket(getServerWsUrl());
+    ws = new WebSocket(safeGetServerWsUrl());
   } catch (e) {
     setChatStatus('Offline', false);
     return;
@@ -1421,11 +1504,18 @@ function connectSocket() {
     if (data.type === 'roomUpdated' && data.room) {
       currentStagingRoom = data.room;
       isRoomHost = data.room.hostId === mySocketId;
-      roomConfig.mapIdx = Math.max(0, Math.min(ARENAS.length - 1, Number(data.room.mapIdx) || 0));
+      const arenas = getArenasSafe();
+      roomConfig.mapIdx = Math.max(0, Math.min(arenas.length - 1, Number(data.room.mapIdx) || 0));
       roomConfig.totalRounds = Math.max(1, Math.min(8, Number(data.room.rounds) || 4));
       roomConfig.roomLabel = data.room.title || `Sala de ${playerDisplayName}`;
       updateLobbySelectionTexts();
       renderStagingAndPresence();
+
+      if (gameMode === 'match' || data.room.status === 'playing') {
+        closeRoomsModal();
+        return;
+      }
+
       if (gameMode === 'lobby' && roomsModalBackdropEl && !roomsModalBackdropEl.classList.contains('open')) {
         roomsModalBackdropEl.classList.add('open');
       }
@@ -1434,7 +1524,8 @@ function connectSocket() {
     if (data.type === 'roomInvite') {
       if (gameMode === 'match') return;
       pendingInvite = data;
-      const mapName = ARENAS[data.mapIdx] ? ARENAS[data.mapIdx].name : 'Arena';
+      const arenas = getArenasSafe();
+      const mapName = arenas[data.mapIdx] ? arenas[data.mapIdx].name : 'Arena';
       if (inviteToastTitleEl) inviteToastTitleEl.textContent = `Convite de ${data.fromName || 'Jogador'}!`;
       if (inviteToastSubEl) inviteToastSubEl.textContent = `Sala "${data.roomTitle || 'Duelo'}" • ${mapName} • ${data.rounds || 4} Rounds`;
       if (inviteToastEl) inviteToastEl.classList.add('show');
@@ -1577,7 +1668,8 @@ function renderStagingAndPresence() {
   if (panelFindRoomEl) panelFindRoomEl.style.display = (!inStaging && lobbyActiveTab === 'find') ? 'block' : 'none';
 
   if (inStaging && currentStagingRoom) {
-    const arena = ARENAS[currentStagingRoom.mapIdx] || ARENAS[0];
+    const arenas = getArenasSafe();
+    const arena = arenas[currentStagingRoom.mapIdx] || arenas[0];
     const titleEl = document.getElementById('staging-room-title');
     const metaEl = document.getElementById('staging-room-meta');
     if (titleEl) titleEl.textContent = currentStagingRoom.title || 'Sala de Espera';
@@ -1678,15 +1770,17 @@ if (btnLeaveStagingRoomEl) {
 }
 
 function updateLobbySelectionTexts() {
-  const arena = ARENAS[roomConfig.mapIdx] || ARENAS[0];
+  const arenas = getArenasSafe();
+  const arena = arenas[roomConfig.mapIdx] || arenas[0];
   const rLabel = `${roomConfig.totalRounds}R`;
   if (lobbySelectedInfoEl) lobbySelectedInfoEl.textContent = `${arena.name} • ${rLabel}`;
   if (lobbyRoomSummaryEl) lobbyRoomSummaryEl.textContent = `Quarto • ${arena.name} (${rLabel})`;
 }
 
 function renderCreateRoomOptions() {
+  const arenas = getArenasSafe();
   if (roomMapListEl) {
-    roomMapListEl.innerHTML = ARENAS.map((a, idx) => `
+    roomMapListEl.innerHTML = arenas.map((a, idx) => `
       <button type="button" class="map-option ${a.hardcore ? 'hardcore' : ''} ${roomConfig.mapIdx === idx ? 'selected' : ''}" onclick="selectRoomMap(${idx})">
         ${safeEscapeHtml(a.name)}
       </button>
@@ -1720,9 +1814,10 @@ window.selectRoomRounds = function(r) {
 
 function renderPublicRooms() {
   if (!publicRoomsListEl) return;
+  const arenas = getArenasSafe();
   const term = (roomSearchInputEl ? roomSearchInputEl.value : '').trim().toLowerCase();
   const filtered = serverRooms.filter(r => {
-    const mapName = (ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : '').toLowerCase();
+    const mapName = (arenas[r.mapIdx] ? arenas[r.mapIdx].name : '').toLowerCase();
     return !term ||
       String(r.title || '').toLowerCase().includes(term) ||
       String(r.host || '').toLowerCase().includes(term) ||
@@ -1735,7 +1830,7 @@ function renderPublicRooms() {
   }
 
   publicRoomsListEl.innerHTML = filtered.map(r => {
-    const mapName = ARENAS[r.mapIdx] ? ARENAS[r.mapIdx].name : 'Arena';
+    const mapName = arenas[r.mapIdx] ? arenas[r.mapIdx].name : 'Arena';
     const stageBadge = r.status === 'playing' ? 'Em jogo' : 'Em espera';
     return `
       <div class="room-item">
@@ -1782,7 +1877,8 @@ function createRoomAction() {
   lockLandscapeAndFullscreen();
   syncPlayerNameFromLobbyInput();
   isRoomHost = true;
-  const isHardcore = Boolean(ARENAS[roomConfig.mapIdx]?.hardcore);
+  const arenas = getArenasSafe();
+  const isHardcore = Boolean(arenas[roomConfig.mapIdx]?.hardcore);
   const title = isHardcore ? `Hardcore • ${playerDisplayName}` : `Sala de ${playerDisplayName}`;
   if (!sendSocket({ type: 'createRoom', title, mapIdx: roomConfig.mapIdx, rounds: roomConfig.totalRounds })) {
     pushChat('Sistema', 'Verifica se o servidor está online para criar a sala.', 'sys');
@@ -1802,7 +1898,7 @@ let dashHitCooldown = 0;
 let doubleJumpHitCooldown = 0;
 
 function clearLobbyCanvas() {
-  if (!ctx || typeof W === 'undefined' || typeof H === 'undefined') return;
+  if (!ctx || !canvas) return;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1818,7 +1914,11 @@ function syncBodyModeClasses() {
   if (lobbyShowcaseEl) {
     lobbyShowcaseEl.classList.toggle('active', gameMode === 'lobby' && lobbyReady);
   }
-  if (!isMatch) {
+  if (isMatch) {
+    closeRoomsModal();
+    closeSkinShopModal();
+    closeRankingModal();
+  } else {
     clearLobbyCanvas();
     closeRoomsModal();
     closeSkinShopModal();
@@ -1831,6 +1931,7 @@ function enterLobbyMode(showWelcome = true) {
   clearTouchInputs();
   gameMode = 'lobby';
   activePlatforms = [];
+  window.activePlatforms = activePlatforms;
   roundPaused = false;
   matchFinished = false;
   dashHitCooldown = 0;
@@ -1865,16 +1966,17 @@ function enterLobbyMode(showWelcome = true) {
 }
 
 function resetPositionsForRound() {
-  const spawnX = isRoomHost ? currentArena.pSpawnX : currentArena.rSpawnX;
+  const arena = (typeof currentArena !== 'undefined' && currentArena) ? currentArena : getArenasSafe()[0];
+  const spawnX = isRoomHost ? arena.pSpawnX : arena.rSpawnX;
   const spawnFacing = isRoomHost ? 1 : -1;
-  const spawnY = currentArena.startFloorY - player.h * 0.5 - 4;
+  const spawnY = arena.startFloorY - player.h * 0.5 - 4;
   dashHitCooldown = 0;
   doubleJumpHitCooldown = 0;
 
   Object.assign(player, {
     x: spawnX, y: spawnY, vx: 0, vy: 0, facing: spawnFacing,
     onGround: false, onWall: 0, wjWallSide: 0, wjTimer: 0, wjReady: false,
-    coyoteTimer: PHYSICS.coyoteTime, jumpBufferTimer: 0,
+    coyoteTimer: SAFE_PHYSICS.coyoteTime, jumpBufferTimer: 0,
     doubleJumpCooldown: 0, doubleJumpAnimTimer: 0, doubleJumpAttackTimer: 0,
     dashTimer: 0, dashCooldown: 0, isDoubleDashActive: false,
     doubleDashCooldown: 0, staggerTimer: 0, bounceCooldown: 0, trail: []
@@ -1882,15 +1984,22 @@ function resetPositionsForRound() {
 }
 
 function applyServerRoomMatch(room) {
+  const arenas = getArenasSafe();
   currentStagingRoom = null;
   syncPlayerNameFromLobbyInput();
   clearTouchInputs();
   gameMode = 'match';
-  roomConfig.mapIdx = Math.max(0, Math.min(ARENAS.length - 1, Number(room.mapIdx) || 0));
+  closeRoomsModal();
+  closeSkinShopModal();
+  closeRankingModal();
+
+  roomConfig.mapIdx = Math.max(0, Math.min(arenas.length - 1, Number(room.mapIdx) || 0));
   roomConfig.totalRounds = Math.max(1, Math.min(8, Number(room.rounds) || 4));
   roomConfig.roomLabel = room.title || `Sala de ${playerDisplayName}`;
-  currentArena = ARENAS[roomConfig.mapIdx];
-  activePlatforms = buildArenaPlatforms(currentArena);
+  window.currentArena = arenas[roomConfig.mapIdx];
+  currentArena = window.currentArena;
+  activePlatforms = typeof buildArenaPlatforms === 'function' ? buildArenaPlatforms(currentArena) : [];
+  window.activePlatforms = activePlatforms;
 
   roundNumber = 1;
   playerRoundWins = 0;
@@ -1913,7 +2022,7 @@ function applyServerRoomMatch(room) {
     hasConicalHat: false
   });
   syncRivalFromPeers();
-  updateCamera(1, true);
+  if (typeof updateCamera === 'function') updateCamera(1, true);
   updateHUD(true);
 
   showBanner(
@@ -1969,8 +2078,8 @@ function getWinsNeeded(rounds) {
 }
 
 function spawnParticles(x, y, color, count = 10, speed = 170) {
-  const scaledCount = isMobileDevice() ? Math.ceil(count * 0.6) : count;
-  const allowed = Math.min(scaledCount, MAX_PARTICLES - particles.length);
+  const scaledCount = safeIsMobileDevice() ? Math.ceil(count * 0.6) : count;
+  const allowed = Math.min(scaledCount, SAFE_MAX_PARTICLES - particles.length);
   for (let i = 0; i < allowed; i++) {
     const a = Math.random() * 6.283185;
     const s = 35 + Math.random() * speed;
@@ -2001,12 +2110,12 @@ function showBanner(title, sub, durationMs = 1500) {
 
 /* ================= FÍSICA DE COMBATE & MOVIMENTO ================= */
 function requestJump() {
-  player.jumpBufferTimer = PHYSICS.jumpBuffer;
+  player.jumpBufferTimer = SAFE_PHYSICS.jumpBuffer;
 }
 
 function executeJump(fighter, isPlayer = true) {
   if (fighter.onGround || fighter.coyoteTimer > 0) {
-    fighter.vy = -PHYSICS.jumpForce;
+    fighter.vy = -SAFE_PHYSICS.jumpForce;
     fighter.onGround = false;
     fighter.coyoteTimer = 0;
     fighter.jumpBufferTimer = 0;
@@ -2021,8 +2130,8 @@ function executeJump(fighter, isPlayer = true) {
 
   if (fighter.wjReady && fighter.wjTimer > 0) {
     const side = fighter.wjWallSide || fighter.onWall || fighter.facing;
-    fighter.vy = -PHYSICS.wjJumpVy;
-    fighter.vx = -side * PHYSICS.wjPushVx;
+    fighter.vy = -SAFE_PHYSICS.wjJumpVy;
+    fighter.vx = -side * SAFE_PHYSICS.wjPushVx;
     fighter.facing = -side;
     fighter.wjReady = false;
     fighter.wjTimer = 0;
@@ -2036,10 +2145,10 @@ function executeJump(fighter, isPlayer = true) {
   }
 
   if (isPlayer && (fighter.doubleJumpCooldown || 0) <= 0) {
-    fighter.doubleJumpCooldown = PHYSICS.doubleJumpCooldown;
+    fighter.doubleJumpCooldown = SAFE_PHYSICS.doubleJumpCooldown;
     fighter.doubleJumpAnimTimer = 0.35;
-    fighter.doubleJumpAttackTimer = PHYSICS.doubleJumpAttackWindow;
-    fighter.vy = -PHYSICS.doubleJumpForce;
+    fighter.doubleJumpAttackTimer = SAFE_PHYSICS.doubleJumpAttackWindow;
+    fighter.vy = -SAFE_PHYSICS.doubleJumpForce;
     fighter.onGround = false;
     fighter.jumpBufferTimer = 0;
     playTone(580, 'triangle', 0.18, 0.085, 280);
@@ -2057,16 +2166,16 @@ function triggerDash(fighter, dirX, dirY, isPlayer = true) {
   const canUseDoubleDash = isPlayer && fighter.doubleDashCooldown <= 0;
 
   if (canUseDoubleDash) {
-    fighter.doubleDashCooldown = PHYSICS.doubleDashCooldown;
-    fighter.dashCooldown = PHYSICS.dashCooldown;
-    fighter.dashTimer = PHYSICS.doubleDashDuration;
-    fighter.dashSpeedActive = PHYSICS.doubleDashSpeed;
+    fighter.doubleDashCooldown = SAFE_PHYSICS.doubleDashCooldown;
+    fighter.dashCooldown = SAFE_PHYSICS.dashCooldown;
+    fighter.dashTimer = SAFE_PHYSICS.doubleDashDuration;
+    fighter.dashSpeedActive = SAFE_PHYSICS.doubleDashSpeed;
     fighter.isDoubleDashActive = true;
   } else {
     if (fighter.dashCooldown > 0) return;
-    fighter.dashCooldown = PHYSICS.dashCooldown;
-    fighter.dashTimer = PHYSICS.dashDuration;
-    fighter.dashSpeedActive = PHYSICS.dashSpeed;
+    fighter.dashCooldown = SAFE_PHYSICS.dashCooldown;
+    fighter.dashTimer = SAFE_PHYSICS.dashDuration;
+    fighter.dashSpeedActive = SAFE_PHYSICS.dashSpeed;
     fighter.isDoubleDashActive = false;
   }
 
@@ -2098,7 +2207,8 @@ function finishRoundByFall(fallenIsPlayer) {
   roundPaused = true;
   camera.shake = 9;
   playTone(150, 'sawtooth', 0.28, 0.09, -90);
-  spawnParticles(player.x, Math.min(player.y, currentArena.abyssY - 6), '#ef4444', 18, 200);
+  const abyssY = (typeof currentArena !== 'undefined' && currentArena) ? currentArena.abyssY : 565;
+  spawnParticles(player.x, Math.min(player.y, abyssY - 6), '#ef4444', 18, 200);
 
   if (fallenIsPlayer) rivalRoundWins++;
   else playerRoundWins++;
@@ -2172,8 +2282,8 @@ function resolveFighterCollisions(dt) {
         player.isDoubleDashActive = false;
 
         const dirSign = (player.dashDirX >= 0 ? 1 : -1) || (dx >= 0 ? 1 : -1);
-        const kbVx = dirSign * (wasDouble ? PHYSICS.doubleDashKnockbackX : PHYSICS.dashKnockbackX);
-        const kbVy = wasDouble ? PHYSICS.doubleDashKnockbackY : PHYSICS.dashKnockbackY;
+        const kbVx = dirSign * (wasDouble ? SAFE_PHYSICS.doubleDashKnockbackX : SAFE_PHYSICS.dashKnockbackX);
+        const kbVy = wasDouble ? SAFE_PHYSICS.doubleDashKnockbackY : SAFE_PHYSICS.dashKnockbackY;
 
         peer.targetVx = kbVx;
         peer.targetVy = kbVy;
@@ -2196,8 +2306,8 @@ function resolveFighterCollisions(dt) {
         player.doubleJumpAttackTimer = 0;
 
         const dirSign = (dx >= 0 ? 1 : -1) || player.facing || 1;
-        const kbVx = dirSign * PHYSICS.doubleJumpKnockbackX;
-        const kbVy = PHYSICS.doubleJumpKnockbackY;
+        const kbVx = dirSign * SAFE_PHYSICS.doubleJumpKnockbackX;
+        const kbVy = SAFE_PHYSICS.doubleJumpKnockbackY;
 
         peer.targetVx = kbVx;
         peer.targetVy = kbVy;
@@ -2242,7 +2352,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
   fighter.staggerTimer = Math.max(0, Math.min(0.45, (fighter.staggerTimer || 0) - dt));
   if (fighter.wjTimer <= 0) fighter.wjReady = false;
 
-  const spdCap = PHYSICS.maxRunSpeed;
+  const spdCap = SAFE_PHYSICS.maxRunSpeed;
   const effectiveMove = fighter.staggerTimer > 0.25 ? 0 : moveInput;
 
   if (Math.abs(effectiveMove) > 0.05 && fighter.dashTimer <= 0) {
@@ -2251,7 +2361,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
 
   if (fighter.dashTimer > 0) {
     fighter.dashTimer -= dt;
-    const spd = fighter.dashSpeedActive || PHYSICS.dashSpeed;
+    const spd = fighter.dashSpeedActive || SAFE_PHYSICS.dashSpeed;
     fighter.vx = fighter.dashDirX * spd;
     fighter.vy = fighter.dashDirY * spd * 0.78;
     if (isPlayer) {
@@ -2263,21 +2373,21 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
       spawnParticles(fighter.x, fighter.y, fighter.isDoubleDashActive ? '#fde047' : '#38bdf8', fighter.isDoubleDashActive ? 2 : 1, 55);
     }
   } else {
-    const accel = fighter.onGround ? PHYSICS.moveAccel : PHYSICS.airAccel;
+    const accel = fighter.onGround ? SAFE_PHYSICS.moveAccel : SAFE_PHYSICS.airAccel;
     if (Math.abs(effectiveMove) > 0.04) {
       fighter.vx += effectiveMove * accel * dt;
       if (Math.abs(fighter.vx) > spdCap && fighter.staggerTimer <= 0) {
         fighter.vx = Math.sign(fighter.vx) * spdCap;
       }
     } else {
-      const decel = (fighter.staggerTimer > 0 ? PHYSICS.friction * 0.5 : PHYSICS.friction) * dt;
+      const decel = (fighter.staggerTimer > 0 ? SAFE_PHYSICS.friction * 0.5 : SAFE_PHYSICS.friction) * dt;
       if (Math.abs(fighter.vx) <= decel) fighter.vx = 0;
       else fighter.vx -= Math.sign(fighter.vx) * decel;
     }
 
-    fighter.vy += PHYSICS.gravity * dt;
-    if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.wallSlideMaxSpeed) {
-      fighter.vy = PHYSICS.wallSlideMaxSpeed;
+    fighter.vy += SAFE_PHYSICS.gravity * dt;
+    if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > SAFE_PHYSICS.wallSlideMaxSpeed) {
+      fighter.vy = SAFE_PHYSICS.wallSlideMaxSpeed;
     }
   }
 
@@ -2301,24 +2411,24 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
         fighter.x = p.x - fighter.w / 2;
         fighter.vx = 0;
         fighter.onWall = 1;
-        if (!fighter.onGround && prevVy > PHYSICS.minFallForWj) {
-          fighter.wjReady = true; fighter.wjWallSide = 1; fighter.wjTimer = PHYSICS.wjChargeWindow;
+        if (!fighter.onGround && prevVy > SAFE_PHYSICS.minFallForWj) {
+          fighter.wjReady = true; fighter.wjWallSide = 1; fighter.wjTimer = SAFE_PHYSICS.wjChargeWindow;
         }
       } else if (fighter.vx < 0) {
         fighter.x = p.x + p.w + fighter.w / 2;
         fighter.vx = 0;
         fighter.onWall = -1;
-        if (!fighter.onGround && prevVy > PHYSICS.minFallForWj) {
-          fighter.wjReady = true; fighter.wjWallSide = -1; fighter.wjTimer = PHYSICS.wjChargeWindow;
+        if (!fighter.onGround && prevVy > SAFE_PHYSICS.minFallForWj) {
+          fighter.wjReady = true; fighter.wjWallSide = -1; fighter.wjTimer = SAFE_PHYSICS.wjChargeWindow;
         }
       }
     }
   }
 
-  if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > PHYSICS.minFallForWj) {
+  if (fighter.onWall !== 0 && !fighter.onGround && fighter.vy > SAFE_PHYSICS.minFallForWj) {
     fighter.wjReady = true;
     fighter.wjWallSide = fighter.onWall;
-    fighter.wjTimer = Math.max(fighter.wjTimer, PHYSICS.wjChargeWindow);
+    fighter.wjTimer = Math.max(fighter.wjTimer, SAFE_PHYSICS.wjChargeWindow);
   }
 
   const prevBottom = fighter.y + fighter.h / 2;
@@ -2335,7 +2445,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
           fighter.onGround = true;
           fighter.wjReady = false;
           fighter.wjTimer = 0;
-          fighter.coyoteTimer = PHYSICS.coyoteTime;
+          fighter.coyoteTimer = SAFE_PHYSICS.coyoteTime;
         }
       } else if (fighter.vy < 0) {
         fighter.y = p.y + p.h + fighter.h / 2;
@@ -2344,9 +2454,10 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     }
   }
 
-  if (wasGround && !fighter.onGround && fighter.vy >= 0) fighter.coyoteTimer = PHYSICS.coyoteTime;
+  if (wasGround && !fighter.onGround && fighter.vy >= 0) fighter.coyoteTimer = SAFE_PHYSICS.coyoteTime;
 
-  if (gameMode === 'match' && fighter.y + fighter.h / 2 >= currentArena.abyssY) {
+  const abyssY = (typeof currentArena !== 'undefined' && currentArena) ? currentArena.abyssY : 565;
+  if (gameMode === 'match' && fighter.y + fighter.h / 2 >= abyssY) {
     finishRoundByFall(isPlayer);
   }
 }
@@ -2359,8 +2470,8 @@ function checkAirHeadBounce() {
     const dy = peer.y - player.y;
     if (dx < 32 && dy > 6 && dy < 44 && player.vy >= -90) {
       const forwardDir = (peer.x >= player.x ? 1 : -1) * (player.facing || 1);
-      player.vy = -PHYSICS.overJumpBoostVy;
-      player.vx = forwardDir * PHYSICS.overJumpBoostVx;
+      player.vy = -SAFE_PHYSICS.overJumpBoostVy;
+      player.vx = forwardDir * SAFE_PHYSICS.overJumpBoostVx;
       player.onGround = false;
       player.dashCooldown = Math.max(0, player.dashCooldown - 0.45);
       player.bounceCooldown = 0.24;
@@ -2536,11 +2647,11 @@ function updateHUD(force = false) {
 
   const ddCd = Math.max(0, player.doubleDashCooldown || 0);
   const isDashReady = ddCd <= 0;
-  const dashPct = Math.round(Math.max(0, Math.min(100, (1 - ddCd / PHYSICS.doubleDashCooldown) * 100)));
+  const dashPct = Math.round(Math.max(0, Math.min(100, (1 - ddCd / SAFE_PHYSICS.doubleDashCooldown) * 100)));
 
   const djCd = Math.max(0, player.doubleJumpCooldown || 0);
   const isJumpReady = djCd <= 0;
-  const jumpPct = Math.round(Math.max(0, Math.min(100, (1 - djCd / PHYSICS.doubleJumpCooldown) * 100)));
+  const jumpPct = Math.round(Math.max(0, Math.min(100, (1 - djCd / SAFE_PHYSICS.doubleJumpCooldown) * 100)));
 
   if (hudEls.btnDash) {
     hudEls.btnDash.classList.toggle('special-ready', isDashReady);
@@ -2564,9 +2675,10 @@ function updateHUD(force = false) {
   }
   if (hudEls.jumpTxt) hudEls.jumpTxt.textContent = isJumpReady ? '2X Pronto!' : `${djCd.toFixed(1)}s`;
 
+  const arena = (typeof currentArena !== 'undefined' && currentArena) ? currentArena : getArenasSafe()[0];
   if (hudEls.playerName) hudEls.playerName.textContent = playerDisplayName;
   if (hudEls.modeBadge) hudEls.modeBadge.textContent = roundNumber > roomConfig.totalRounds ? 'Decisivo' : `Round ${roundNumber} / ${roomConfig.totalRounds}`;
-  if (hudEls.roomCfg) hudEls.roomCfg.textContent = `${currentArena.name} • ${roomConfig.totalRounds}R`;
+  if (hudEls.roomCfg) hudEls.roomCfg.textContent = `${arena.name} • ${roomConfig.totalRounds}R`;
   if (hudEls.bounces) hudEls.bounces.textContent = player.bounces;
   if (hudEls.rivalName) hudEls.rivalName.textContent = rival.name;
   if (hudEls.score) hudEls.score.textContent = `${playerRoundWins} - ${rivalRoundWins}`;
@@ -2577,23 +2689,23 @@ function updateHUD(force = false) {
 function ensureArenaFallbackRender(now) {
   if (gameMode !== 'match' || !ctx) return;
 
+  const arena = (typeof currentArena !== 'undefined' && currentArena) ? currentArena : getArenasSafe()[0];
   if (!Array.isArray(activePlatforms) || activePlatforms.length === 0) {
-    if (typeof currentArena !== 'undefined' && currentArena && typeof buildArenaPlatforms === 'function') {
-      activePlatforms = buildArenaPlatforms(currentArena);
+    if (typeof buildArenaPlatforms === 'function') {
+      activePlatforms = buildArenaPlatforms(arena);
+      window.activePlatforms = activePlatforms;
     }
   }
 
-  if (typeof currentArena !== 'undefined' && currentArena && player.y > currentArena.abyssY) {
-    resetPositionsForRound();
-  }
-
-  const camX = (typeof camera !== 'undefined' && Number.isFinite(camera.x)) ? camera.x : 0;
-  const camY = (typeof camera !== 'undefined' && Number.isFinite(camera.y)) ? camera.y : 0;
+  const zoom = Number.isFinite(camera.zoom) && camera.zoom > 0 ? camera.zoom : 1;
+  const camX = Number.isFinite(camera.x) ? camera.x : 0;
+  const camY = Number.isFinite(camera.y) ? camera.y : 0;
 
   ctx.save();
+  ctx.scale(zoom, zoom);
   ctx.translate(-camX, -camY);
 
-  if (Array.isArray(activePlatforms)) {
+  if (Array.isArray(activePlatforms) && activePlatforms.length > 0) {
     for (const p of activePlatforms) {
       if (!p) continue;
       ctx.fillStyle = p.type === 'wall' ? '#334155' : '#1e293b';
@@ -2659,7 +2771,7 @@ function update(dt, now) {
       }
     }
 
-    if (now - lastStateSentAt >= STATE_SEND_INTERVAL) {
+    if (now - lastStateSentAt >= SAFE_STATE_SEND_INTERVAL) {
       lastStateSentAt = now;
       sendSocket({
         type: 'state',
@@ -2674,8 +2786,8 @@ function update(dt, now) {
       });
     }
 
-    updateArenaPetals(dt);
-    updateCamera(dt, false);
+    if (typeof updateArenaPetals === 'function') updateArenaPetals(dt);
+    if (typeof updateCamera === 'function') updateCamera(dt, false);
     camera.shake = Math.max(0, camera.shake - 24 * dt);
     updateHUD(false);
   }
@@ -2698,8 +2810,8 @@ function loop(now) {
   lastTime = now;
   update(dt, now);
   if (gameMode === 'match') {
-    draw(now);
-    ensureArenaFallbackRender(now);
+    if (typeof draw === 'function') draw(now);
+    else ensureArenaFallbackRender(now);
   } else {
     clearLobbyCanvas();
     if (lobbyReady && typeof drawHeroShowcaseCanvas === 'function') {
