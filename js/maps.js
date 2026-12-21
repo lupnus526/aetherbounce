@@ -1,18 +1,36 @@
 /* ================= PLATAFORMAS, CÂMERA & SELEÇÃO DE MAPAS ================= */
-let currentArena = ARENAS[0];
+const FALLBACK_ARENAS = (typeof ARENAS !== 'undefined' && Array.isArray(ARENAS) && ARENAS.length > 0)
+  ? ARENAS
+  : [{
+      name: 'Fenda da Floresta',
+      theme: 'forest',
+      width: 1140,
+      height: 640,
+      startFloorY: 500,
+      abyssY: 565,
+      pSpawnX: 300,
+      rSpawnX: 840,
+      hardcore: false,
+      startFloorSegments: [],
+      upperFloors: [],
+      petals: []
+    }];
+
+let currentArena = FALLBACK_ARENAS[0];
 let activePlatforms = [];
 const camera = { x: 0, y: 0, zoom: 1, shake: 0 };
 
 function buildArenaPlatforms(a) {
+  if (!a) return [];
   const list = [
     { x: 0, y: 0, w: 32, h: a.height, type: 'wall' },
     { x: a.width - 32, y: 0, w: 32, h: a.height, type: 'wall' },
     { x: 0, y: 0, w: a.width, h: 32, type: 'wall' }
   ];
-  for (const seg of a.startFloorSegments) {
+  for (const seg of (a.startFloorSegments || [])) {
     list.push({ ...seg, type: 'startFloor', hardcore: Boolean(a.hardcore) });
   }
-  for (const uf of a.upperFloors) {
+  for (const uf of (a.upperFloors || [])) {
     list.push({ ...uf, type: 'upperFloor' });
   }
   return list;
@@ -61,7 +79,7 @@ function updateCamera(dt, snap = false) {
 }
 
 function updateArenaPetals(dt) {
-  if (!currentArena || !currentArena.petals) return;
+  if (!currentArena || !Array.isArray(currentArena.petals)) return;
   for (const pt of currentArena.petals) {
     pt.y += pt.speedY * dt;
     pt.x += pt.drift * dt;
