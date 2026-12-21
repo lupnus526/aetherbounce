@@ -41,6 +41,7 @@ let activeShopSection = 'shop';
 let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 let isSyncingShopUI = false;
+let rankingEndpointAvailable = true;
 
 /* Referências separadas: Lobby, Loja e Ranking */
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
@@ -730,12 +731,18 @@ function renderGlobalRanking() {
   });
 }
 
-async function fetchGlobalRankingFromServer() {
+async function fetchGlobalRankingFromServer(force = false) {
   sendSocket({ type: 'getRanking' });
+  if (!rankingEndpointAvailable && !force) return;
   try {
     const apiUrl = resolveApiBaseUrl();
     const res = await fetch(`${apiUrl}/api/ranking`);
+    if (res.status === 404) {
+      rankingEndpointAvailable = false;
+      return;
+    }
     if (res.ok) {
+      rankingEndpointAvailable = true;
       const data = await res.json().catch(() => null);
       const list = data && (data.ranking || data.players || data.users);
       if (Array.isArray(list)) {
@@ -751,7 +758,7 @@ function openRankingModal() {
   closeSkinShopModal();
   closeRoomsModal();
   renderGlobalRanking();
-  fetchGlobalRankingFromServer();
+  fetchGlobalRankingFromServer(true);
   if (rankingModalBackdropEl) rankingModalBackdropEl.classList.add('open');
 }
 
@@ -761,7 +768,7 @@ function closeRankingModal() {
 
 if (btnOpenRankingEl) btnOpenRankingEl.addEventListener('click', openRankingModal);
 if (btnCloseRankingEl) btnCloseRankingEl.addEventListener('click', closeRankingModal);
-if (btnRefreshRankingEl) btnRefreshRankingEl.addEventListener('click', fetchGlobalRankingFromServer);
+if (btnRefreshRankingEl) btnRefreshRankingEl.addEventListener('click', () => fetchGlobalRankingFromServer(true));
 if (rankingModalBackdropEl) {
   rankingModalBackdropEl.addEventListener('click', e => {
     if (e.target === rankingModalBackdropEl) closeRankingModal();
@@ -1042,7 +1049,6 @@ async function savePlayerProgress(immediate = false, extraPayload = {}) {
           writeHatState();
           renderLobbySkins();
         }
-        fetchGlobalRankingFromServer();
       }
     } catch (err) {
       console.warn('Falha ao guardar progresso:', err);
@@ -2112,7 +2118,6 @@ function finishRoundByFall(fallenIsPlayer) {
       renderGlobalRanking();
       sendSocket({ type: 'pvpWin', token: authToken, winnerName: playerDisplayName, matchWins: player.matchWins });
       savePlayerProgress(true);
-      fetchGlobalRankingFromServer();
       showBanner('VITÓRIA NA PARTIDA!', `Resultado final: ${playerRoundWins} x ${rivalRoundWins}. +1 Vitória guardada no ranking!`, 1800);
     } else {
       rival.matchWins++;
