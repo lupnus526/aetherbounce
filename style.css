@@ -1,7 +1,8 @@
 :root {
   --bg-deep: #060b14;
-  --bg-panel: rgba(10, 18, 34, 0.80);
-  --bg-panel-strong: rgba(8, 15, 29, 0.94);
+  --bg-panel: rgba(10, 18, 34, 0.76);
+  --bg-panel-hud: rgba(10, 18, 34, 0.42);
+  --bg-panel-strong: rgba(8, 15, 29, 0.92);
   --border-subtle: rgba(125, 211, 252, 0.22);
   --border-glow: rgba(34, 211, 238, 0.58);
   --cyan: #22d3ee;
@@ -49,7 +50,7 @@ body {
 .ui-btn {
   appearance: none;
   border: 1px solid var(--border-subtle);
-  background: rgba(15, 27, 48, 0.88);
+  background: rgba(15, 27, 48, 0.86);
   color: var(--text-main);
   padding: 8px 14px;
   border-radius: var(--radius-sm);
@@ -1348,7 +1349,7 @@ body.in-match #touch-right .touch-btn.pressed {
   cursor: pointer;
 }
 
-/* ==================== MOBILE (MESMA TELA NO LOBBY + SALA E MAPA COMPACTOS) ==================== */
+/* ==================== MOBILE (MESMA TELA NO LOBBY + SALA E MAPA EQUILIBRADOS) ==================== */
 @media (max-width: 900px) {
   .lobby-topbar,
   .room-topbar {
@@ -1360,14 +1361,14 @@ body.in-match #touch-right .touch-btn.pressed {
 
   .lobby-top-avatar,
   .avatar-canvas {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 8px;
   }
 
   .lobby-name-edit-row input {
-    font-size: 11px;
-    width: 82px;
+    font-size: 12px;
+    width: 88px;
   }
 
   .lobby-sub-tag,
@@ -1377,7 +1378,7 @@ body.in-match #touch-right .touch-btn.pressed {
 
   .stat-chip,
   .ui-btn {
-    padding: 4px 7px;
+    padding: 4px 8px;
     font-size: 10px;
   }
 
@@ -1402,7 +1403,7 @@ body.in-match #touch-right .touch-btn.pressed {
   /* Lobby principal: Ranking, Skins e Loja na mesma tela; Jogar embaixo na altura certa */
   .lobby-stage-layout {
     display: grid;
-    grid-template-columns: 114px minmax(0, 1fr) 88px;
+    grid-template-columns: 118px minmax(0, 1fr) 94px;
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
     gap: 6px;
@@ -1419,6 +1420,8 @@ body.in-match #touch-right .touch-btn.pressed {
     padding: 6px;
     gap: 5px;
     border-radius: var(--radius-sm);
+    background: rgba(10, 18, 34, 0.56);
+    backdrop-filter: blur(6px);
   }
 
   .btn-open-ranking-lobby {
@@ -1448,16 +1451,17 @@ body.in-match #touch-right .touch-btn.pressed {
   }
 
   .lobby-skin-swatch {
-    height: 36px;
+    height: 38px;
     padding: 3px;
     border-radius: 6px;
+    background: rgba(9, 18, 34, 0.62);
   }
 
   .lobby-skin-mini {
-    width: 24px !important;
-    height: 24px !important;
-    max-width: 24px;
-    max-height: 24px;
+    width: 26px !important;
+    height: 26px !important;
+    max-width: 26px;
+    max-height: 26px;
   }
 
   .eldash-lobby-shop-btn {
@@ -1510,8 +1514,8 @@ body.in-match #touch-right .touch-btn.pressed {
   .btn-play-lobby {
     width: 100%;
     height: auto;
-    padding: 10px 6px;
-    font-size: 11px;
+    padding: 11px 6px;
+    font-size: 12px;
     border-radius: var(--radius-sm);
     line-height: 1.15;
   }
@@ -1519,7 +1523,7 @@ body.in-match #touch-right .touch-btn.pressed {
   /* Lobby da sala: botões e painéis compactos na mesma tela */
   .room-main-grid {
     display: grid;
-    grid-template-columns: 122px minmax(0, 1fr) 108px;
+    grid-template-columns: 124px minmax(0, 1fr) 110px;
     gap: 6px;
     padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
     overflow: hidden;
@@ -1535,6 +1539,8 @@ body.in-match #touch-right .touch-btn.pressed {
   .room-panel {
     padding: 6px;
     border-radius: var(--radius-sm);
+    background: rgba(10, 18, 34, 0.58);
+    backdrop-filter: blur(6px);
   }
 
   .room-panel-kicker,
@@ -1554,8 +1560,8 @@ body.in-match #touch-right .touch-btn.pressed {
   }
 
   .map-arrow-btn {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     font-size: 11px;
   }
 
@@ -1585,7 +1591,7 @@ body.in-match #touch-right .touch-btn.pressed {
   }
 
   .room-pass-input {
-    width: 56px;
+    width: 58px;
     padding: 2px 4px;
     font-size: 8px;
   }
@@ -1617,16 +1623,17 @@ body.in-match #touch-right .touch-btn.pressed {
     padding: 5px;
     gap: 3px;
     border-radius: var(--radius-sm);
+    background: rgba(10, 18, 34, 0.58);
   }
 
   .slot-role-tag,
   .slot-empty-sub {
-    font-size: 7px;
+    font-size: 7.5px;
   }
 
   .slot-player-name,
   .slot-empty-label {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .slot-player-sub {
@@ -1638,8 +1645,8 @@ body.in-match #touch-right .touch-btn.pressed {
   }
 
   .slot-avatar-canvas {
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
   }
 
   .slot-level-badge {
@@ -1650,8 +1657,8 @@ body.in-match #touch-right .touch-btn.pressed {
   .slot-mini-btn,
   .slot-ready-btn,
   .slot-invite-btn {
-    padding: 2px 5px;
-    font-size: 8px;
+    padding: 3px 6px;
+    font-size: 8.5px;
   }
 
   .room-bottom-bar {
@@ -1661,8 +1668,9 @@ body.in-match #touch-right .touch-btn.pressed {
   }
 
   .room-chat-embed {
-    min-height: 30px;
+    min-height: 32px;
     padding: 3px 6px;
+    background: rgba(10, 18, 34, 0.52);
   }
 
   .room-footer-actions {
@@ -1672,13 +1680,13 @@ body.in-match #touch-right .touch-btn.pressed {
 
   .room-footer-actions .ui-btn,
   .btn-start-room-match {
-    padding: 5px 7px;
-    font-size: 9px;
+    padding: 6px 8px;
+    font-size: 9.5px;
     border-radius: 6px;
   }
 
   .btn-start-room-match small {
-    font-size: 7px;
+    font-size: 7.5px;
   }
 
   .friends-panel {
@@ -1697,6 +1705,7 @@ body.in-match #touch-right .touch-btn.pressed {
   .friend-row {
     padding: 4px 5px;
     gap: 4px;
+    background: rgba(8, 16, 32, 0.52);
   }
 
   .friend-avatar {
@@ -1704,153 +1713,169 @@ body.in-match #touch-right .touch-btn.pressed {
   }
 
   .friend-name {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .friend-status {
-    font-size: 7px;
+    font-size: 7.5px;
   }
 
   .friend-invite-btn {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     font-size: 11px;
   }
 
-  /* HUD de rounds/tempo/dash e botões no mapa (retrato e paisagem estreita) */
+  /* HUD de rounds/tempo/dash e botões no mapa (meio-termo + mais transparente) */
   #hud-top-left {
-    width: min(104px, 32vw);
-    top: calc(4px + env(safe-area-inset-top));
-    left: calc(4px + env(safe-area-inset-left));
+    width: min(142px, 41vw);
+    top: calc(6px + env(safe-area-inset-top));
+    left: calc(6px + env(safe-area-inset-left));
   }
 
   #hud-top-right {
-    top: calc(4px + env(safe-area-inset-top));
-    right: calc(4px + env(safe-area-inset-right));
-    gap: 2px;
+    top: calc(6px + env(safe-area-inset-top));
+    right: calc(6px + env(safe-area-inset-right));
+    gap: 4px;
   }
 
   .duel-card,
   .rival-box {
     min-width: 0;
     width: 100%;
-    padding: 3px 5px;
-    border-radius: 6px;
+    padding: 5px 7px;
+    border-radius: 8px;
+    background: var(--bg-panel-hud);
+    border-color: rgba(125, 211, 252, 0.16);
+    backdrop-filter: blur(4px);
   }
 
   #hud-top-right .rival-box {
-    width: min(96px, 29vw);
+    width: min(128px, 37vw);
   }
 
   .avatar-canvas {
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: rgba(9, 18, 34, 0.52);
   }
 
   .player-name,
   .rival-name {
-    font-size: 8px;
+    font-size: 9.5px;
   }
 
   .mode-badge {
-    font-size: 6.5px;
-    padding: 1px 3px;
+    font-size: 8px;
+    padding: 1px 5px;
+    background: rgba(34, 211, 238, 0.12);
   }
 
   .bar-label,
   .sub-meta {
-    font-size: 6.5px;
-    margin-top: 1.5px;
-    gap: 2px;
+    font-size: 8px;
+    margin-top: 2.5px;
+    gap: 3px;
   }
 
   .bar-bg {
-    height: 2.5px;
-    margin-top: 1.5px;
+    height: 4px;
+    margin-top: 2px;
+    background: rgba(15, 23, 42, 0.55);
   }
 
   .hud-btn-group {
-    gap: 3px;
+    gap: 4px;
   }
 
   .hud-btn-group .ui-btn {
-    padding: 2px 4px;
-    font-size: 7.5px;
-    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 9px;
+    border-radius: 6px;
+    background: rgba(15, 27, 48, 0.48);
   }
 
   #duel-banner {
-    top: 14%;
-    padding: 5px 9px;
-    border-radius: 9px;
+    top: 16%;
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: rgba(8, 15, 29, 0.65);
+    backdrop-filter: blur(5px);
   }
 
   #duel-banner h2 {
-    font-size: 12px;
+    font-size: 14px;
   }
 
   #duel-banner p {
-    font-size: 8.5px;
+    font-size: 10px;
   }
 
   #chat-dock {
-    width: min(156px, calc(100vw - 12px));
-    left: calc(5px + env(safe-area-inset-left));
-    bottom: calc(46px + env(safe-area-inset-bottom));
-    border-radius: 7px;
+    width: min(196px, calc(100vw - 16px));
+    left: calc(6px + env(safe-area-inset-left));
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    border-radius: 8px;
+    background: rgba(10, 18, 34, 0.42);
+    backdrop-filter: blur(4px);
   }
 
   .chat-header {
-    padding: 2.5px 5px;
-    font-size: 8px;
+    padding: 4px 7px;
+    font-size: 9px;
   }
 
   #chat-messages {
-    max-height: 38px;
-    padding: 3px 5px;
-    font-size: 7.5px;
+    max-height: 54px;
+    padding: 4px 7px;
+    font-size: 8.5px;
   }
 
   #chat-input {
-    padding: 3px 5px;
-    font-size: 8px;
+    padding: 4px 7px;
+    font-size: 9.5px;
+    background: rgba(5, 10, 20, 0.52);
   }
 
   #chat-send {
-    padding: 0 6px;
-    font-size: 8px;
+    padding: 0 9px;
+    font-size: 9.5px;
+    opacity: 0.85;
   }
 
   body.in-match #touch-left {
-    left: calc(5px + env(safe-area-inset-left));
-    bottom: calc(5px + env(safe-area-inset-bottom));
-    gap: 3px;
+    left: calc(8px + env(safe-area-inset-left));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    gap: 5px;
   }
 
   body.in-match #touch-right {
-    right: calc(5px + env(safe-area-inset-right));
-    bottom: calc(5px + env(safe-area-inset-bottom));
-    gap: 3px;
+    right: calc(8px + env(safe-area-inset-right));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    gap: 5px;
   }
 
   body.in-match #touch-left .touch-btn,
   body.in-match #touch-right .touch-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    font-size: 7px;
+    width: 39px;
+    height: 39px;
+    border-radius: 10px;
+    font-size: 9px;
     padding: 0;
-    line-height: 1;
+    line-height: 1.05;
+    background: rgba(8, 15, 29, 0.48);
+    border-color: rgba(125, 211, 252, 0.24);
+    backdrop-filter: blur(3px);
   }
 
   body.in-match #touch-left .touch-btn.arrow-only {
-    font-size: 11px;
+    font-size: 15px;
   }
 
   .cooldown-label {
-    font-size: 5.5px;
-    margin-top: 0.5px;
+    font-size: 6.5px;
+    margin-top: 1px;
   }
 }
 
