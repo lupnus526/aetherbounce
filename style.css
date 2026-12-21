@@ -1666,6 +1666,7 @@ body.in-match #touch-right {
   gap: 2px;
   cursor: pointer;
   touch-action: none;
+  transition: transform 0.1s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
 }
 
 .touch-btn.pressed {
@@ -1673,9 +1674,27 @@ body.in-match #touch-right {
   border-color: #fde047;
 }
 
-.touch-btn.special-ready {
-  border-color: #fde047;
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+.touch-btn.cooling {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(9, 18, 36, 0.88);
+  color: #e2e8f0;
+  box-shadow: none;
+}
+
+.touch-btn.special-ready,
+#btn-dash.special-ready,
+#btn-jump.special-ready {
+  background: linear-gradient(135deg, #facc15, #fde047);
+  border-color: #fef9c3;
+  color: #090d16;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.55), 0 6px 16px rgba(0, 0, 0, 0.42);
+}
+
+.touch-btn.special-ready .touch-sub,
+#btn-dash.special-ready .touch-sub,
+#btn-jump.special-ready .touch-sub {
+  color: #090d16;
+  font-weight: 900;
 }
 
 .touch-sub {
