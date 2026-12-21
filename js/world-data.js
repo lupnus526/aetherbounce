@@ -45,7 +45,6 @@ const SHOP_ITEM_META = {
 
 const ARENAS = [
   {
-    {
     name: 'Fenda da Floresta',
     theme: 'forest',
     bgImage: './assets/forest-gap.png',
@@ -67,6 +66,7 @@ const ARENAS = [
       { x: 715, y: 256, w: 395, h: 18, color: '#4ade80' }
     ]
   },
+  {
     name: 'Hardcore: Piso Central',
     theme: 'hardcore',
     hardcore: true,
