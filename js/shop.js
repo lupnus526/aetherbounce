@@ -118,13 +118,20 @@
       openBtn.id = 'btn-open-skin-shop';
       openBtn.className = 'btn-open-skin-shop';
       openBtn.textContent = 'Loja de Skins';
-      dock.appendChild(openBtn);
+      openBtn.style.width = '100%';
+      const skinGrid = dock.querySelector('.lobby-skin-grid');
+      if (skinGrid && skinGrid.parentNode === dock) {
+        skinGrid.insertAdjacentElement('afterend', openBtn);
+      } else {
+        dock.appendChild(openBtn);
+      }
     }
 
     if (openBtn) {
       openBtn.style.position = 'relative';
       openBtn.style.zIndex = '60';
       openBtn.style.pointerEvents = 'auto';
+      openBtn.style.display = 'block';
     }
 
     if (!document.getElementById('skin-shop-modal-backdrop')) {
@@ -245,6 +252,20 @@
         }
       });
     }
+  }
+
+  function watchLobbyDockForShopButton() {
+    const lobby = document.getElementById('lobby-showcase-ui');
+    if (!lobby || lobby.__shopBtnObserver) return;
+
+    const observer = new MutationObserver(() => {
+      if (!document.getElementById('btn-open-skin-shop')) {
+        ensureShopDom();
+      }
+    });
+
+    observer.observe(lobby, { childList: true, subtree: true });
+    lobby.__shopBtnObserver = observer;
   }
 
   function getCoins() {
@@ -613,7 +634,9 @@
         sectionTitleEl.textContent = `NÃO COMPRADOS • ${shopCategory.toUpperCase()}`;
       }
     }
-    if (countEl) countEl.textContent = `${ownedTotal} ITENS`;
+    if (countEl) {
+      countEl.textContent = `${ownedTotal} ITENS`;
+    }
 
     let items = getItemsByCategory(shopCategory);
     if (shopMode === 'inventory' || shopOwnershipFilter === 'owned') {
@@ -725,6 +748,7 @@
 
   function openShopModalNow() {
     ensureShopDom();
+    watchLobbyDockForShopButton();
     loadShopLocalBackup();
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (!backdrop) return;
@@ -823,17 +847,20 @@
 
   installShopGlobals();
   ensureShopDom();
+  watchLobbyDockForShopButton();
   loadShopLocalBackup();
 
   document.addEventListener('DOMContentLoaded', () => {
     installShopGlobals();
     ensureShopDom();
+    watchLobbyDockForShopButton();
     loadShopLocalBackup();
   });
 
   window.addEventListener('load', () => {
     installShopGlobals();
     ensureShopDom();
+    watchLobbyDockForShopButton();
     loadShopLocalBackup();
     if (typeof renderLobbySkins === 'function') {
       try {
@@ -842,4 +869,3 @@
     }
   });
 })();
-```[cite: 10]
