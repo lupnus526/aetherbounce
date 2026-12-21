@@ -4,15 +4,23 @@ const FALLBACK_ARENAS = (typeof ARENAS !== 'undefined' && Array.isArray(ARENAS) 
   : [{
       name: 'Fenda da Floresta',
       theme: 'forest',
+      bgImage: './assets/forest-gap.png',
+      usePhotoOnly: true,
       width: 1140,
-      height: 640,
-      startFloorY: 500,
-      abyssY: 565,
-      pSpawnX: 300,
-      rSpawnX: 840,
+      height: 620,
+      startFloorY: 486,
+      abyssY: 595,
+      pSpawnX: 210,
+      rSpawnX: 930,
       hardcore: false,
-      startFloorSegments: [],
-      upperFloors: [],
+      startFloorSegments: [
+        { x: 20, y: 486, w: 435, h: 18 },
+        { x: 685, y: 486, w: 435, h: 18 }
+      ],
+      upperFloors: [
+        { x: 35, y: 246, w: 385, h: 18, color: '#4ade80' },
+        { x: 715, y: 256, w: 395, h: 18, color: '#4ade80' }
+      ],
       petals: []
     }];
 
@@ -22,11 +30,16 @@ const camera = { x: 0, y: 0, zoom: 1, shake: 0 };
 
 function buildArenaPlatforms(a) {
   if (!a) return [];
-  const list = [
-    { x: 0, y: 0, w: 32, h: a.height, type: 'wall' },
-    { x: a.width - 32, y: 0, w: 32, h: a.height, type: 'wall' },
-    { x: 0, y: 0, w: a.width, h: 32, type: 'wall' }
-  ];
+  const list = [];
+
+  if (!a.usePhotoOnly) {
+    list.push(
+      { x: 0, y: 0, w: 32, h: a.height, type: 'wall' },
+      { x: a.width - 32, y: 0, w: 32, h: a.height, type: 'wall' },
+      { x: 0, y: 0, w: a.width, h: 32, type: 'wall' }
+    );
+  }
+
   for (const seg of (a.startFloorSegments || [])) {
     list.push({ ...seg, type: 'startFloor', hardcore: Boolean(a.hardcore) });
   }
@@ -43,7 +56,9 @@ function updateCamera(dt, snap = false) {
 
   const fitHeightZoom = H / (worldH + 35);
   const fitWidthZoom = W / worldW;
-  const desiredZoom = Math.max(0.56, Math.min(1.05, Math.max(fitWidthZoom * 0.96, fitHeightZoom)));
+  const desiredZoom = currentArena.usePhotoOnly
+    ? Math.max(fitWidthZoom, fitHeightZoom)
+    : Math.max(0.56, Math.min(1.05, Math.max(fitWidthZoom * 0.96, fitHeightZoom)));
 
   camera.zoom = snap ? desiredZoom : camera.zoom + (desiredZoom - camera.zoom) * Math.min(1, 8 * dt);
 
