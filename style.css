@@ -30,6 +30,10 @@ canvas#gameCanvas {
   touch-action: none;
 }
 
+body:not(.in-match) canvas#gameCanvas {
+  display: none !important;
+}
+
 /* Aviso apenas quando realmente está em retrato e tela estreita */
 #rotate-overlay {
   position: fixed;
@@ -189,10 +193,11 @@ canvas#gameCanvas {
   letter-spacing: 0.8px;
   text-transform: uppercase;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(250, 204, 21, 0.94), rgba(253, 224, 71, 0.96));
   border: 1.5px solid rgba(254, 240, 138, 0.85);
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.94), rgba(253, 224, 71, 0.96));
   color: #090d16;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+  cursor: pointer;
 }
 
 #btn-play-start:disabled {
@@ -214,6 +219,9 @@ canvas#gameCanvas {
 
 #lobby-showcase-ui.active {
   display: flex;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.16), transparent 60%),
+    linear-gradient(160deg, #061022 0%, #0b1d3a 55%, #050b18 100%);
 }
 
 #lobby-showcase-ui * {
@@ -248,6 +256,7 @@ canvas#gameCanvas {
   border: 1.5px solid rgba(255, 255, 255, 0.32);
   background: #0a1426;
   flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .lobby-name-edit-row {
@@ -381,14 +390,15 @@ canvas#gameCanvas {
 }
 
 .lobby-skin-swatch {
-  height: 26px;
+  height: 36px;
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.78);
   border: 1.5px solid rgba(148, 163, 184, 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0.65;
+  opacity: 0.72;
+  cursor: pointer;
 }
 
 .lobby-skin-swatch.equipped {
@@ -396,6 +406,13 @@ canvas#gameCanvas {
   background: rgba(2, 132, 199, 0.36);
   opacity: 1;
   box-shadow: 0 0 10px rgba(250, 204, 21, 0.3);
+}
+
+.lobby-skin-mini {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
 .color-dot {
@@ -468,6 +485,7 @@ canvas#gameCanvas {
   width: 168px;
   height: 168px;
   margin: -4px 0 -14px;
+  image-rendering: pixelated;
 }
 
 .hero-pedestal {
@@ -769,6 +787,7 @@ canvas#gameCanvas {
   border: 1.5px solid rgba(125, 211, 252, 0.45);
   background: #081224;
   flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .ranking-player-name {
@@ -1097,7 +1116,7 @@ canvas#gameCanvas {
   gap: 8px;
 }
 
-/* Loja de Skins + Minhas Skins + Conical Hat */
+/* Loja de Skins + Inventário */
 .shop-top-preview {
   display: flex;
   align-items: center;
@@ -1124,6 +1143,7 @@ canvas#gameCanvas {
   border: 1.5px solid rgba(253, 224, 71, 0.55);
   background: #081224;
   flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .shop-section-box {
@@ -1144,6 +1164,79 @@ canvas#gameCanvas {
   letter-spacing: 0.45px;
   color: #93c5fd;
   margin-bottom: 8px;
+}
+
+#shop-skins-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+}
+
+.shop-skin-item {
+  background: rgba(15, 25, 48, 0.92);
+  border: 1px solid rgba(125, 211, 252, 0.26);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.shop-skin-item.equipped {
+  border-color: #86efac;
+}
+
+.shop-skin-item.previewing {
+  border-color: #fde047;
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.22);
+}
+
+.shop-skin-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 14px;
+}
+
+.shop-skin-price {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.shop-skin-avatar {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.shop-skin-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8fafc;
+  text-align: center;
+}
+
+.shop-skin-badge {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 7px;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  color: #061021;
+}
+
+.shop-skin-badge.owned {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+  border: 1px solid rgba(134, 239, 172, 0.4);
+  text-align: center;
 }
 
 .conical-hat-card {
@@ -1246,6 +1339,7 @@ body.in-match #hud-top-left {
   background: #0f172a;
   border: 1px solid rgba(56, 189, 248, 0.38);
   flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .rival-box .avatar-canvas {
@@ -1532,14 +1626,14 @@ body.in-match #chat-dock {
   cursor: pointer;
 }
 
+/* ================= CONTROLES TOUCH ================= */
 #touch-left {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
   left: max(16px, env(safe-area-inset-left));
   display: none;
   gap: 10px;
-  z-index: 30;
-  touch-action: none;
+  z-index: 24;
 }
 
 #touch-right {
@@ -1547,9 +1641,8 @@ body.in-match #chat-dock {
   bottom: max(16px, env(safe-area-inset-bottom));
   right: max(16px, env(safe-area-inset-right));
   display: none;
-  gap: 12px;
-  z-index: 30;
-  touch-action: none;
+  gap: 10px;
+  z-index: 24;
 }
 
 body.in-match #touch-left,
@@ -1558,365 +1651,35 @@ body.in-match #touch-right {
 }
 
 .touch-btn {
-  position: relative;
-  width: 62px;
-  height: 62px;
-  border-radius: 18px;
-  border: 1.5px solid rgba(56, 189, 248, 0.58);
-  background: linear-gradient(160deg, rgba(16, 29, 56, 0.94), rgba(8, 15, 30, 0.96));
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(125, 211, 252, 0.45);
+  background: rgba(9, 18, 36, 0.85);
   color: #f8fafc;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 900;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
+  cursor: pointer;
   touch-action: none;
 }
 
-.touch-btn span {
-  position: relative;
-  z-index: 2;
-  font-size: 8px;
-  color: #93c5fd;
-  font-weight: 800;
-}
-
-.touch-btn:active, .touch-btn.pressed {
-  transform: scale(0.92);
-  border-color: #bae6fd;
-}
-
-#btn-jump {
-  background: linear-gradient(155deg, rgba(56, 189, 248, 0.44), rgba(3, 105, 161, 0.92));
-  border-color: rgba(186, 230, 253, 0.82);
-  font-size: 13px;
-}
-
-#btn-dash {
-  background: linear-gradient(155deg, rgba(168, 85, 247, 0.48), rgba(88, 28, 135, 0.92));
-  border-color: rgba(233, 213, 255, 0.8);
-  font-size: 13px;
+.touch-btn.pressed {
+  transform: scale(0.94);
+  border-color: #fde047;
 }
 
 .touch-btn.special-ready {
-  background: linear-gradient(155deg, rgba(250, 204, 21, 0.54), rgba(180, 83, 9, 0.96)) !important;
-  border: 2px solid #fde047 !important;
-  color: #fffbeb !important;
-  box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), 0 6px 16px rgba(0, 0, 0, 0.55);
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
 }
 
-.spinner-ring {
-  position: absolute;
-  inset: 4px;
-  border-radius: 14px;
-  border: 3px solid transparent;
-  border-top-color: #facc15;
-  border-right-color: rgba(250, 204, 21, 0.45);
-  opacity: 0;
-  pointer-events: none;
-  animation: skillSpinRing 0.65s linear infinite;
-}
-
-.touch-btn.cooling .spinner-ring { opacity: 1; }
-
-.cooldown-label {
-  position: relative;
-  z-index: 2;
-  font-size: 8px;
-  color: #fde047 !important;
-  font-weight: 900;
-}
-
-@keyframes skillSpinRing {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@media (max-width: 900px) {
-  #start-screen {
-    padding: 12px 16px;
-    padding-bottom: max(14px, env(safe-area-inset-bottom));
-  }
-
-  .start-minimal-box {
-    max-width: 310px;
-    padding: 10px 12px;
-    gap: 6px;
-  }
-
-  .auth-input {
-    padding: 8px 12px;
-    font-size: 13px;
-  }
-
-  #btn-play-start {
-    padding: 8px 14px;
-    font-size: 12px;
-  }
-
-  .lobby-stage-layout {
-    grid-template-columns: 152px 1fr 164px;
-    gap: 6px;
-  }
-
-  #hero-preview-canvas {
-    width: 138px;
-    height: 138px;
-  }
-
-  .hero-pedestal {
-    width: 145px;
-    height: 18px;
-  }
-
-  .hero-title-display { font-size: 17px; }
-  .hero-skin-caption { font-size: 9.5px; }
-
-  .btn-play-lobby {
-    padding: 10px 10px;
-    font-size: 11.5px;
-    border-radius: 13px;
-  }
-
-  .shop-skins-grid, .staging-members-grid { grid-template-columns: 1fr; }
-  .duel-card { min-width: 175px; padding: 6px 9px; }
-  .rival-box { min-width: 158px; padding: 6px 9px; }
-  .avatar-canvas { width: 26px; height: 26px; }
-  .player-name, .rival-name { font-size: 11.5px; }
-  .touch-btn { width: 58px; height: 58px; border-radius: 16px; font-size: 14px; }
-
-  body.in-match #chat-dock {
-    bottom: 84px;
-    width: min(230px, calc(100% - 190px));
-  }
-
-  #chat-messages { max-height: 44px; font-size: 9.5px; }
-}
-
-/* ===== LOJA E PROVADOR ELDASH ATUALIZADOS ===== */
-.shop-modal-card {
-  max-width: 780px;
-}
-
-.shop-category-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.shop-cat-btn {
-  border: 1px solid rgba(125, 211, 252, 0.25);
-  background: rgba(10, 20, 40, 0.8);
-  color: #cbd5e1;
-  border-radius: 9px;
-  padding: 6px 11px;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-  text-transform: uppercase;
-  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-.shop-cat-btn:hover {
-  border-color: rgba(125, 211, 252, 0.6);
-  color: #fff;
-}
-
-.shop-cat-btn.active {
-  background: linear-gradient(135deg, #38bdf8, #0284c7);
-  color: #061021;
-  border-color: #bae6fd;
-}
-
-.shop-workspace-layout {
-  display: grid;
-  grid-template-columns: 270px 1fr;
-  gap: 14px;
-  align-items: start;
-}
-
-.shop-fitting-room {
-  position: sticky;
-  top: 0;
-  background: rgba(10, 19, 38, 0.72);
-  border: 1px solid rgba(125, 211, 252, 0.28);
-  border-radius: 16px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.shop-stage-canvas {
-  width: 100%;
-  max-width: 244px;
-  height: 216px;
-  border-radius: 12px;
-  border: 1px solid rgba(125, 211, 252, 0.22);
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-.shop-stage-title {
-  font-size: 13.5px;
-  font-weight: 900;
-  color: #fff;
-  text-align: center;
-}
-
-.shop-stage-sub {
-  font-size: 11px;
-  font-weight: 700;
-  color: #7dd3fc;
-  text-align: center;
-}
-
-.shop-stage-actions {
-  width: 100%;
-  display: flex;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.shop-card-bg-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.58;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.shop-skin-item > :not(.shop-card-bg-canvas) {
-  position: relative;
-  z-index: 1;
-}
-
-/* Slots de skin totalmente sem fundo colorido */
-.shop-skins-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.shop-skin-item,
-.shop-skin-item.equipped,
-.shop-skin-item.previewing,
-.shop-skin-item:hover {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-}
-
-.shop-skin-item {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 13px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease;
-  text-align: center;
-}
-
-.shop-skin-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(125, 211, 252, 0.55);
-}
-
-.shop-skin-item.previewing {
-  border-color: #38bdf8;
-}
-
-.shop-skin-item.equipped {
-  border-color: rgba(134, 239, 172, 0.65);
-}
-
-.shop-skin-avatar {
-  width: 76px;
-  height: 76px;
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-.shop-skin-top,
-.shop-item-top {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-  min-height: 18px;
-}
-
-.shop-skin-price {
-  font-size: 9.5px;
+.touch-sub {
+  font-size: 8.5px;
   font-weight: 800;
   color: #fde047;
-  letter-spacing: 0.3px;
-}
-
-.shop-skin-name {
-  font-size: 12px;
-  font-weight: 800;
-  color: #f8fafc;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.shop-skin-action-btn {
-  width: 100%;
-  border: 1px solid rgba(125, 211, 252, 0.4);
-  border-radius: 8px;
-  padding: 6px 7px;
-  font-size: 10px;
-  font-weight: 900;
-  color: #e0f2fe;
-  background: rgba(2, 132, 199, 0.28);
-  cursor: pointer;
-}
-
-.shop-skin-action-btn.equipped {
-  color: #052e16;
-  background: #86efac;
-  border-color: #bbf7d0;
-}
-
-@media (max-width: 820px) {
-  .shop-skins-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 720px) {
-  .shop-workspace-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .shop-fitting-room {
-    position: static;
-  }
-
-  .shop-stage-canvas {
-    max-width: 220px;
-    height: 170px;
-  }
 }
