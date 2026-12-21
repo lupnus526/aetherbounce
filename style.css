@@ -157,13 +157,6 @@ body.in-match #duel-banner {
   z-index: 16;
 }
 
-body.in-match #touch-left,
-body.in-match #touch-right {
-  display: flex !important;
-  z-index: 9999;
-  pointer-events: auto;
-}
-
 /* Chat embutido dentro do lobby da sala */
 body.in-room-lobby:not(.in-match) #room-chat-embed #chat-dock {
   display: block !important;
@@ -1166,27 +1159,33 @@ body.ignore-rotate #rotate-overlay {
   color: var(--text-muted);
 }
 
-/* Controles touch e mouse */
-#touch-left,
-#touch-right {
+/* Controles touch e mouse (isolados e transparentes) */
+body.in-match #touch-left,
+body.in-match #touch-right {
+  display: flex !important;
   position: fixed;
   bottom: 18px;
+  width: auto;
   gap: 10px;
-  z-index: 9999;
-  pointer-events: auto;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  z-index: 2147483647;
+  pointer-events: none;
 }
 
-#touch-left {
+body.in-match #touch-left {
   left: 18px;
 }
 
-#touch-right {
+body.in-match #touch-right {
   right: 18px;
 }
 
-.touch-btn {
+body.in-match #touch-left .touch-btn,
+body.in-match #touch-right .touch-btn {
   position: relative;
-  z-index: 10000;
+  z-index: 2147483647;
   width: 64px;
   height: 64px;
   border-radius: 18px;
@@ -1203,16 +1202,18 @@ body.ignore-rotate #rotate-overlay {
   -webkit-tap-highlight-color: transparent;
 }
 
-.touch-btn.special-ready {
+body.in-match #touch-left .touch-btn.special-ready,
+body.in-match #touch-right .touch-btn.special-ready {
   border-color: var(--border-glow);
   color: var(--cyan);
 }
 
-.touch-btn * {
+body.in-match #touch-left .touch-btn *,
+body.in-match #touch-right .touch-btn * {
   pointer-events: none;
 }
 
-.touch-btn.arrow-only {
+body.in-match #touch-left .touch-btn.arrow-only {
   font-size: 24px;
   line-height: 1;
   display: inline-flex;
@@ -1220,8 +1221,10 @@ body.ignore-rotate #rotate-overlay {
   justify-content: center;
 }
 
-.touch-btn.is-pressed,
-.touch-btn.pressed {
+body.in-match #touch-left .touch-btn.is-pressed,
+body.in-match #touch-left .touch-btn.pressed,
+body.in-match #touch-right .touch-btn.is-pressed,
+body.in-match #touch-right .touch-btn.pressed {
   transform: scale(0.95);
   filter: brightness(0.88);
 }
