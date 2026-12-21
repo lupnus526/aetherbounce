@@ -1290,3 +1290,18 @@ body.ignore-rotate #rotate-overlay {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+#touch-left .touch-btn,
+#touch-right .touch-btn {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#touch-left .touch-btn.arrow-only {
+  font-size: 24px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
