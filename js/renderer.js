@@ -18,7 +18,12 @@ function drawArenaPhotoBackdrop(arena) {
   if (!arena || !arena.bgImage) return false;
   const entry = getArenaImage(arena.bgImage);
   if (!entry || !entry.loaded) return false;
-  ctx.drawImage(entry.img, 0, 0, arena.width, arena.height);
+
+  const targetW = arena.width || W;
+  const targetH = arena.height || H;
+
+  // Cobre a arena inteira sem espaços vazios nas bordas
+  ctx.drawImage(entry.img, 0, 0, targetW, targetH);
   return true;
 }
 
@@ -423,9 +428,14 @@ function draw(now = performance.now()) {
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
-  ctx.scale(zoom, zoom);
-  ctx.translate(-camX + sx, -camY + sy);
+  const targetW = (arena && arena.width) ? arena.width : W;
+  const targetH = (arena && arena.height) ? arena.height : H;
+  const fitScaleX = W / targetW;
+  const fitScaleY = H / targetH;
+  const renderScale = Math.max(fitScaleX, fitScaleY) * zoom;
 
+  ctx.scale(renderScale, renderScale);
+  ctx.translate(-camX + sx, -camY + sy);
   const photoDrawn = drawArenaPhotoBackdrop(arena);
   if (!photoDrawn) {
     if (!isMobileDevice()) {
