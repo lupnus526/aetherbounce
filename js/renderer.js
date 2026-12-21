@@ -2,7 +2,55 @@
 let cachedBgLobby = null;
 let cachedBgMatch = null;
 
+function drawRoundedRect(context, x, y, w, h, r = 6) {
+  const targetCtx = (context && typeof context.beginPath === 'function') ? context : ctx;
+  if (!targetCtx) return;
+
+  const rx = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? context : x;
+  const ry = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? x : y;
+  const rw = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? y : w;
+  const rh = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? w : h;
+  const rr = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? h : r;
+
+  const radius = Math.max(0, Math.min(rr, Math.abs(rw) * 0.5, Math.abs(rh) * 0.5));
+  targetCtx.beginPath();
+  if (typeof targetCtx.roundRect === 'function') {
+    targetCtx.roundRect(rx, ry, rw, rh, radius);
+    return;
+  }
+  targetCtx.moveTo(rx + radius, ry);
+  targetCtx.arcTo(rx + rw, ry, rx + rw, ry + rh, radius);
+  targetCtx.arcTo(rx + rw, ry + rh, rx, ry + rh, radius);
+  targetCtx.arcTo(rx, ry + rh, rx, ry, radius);
+  targetCtx.arcTo(rx, ry, rx + rw, ry, radius);
+  targetCtx.closePath();
+}
+
+window.drawRoundedRect = drawRoundedRect;
+
+function safeParseBoolean(value, fallback = false) {
+  if (typeof parseClientBoolean === 'function') return parseClientBoolean(value, fallback);
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const norm = value.trim().toLowerCase();
+    if (norm === 'true' || norm === '1' || norm === 'yes') return true;
+    if (norm === 'false' || norm === '0' || norm === 'no') return false;
+  }
+  return Boolean(value ?? fallback);
+}
+
+function safeEscapeText(value) {
+  if (typeof escapeHtml === 'function') return escapeHtml(value);
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function rebuildBackgroundCache() {
+  if (!ctx) return;
   cachedBgLobby = ctx.createLinearGradient(0, 0, W, H);
   cachedBgLobby.addColorStop(0, '#061126');
   cachedBgLobby.addColorStop(0.5, '#0b2244');
@@ -15,6 +63,7 @@ function rebuildBackgroundCache() {
 }
 
 function drawArenaBackdrop() {
+  if (!currentArena) return;
   const cx = currentArena.width * 0.5;
   const cy = currentArena.height * 0.42;
   const aura = ctx.createRadialGradient(cx, cy, 30, cx, cy, 520);
@@ -38,7 +87,7 @@ function drawArenaBackdrop() {
     ctx.textAlign = 'center';
     ctx.fillText('HARDCORE • PISO ÚNICO CENTRAL', 570, 435);
     ctx.restore();
-  } else if (currentArena.theme === 'forest') {
+  } else if (currentArena.theme === 'forest' && Array.isArray(currentArena.trees)) {
     for (const t of currentArena.trees) {
       ctx.fillStyle = '#334155';
       ctx.fillRect(t.x - t.trunkW * 0.5, t.baseY - t.h, t.trunkW, t.h);
@@ -61,7 +110,7 @@ function drawArenaBackdrop() {
   } else if (currentArena.theme === 'sakura') {
     ctx.globalAlpha = 0.72;
     ctx.lineWidth = 8;
-    for (const g of currentArena.toriis) {
+    for (const g of (currentArena.toriis || [])) {
       ctx.strokeStyle = g.color;
       ctx.beginPath();
       ctx.moveTo(g.x - g.w * 0.36, g.y + g.h);
@@ -74,14 +123,14 @@ function drawArenaBackdrop() {
     }
     ctx.fillStyle = '#fbcfe8';
     ctx.globalAlpha = 0.85;
-    for (const pt of currentArena.petals) {
+    for (const pt of (currentArena.petals || [])) {
       ctx.beginPath();
       ctx.ellipse(pt.x, pt.y, pt.r * 1.4, pt.r * 0.8, 0.5, 0, 6.283185);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
   } else if (currentArena.theme === 'mushrooms') {
-    for (const m of currentArena.mushrooms) {
+    for (const m of (currentArena.mushrooms || [])) {
       ctx.fillStyle = '#475569';
       ctx.fillRect(m.x - 9, m.baseY - m.stemH, 18, m.stemH);
       ctx.beginPath();
@@ -101,7 +150,7 @@ function drawArenaBackdrop() {
       ctx.globalAlpha = 1;
     }
   } else if (currentArena.theme === 'dojo') {
-    for (const l of currentArena.lanterns) {
+    for (const l of (currentArena.lanterns || [])) {
       ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -131,7 +180,7 @@ function drawArenaBackdrop() {
   } else if (currentArena.theme === 'starcliff') {
     const nowSec = performance.now() * 0.003;
     ctx.fillStyle = '#f0f9ff';
-    for (const st of currentArena.stars) {
+    for (const st of (currentArena.stars || [])) {
       ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(nowSec + st.phase));
       ctx.beginPath();
       ctx.arc(st.x, st.y, st.r, 0, 6.283185);
@@ -146,13 +195,13 @@ function drawArenaBackdrop() {
     ctx.fillStyle = '#1e3557';
     ctx.strokeStyle = 'rgba(125, 211, 252, 0.5)';
     ctx.lineWidth = 1.6;
-    for (const pil of currentArena.pillars) {
+    for (const pil of (currentArena.pillars || [])) {
       ctx.fillRect(pil.x, pil.y, pil.w, pil.h);
       ctx.strokeRect(pil.x, pil.y, pil.w, pil.h);
     }
   } else if (currentArena.theme === 'crystals') {
     ctx.lineWidth = 2;
-    for (const cr of currentArena.crystals) {
+    for (const cr of (currentArena.crystals || [])) {
       ctx.fillStyle = cr.color;
       ctx.strokeStyle = '#e0f2fe';
       ctx.globalAlpha = 0.68;
@@ -171,6 +220,7 @@ function drawArenaBackdrop() {
 }
 
 function drawGroundShadow(f) {
+  if (!Array.isArray(activePlatforms)) return;
   let nearestY = null;
   for (const p of activePlatforms) {
     if (p.type === 'wall') continue;
@@ -200,7 +250,7 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
       ctx.save();
       ctx.translate(tr.x, tr.y);
       ctx.globalAlpha = Math.max(0, tr.alpha * 0.55);
-      ctx.fillStyle = tr.color || skinObj.body;
+      ctx.fillStyle = tr.color || (skinObj && skinObj.body) || '#38bdf8';
       drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
       ctx.fill();
       ctx.restore();
@@ -256,25 +306,31 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
   }
 
   const hatFlag = f.hasKawaiiHat !== undefined && f.hasKawaiiHat !== null
-    ? parseClientBoolean(f.hasKawaiiHat, false)
+    ? safeParseBoolean(f.hasKawaiiHat, false)
     : (f.hasConicalHat !== undefined && f.hasConicalHat !== null
-      ? parseClientBoolean(f.hasConicalHat, false)
+      ? safeParseBoolean(f.hasConicalHat, false)
       : false);
 
   const isMoving = Math.abs(f.vx || 0) > 5;
 
-  drawCharacterSprite(ctx, skinObj, {
-    earLift,
-    bambooSway: Math.sin(nowSec * 4 + (f.x || 0) * 0.02) * 0.6,
-    facing: f.facing || 1,
-    strokeColor: f.staggerTimer > 0 ? '#facc15' : (isMe && f.isDoubleDashActive ? '#fde047' : (isMe ? '#ffffff' : '#0f172a')),
-    lineWidth: isMe ? 2.3 : 1.8,
-    showTail: true,
-    tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5,
-    kawaiiHat: hatFlag,
-    conicalHat: hatFlag,
-    isMoving
-  });
+  if (typeof drawCharacterSprite === 'function') {
+    drawCharacterSprite(ctx, skinObj, {
+      earLift,
+      bambooSway: Math.sin(nowSec * 4 + (f.x || 0) * 0.02) * 0.6,
+      facing: f.facing || 1,
+      strokeColor: f.staggerTimer > 0 ? '#facc15' : (isMe && f.isDoubleDashActive ? '#fde047' : (isMe ? '#ffffff' : '#0f172a')),
+      lineWidth: isMe ? 2.3 : 1.8,
+      showTail: true,
+      tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5,
+      kawaiiHat: hatFlag,
+      conicalHat: hatFlag,
+      isMoving
+    });
+  } else {
+    ctx.fillStyle = (skinObj && skinObj.body) || '#38bdf8';
+    drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
+    ctx.fill();
+  }
 
   ctx.restore();
 
@@ -285,6 +341,8 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
 }
 
 function draw(now = performance.now()) {
+  if (!ctx) return;
+  if (!cachedBgLobby || !cachedBgMatch) rebuildBackgroundCache();
   const nowSec = now * 0.001;
 
   if (gameMode !== 'match') {
@@ -310,8 +368,13 @@ function draw(now = performance.now()) {
     return;
   }
 
-  const sx = camera.shake > 0.1 ? (Math.random() - 0.5) * camera.shake : 0;
-  const sy = camera.shake > 0.1 ? (Math.random() - 0.5) * camera.shake : 0;
+  const zoom = (typeof camera !== 'undefined' && camera.zoom) ? camera.zoom : 1;
+  const camX = (typeof camera !== 'undefined' && Number.isFinite(camera.x)) ? camera.x : 0;
+  const camY = (typeof camera !== 'undefined' && Number.isFinite(camera.y)) ? camera.y : 0;
+  const shake = (typeof camera !== 'undefined' && camera.shake) ? camera.shake : 0;
+
+  const sx = shake > 0.1 ? (Math.random() - 0.5) * shake : 0;
+  const sy = shake > 0.1 ? (Math.random() - 0.5) * shake : 0;
 
   ctx.fillStyle = cachedBgMatch;
   ctx.fillRect(0, 0, W, H);
@@ -319,9 +382,9 @@ function draw(now = performance.now()) {
   if (!isMobileDevice()) {
     ctx.strokeStyle = 'rgba(125, 211, 252, 0.055)';
     ctx.lineWidth = 1;
-    const gridSize = 60 * camera.zoom;
-    const offsetX = -((camera.x * camera.zoom) % gridSize);
-    const offsetY = -((camera.y * camera.zoom) % gridSize);
+    const gridSize = 60 * zoom;
+    const offsetX = -((camX * zoom) % gridSize);
+    const offsetY = -((camY * zoom) % gridSize);
     ctx.beginPath();
     for (let x = offsetX; x < W; x += gridSize) {
       ctx.moveTo(x, 0); ctx.lineTo(x, H);
@@ -333,30 +396,32 @@ function draw(now = performance.now()) {
   }
 
   ctx.save();
-  ctx.scale(camera.zoom, camera.zoom);
-  ctx.translate(-camera.x + sx, -camera.y + sy);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-camX + sx, -camY + sy);
 
   drawArenaBackdrop();
 
-  const viewW = W / camera.zoom;
-  const viewH = H / camera.zoom;
-  const abyssLeft = Math.min(-40, camera.x - 40);
-  const abyssWidth = Math.max(viewW + 160, currentArena.width + 160);
-  const abyssHeight = Math.max(180, (camera.y + viewH) - currentArena.abyssY + 120);
+  if (currentArena) {
+    const viewW = W / zoom;
+    const viewH = H / zoom;
+    const abyssLeft = Math.min(-40, camX - 40);
+    const abyssWidth = Math.max(viewW + 160, currentArena.width + 160);
+    const abyssHeight = Math.max(180, (camY + viewH) - currentArena.abyssY + 120);
 
-  ctx.fillStyle = 'rgba(185, 28, 28, 0.36)';
-  ctx.fillRect(abyssLeft, currentArena.abyssY, abyssWidth, abyssHeight);
+    ctx.fillStyle = 'rgba(185, 28, 28, 0.36)';
+    ctx.fillRect(abyssLeft, currentArena.abyssY, abyssWidth, abyssHeight);
 
-  ctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 6]);
-  ctx.beginPath();
-  ctx.moveTo(abyssLeft, currentArena.abyssY);
-  ctx.lineTo(abyssLeft + abyssWidth, currentArena.abyssY);
-  ctx.stroke();
-  ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(abyssLeft, currentArena.abyssY);
+    ctx.lineTo(abyssLeft + abyssWidth, currentArena.abyssY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
-  for (const p of activePlatforms) {
+  for (const p of (activePlatforms || [])) {
     if (p.type === 'wall') continue;
     if (p.type === 'upperFloor') {
       const uGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
@@ -400,14 +465,14 @@ function draw(now = performance.now()) {
     }
   }
 
-  for (const peer of remotePeers) {
+  for (const peer of (remotePeers || [])) {
     if (peer.mode && peer.mode !== 'match') continue;
-    const sk = getSkinById(peer.skinId);
-    const peerOnGround = Math.abs((peer.y + 15) - currentArena.startFloorY) < 4;
+    const sk = typeof getSkinById === 'function' ? getSkinById(peer.skinId) : currentSkin;
+    const peerOnGround = currentArena ? Math.abs((peer.y + 15) - currentArena.startFloorY) < 4 : false;
     const peerHasHat = peer.hasKawaiiHat !== undefined && peer.hasKawaiiHat !== null
-      ? parseClientBoolean(peer.hasKawaiiHat, false)
+      ? safeParseBoolean(peer.hasKawaiiHat, false)
       : (peer.hasConicalHat !== undefined && peer.hasConicalHat !== null
-        ? parseClientBoolean(peer.hasConicalHat, false)
+        ? safeParseBoolean(peer.hasConicalHat, false)
         : false);
 
     drawFighter(
@@ -448,14 +513,14 @@ function draw(now = performance.now()) {
     nowSec
   );
 
-  for (const p of particles) {
+  for (const p of (particles || [])) {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.color;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283185); ctx.fill();
   }
   ctx.globalAlpha = 1;
 
-  for (const ft of floatingTexts) {
+  for (const ft of (floatingTexts || [])) {
     ctx.globalAlpha = Math.max(0, ft.life);
     ctx.fillStyle = ft.color;
     ctx.font = 'bold 13px sans-serif';
@@ -535,7 +600,7 @@ function draw(now = performance.now()) {
   }
 
   function paintCardBackdrop(canvas, skinObj, index) {
-    if (!canvas) return;
+    if (!canvas || !skinObj) return;
     const c = canvas.getContext('2d');
     if (!c) return;
     const w = canvas.width || 180, h = canvas.height || 120;
@@ -734,12 +799,12 @@ function draw(now = performance.now()) {
       const isOwned = owned.has(skin.id);
       const price = (typeof SHOP_ITEM_META !== 'undefined' && SHOP_ITEM_META[skin.id] && SHOP_ITEM_META[skin.id].price) || 0;
       const label = isOwned ? (equipped ? 'EQUIPADA' : 'OBTIDA') : (price === 0 ? 'GRÁTIS' : `${price} VITÓRIA${price > 1 ? 'S' : ''}`);
-      return `<div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreview ? 'previewing' : ''}" data-shop-skin="${skin.id}">
+      return `<div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreview ? 'previewing' : ''}" data-shop-skin="${safeEscapeText(skin.id)}">
         <canvas class="shop-card-bg-canvas" width="180" height="120"></canvas>
         <div class="shop-skin-top"><span class="shop-skin-price">${label}</span></div>
-        <canvas class="shop-skin-avatar" data-skin-id="${skin.id}" width="96" height="96"></canvas>
-        <div class="shop-skin-name">${escapeHtml(skin.name || 'Skin')}</div>
-        <button type="button" class="shop-skin-action-btn ${equipped ? 'equipped' : 'equip'}" data-equip-skin="${skin.id}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipado' : (isOwned ? 'Equipar' : 'Desbloquear')}</button>
+        <canvas class="shop-skin-avatar" data-skin-id="${safeEscapeText(skin.id)}" width="96" height="96"></canvas>
+        <div class="shop-skin-name">${safeEscapeText(skin.name || 'Skin')}</div>
+        <button type="button" class="shop-skin-action-btn ${equipped ? 'equipped' : 'equip'}" data-equip-skin="${safeEscapeText(skin.id)}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipado' : (isOwned ? 'Equipar' : 'Desbloquear')}</button>
       </div>`;
     }).join('');
 
@@ -747,8 +812,9 @@ function draw(now = performance.now()) {
       const id = card.getAttribute('data-shop-skin');
       card.addEventListener('click', () => window.previewSkinInShop(id));
       const bg = card.querySelector('.shop-card-bg-canvas');
-      const skin = catalog.find(item => item.id === id);
-      paintCardBackdrop(bg, skin, catalog.indexOf(skin));
+      const idx = catalog.findIndex(item => item.id === id);
+      const skin = idx >= 0 ? catalog[idx] : null;
+      paintCardBackdrop(bg, skin, idx >= 0 ? idx : 0);
     });
     grid.querySelectorAll('[data-equip-skin]').forEach(button => {
       button.addEventListener('click', event => {
@@ -758,6 +824,7 @@ function draw(now = performance.now()) {
     });
     grid.querySelectorAll('.shop-skin-avatar').forEach(sCanvas => {
       const skin = catalog.find(item => item.id === sCanvas.dataset.skinId);
+      if (!skin) return;
       try {
         if (typeof drawAvatarPortrait === 'function') drawAvatarPortrait(sCanvas, skin, hatOn);
         else {
