@@ -1,6 +1,40 @@
 /* ================= RENDERIZAÇÃO DE CENÁRIO, LUTADORES, LOJA & HUD ================= */
 let cachedBgLobby = null;
 let cachedBgMatch = null;
+const arenaImageCache = new Map();
+
+function getArenaImage(src) {
+  if (!src) return null;
+  if (arenaImageCache.has(src)) return arenaImageCache.get(src);
+  const img = new Image();
+  img.src = src;
+  const entry = { img, loaded: false };
+  img.onload = () => { entry.loaded = true; };
+  arenaImageCache.set(src, entry);
+  return entry;
+}
+
+function drawArenaPhotoBackdrop(arena) {
+  if (!arena || !arena.bgImage) return false;
+  const entry = getArenaImage(arena.bgImage);
+  if (!entry || !entry.loaded) return false;
+  ctx.drawImage(entry.img, 0, 0, arena.width, arena.height);
+  return true;
+}
+
+function checkAbyssDeath(fighter, arena, onKill) {
+  if (!fighter || !arena) return false;
+  const footY = fighter.y + (fighter.h || 30) * 0.5;
+  const inCenterGap = fighter.x > arena.width * 0.38 && fighter.x < arena.width * 0.62;
+  if (footY >= arena.abyssY || (inCenterGap && footY >= arena.startFloorY + 65)) {
+    if (typeof onKill === 'function') onKill(fighter);
+    return true;
+  }
+  return false;
+}
+
+window.drawArenaPhotoBackdrop = drawArenaPhotoBackdrop;
+window.checkAbyssDeath = checkAbyssDeath;
 
 function drawRoundedRect(context, x, y, w, h, r = 6) {
   const targetCtx = (context && typeof context.beginPath === 'function') ? context : ctx;
@@ -59,6 +93,8 @@ function rebuildBackgroundCache() {
 
 function drawArenaBackdrop() {
   if (!currentArena) return;
+  if (drawArenaPhotoBackdrop(currentArena)) return;
+
   const cx = currentArena.width * 0.5;
   const cy = currentArena.height * 0.42;
   const aura = ctx.createRadialGradient(cx, cy, 30, cx, cy, 520);
@@ -386,89 +422,90 @@ function draw(now = performance.now()) {
   ctx.fillStyle = cachedBgMatch;
   ctx.fillRect(0, 0, W, H);
 
-  if (!isMobileDevice()) {
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.055)';
-    ctx.lineWidth = 1;
-    const gridSize = 60 * zoom;
-    const offsetX = -((camX * zoom) % gridSize);
-    const offsetY = -((camY * zoom) % gridSize);
-    ctx.beginPath();
-    for (let x = offsetX; x < W; x += gridSize) {
-      ctx.moveTo(x, 0); ctx.lineTo(x, H);
-    }
-    for (let y = offsetY; y < H; y += gridSize) {
-      ctx.moveTo(0, y); ctx.lineTo(W, y);
-    }
-    ctx.stroke();
-  }
-
   ctx.save();
   ctx.scale(zoom, zoom);
   ctx.translate(-camX + sx, -camY + sy);
 
-  drawArenaBackdrop();
+  const photoDrawn = drawArenaPhotoBackdrop(arena);
+  if (!photoDrawn) {
+    if (!isMobileDevice()) {
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.055)';
+      ctx.lineWidth = 1;
+      const gridSize = 60;
+      ctx.beginPath();
+      for (let x = 0; x < (arena ? arena.width : W); x += gridSize) {
+        ctx.moveTo(x, 0); ctx.lineTo(x, arena ? arena.height : H);
+      }
+      for (let y = 0; y < (arena ? arena.height : H); y += gridSize) {
+        ctx.moveTo(0, y); ctx.lineTo(arena ? arena.width : W, y);
+      }
+      ctx.stroke();
+    }
 
-  if (arena) {
-    const viewW = W / zoom;
-    const viewH = H / zoom;
-    const abyssLeft = Math.min(-40, camX - 40);
-    const abyssWidth = Math.max(viewW + 160, arena.width + 160);
-    const abyssHeight = Math.max(180, (camY + viewH) - arena.abyssY + 120);
+    drawArenaBackdrop();
 
-    ctx.fillStyle = 'rgba(185, 28, 28, 0.36)';
-    ctx.fillRect(abyssLeft, arena.abyssY, abyssWidth, abyssHeight);
+    if (arena) {
+      const viewW = W / zoom;
+      const viewH = H / zoom;
+      const abyssLeft = Math.min(-40, camX - 40);
+      const abyssWidth = Math.max(viewW + 160, arena.width + 160);
+      const abyssHeight = Math.max(180, (camY + viewH) - arena.abyssY + 120);
 
-    ctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 6]);
-    ctx.beginPath();
-    ctx.moveTo(abyssLeft, arena.abyssY);
-    ctx.lineTo(abyssLeft + abyssWidth, arena.abyssY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.36)';
+      ctx.fillRect(abyssLeft, arena.abyssY, abyssWidth, abyssHeight);
 
-  for (const p of platforms) {
-    if (!p || p.type === 'wall') continue;
-    if (p.type === 'upperFloor') {
-      const uGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-      uGrad.addColorStop(0, '#1e3a5f');
-      uGrad.addColorStop(1, '#0d1f38');
-      ctx.fillStyle = uGrad;
-      ctx.strokeStyle = p.color || '#38bdf8';
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
       ctx.lineWidth = 2;
-      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
-      ctx.fill();
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(abyssLeft, arena.abyssY);
+      ctx.lineTo(abyssLeft + abyssWidth, arena.abyssY);
       ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2);
-    } else if (p.hardcore) {
-      const hGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-      hGrad.addColorStop(0, '#452b0d');
-      hGrad.addColorStop(1, '#271a0a');
-      ctx.fillStyle = hGrad;
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2.5;
-      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
-      ctx.fill();
-      ctx.stroke();
+    for (const p of platforms) {
+      if (!p || p.type === 'wall') continue;
+      if (p.type === 'upperFloor') {
+        const uGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        uGrad.addColorStop(0, '#1e3a5f');
+        uGrad.addColorStop(1, '#0d1f38');
+        ctx.fillStyle = uGrad;
+        ctx.strokeStyle = p.color || '#38bdf8';
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+        ctx.stroke();
 
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
-      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2);
-    } else {
-      const fGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-      fGrad.addColorStop(0, '#193b63');
-      fGrad.addColorStop(1, '#0f2942');
-      ctx.fillStyle = fGrad;
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
-      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
-      ctx.fill();
-      ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2);
+      } else if (p.hardcore) {
+        const hGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        hGrad.addColorStop(0, '#452b0d');
+        hGrad.addColorStop(1, '#271a0a');
+        ctx.fillStyle = hGrad;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+        ctx.stroke();
 
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.42)';
-      ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2.5);
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+        ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2);
+      } else {
+        const fGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        fGrad.addColorStop(0, '#193b63');
+        fGrad.addColorStop(1, '#0f2942');
+        ctx.fillStyle = fGrad;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.42)';
+        ctx.fillRect(p.x + 4, p.y + 1, Math.max(0, p.w - 8), 2.5);
+      }
     }
   }
 
