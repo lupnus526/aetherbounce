@@ -1742,10 +1742,25 @@ let matchFinished = false;
 let dashHitCooldown = 0;
 let doubleJumpHitCooldown = 0;
 
+function clearLobbyCanvas() {
+  if (!ctx || typeof W === 'undefined' || typeof H === 'undefined') return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+}
+
 function syncBodyModeClasses() {
-  document.body.classList.toggle('in-match', gameMode === 'match');
-  if (lobbyShowcaseEl) lobbyShowcaseEl.classList.toggle('active', gameMode === 'lobby' && lobbyReady);
-  if (gameMode !== 'lobby') {
+  const isMatch = gameMode === 'match';
+  document.body.classList.toggle('in-match', isMatch);
+  if (canvas) {
+    canvas.style.display = isMatch ? 'block' : 'none';
+  }
+  if (lobbyShowcaseEl) {
+    lobbyShowcaseEl.classList.toggle('active', gameMode === 'lobby' && lobbyReady);
+  }
+  if (!isMatch) {
+    clearLobbyCanvas();
     closeRoomsModal();
     closeSkinShopModal();
     closeRankingModal();
@@ -1762,8 +1777,23 @@ function enterLobbyMode(showWelcome = true) {
   dashHitCooldown = 0;
   doubleJumpHitCooldown = 0;
   player.trail = [];
+  remotePeers = [];
 
+  if (heroSkinLabelEl && currentSkin) heroSkinLabelEl.textContent = currentSkin.name;
   if (lobbyWinsChipEl) lobbyWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+
+  sendSocket({
+    type: 'state',
+    x: Math.round(player.x),
+    y: Math.round(player.y),
+    vx: 0,
+    vy: 0,
+    facing: player.facing,
+    mode: 'lobby',
+    hasKawaiiHat: false,
+    hasConicalHat: false
+  });
+
   syncSoundButtons();
   renderLobbySkins();
   renderCreateRoomOptions();
@@ -2485,6 +2515,59 @@ function updateHUD(force = false) {
   if (hudEls.matchWins) hudEls.matchWins.textContent = player.matchWins;
 }
 
+/* =============== FALLBACK DE ENQUADRAMENTO E RENDERIZAÇÃO DA ARENA =============== */
+function ensureArenaFallbackRender(now) {
+  if (gameMode !== 'match' || !ctx) return;
+
+  if (!Array.isArray(activePlatforms) || activePlatforms.length === 0) {
+    if (typeof currentArena !== 'undefined' && currentArena && typeof buildArenaPlatforms === 'function') {
+      activePlatforms = buildArenaPlatforms(currentArena);
+    }
+  }
+
+  if (typeof currentArena !== 'undefined' && currentArena && player.y > currentArena.abyssY) {
+    resetPositionsForRound();
+  }
+
+  const camX = (typeof camera !== 'undefined' && Number.isFinite(camera.x)) ? camera.x : 0;
+  const camY = (typeof camera !== 'undefined' && Number.isFinite(camera.y)) ? camera.y : 0;
+
+  ctx.save();
+  ctx.translate(-camX, -camY);
+
+  if (Array.isArray(activePlatforms)) {
+    for (const p of activePlatforms) {
+      if (!p) continue;
+      ctx.fillStyle = p.type === 'wall' ? '#334155' : '#1e293b';
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    }
+  }
+
+  ctx.save();
+  ctx.translate(player.x, player.y + player.h * 0.5);
+  if (!drawChibiSpriteSheet(ctx, { facing: player.facing, isMoving: Math.abs(player.vx) > 15 }, now * 0.001, currentSkin)) {
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-player.w * 0.5, -player.h, player.w, player.h);
+  }
+  ctx.restore();
+
+  for (const peer of remotePeers) {
+    const peerSkin = getSkinById(peer.skinId);
+    ctx.save();
+    ctx.translate(peer.x, peer.y + 15);
+    if (!drawChibiSpriteSheet(ctx, { facing: peer.facing || -1, isMoving: Math.abs(peer.vx || 0) > 15 }, now * 0.001, peerSkin)) {
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(-14, -30, 28, 30);
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 function update(dt, now) {
   if (!lobbyReady) return;
 
@@ -2556,7 +2639,12 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   update(dt, now);
-  draw(now);
+  if (gameMode === 'match') {
+    draw(now);
+    ensureArenaFallbackRender(now);
+  } else {
+    clearLobbyCanvas();
+  }
   requestAnimationFrame(loop);
 }
 
