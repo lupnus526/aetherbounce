@@ -151,17 +151,17 @@
 
           <div class="shop-category-tabs" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="shop-cat-btn active" id="cat-tab-skins" onclick="setShopCategoryTab('skins')">Skins</button>
-              <button type="button" class="shop-cat-btn" id="cat-tab-accessories" onclick="setShopCategoryTab('accessories')">Acessórios</button>
-              <button type="button" class="shop-cat-btn" id="cat-tab-effects" onclick="setShopCategoryTab('effects')">Efeitos</button>
-              <button type="button" class="shop-cat-btn" id="cat-tab-packs" onclick="setShopCategoryTab('packs')">Pacotes</button>
+              <button type="button" class="shop-cat-btn active" id="cat-tab-skins" data-shop-cat="skins">Skins</button>
+              <button type="button" class="shop-cat-btn" id="cat-tab-accessories" data-shop-cat="accessories">Acessórios</button>
+              <button type="button" class="shop-cat-btn" id="cat-tab-effects" data-shop-cat="effects">Efeitos</button>
+              <button type="button" class="shop-cat-btn" id="cat-tab-packs" data-shop-cat="packs">Pacotes</button>
             </div>
-            <button type="button" class="ui-btn" id="tab-shop-mine" onclick="setShopSectionTab('mine')">Inventário</button>
+            <button type="button" class="ui-btn" id="tab-shop-mine">Inventário</button>
           </div>
 
           <div id="shop-ownership-menu" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-            <button type="button" class="ui-btn primary" id="filter-unowned-btn" onclick="setShopOwnershipFilter('unowned')">Não comprados</button>
-            <button type="button" class="ui-btn" id="filter-owned-btn" onclick="setShopOwnershipFilter('owned')">Já comprados</button>
+            <button type="button" class="ui-btn primary" id="filter-unowned-btn" data-shop-filter="unowned">Não comprados</button>
+            <button type="button" class="ui-btn" id="filter-owned-btn" data-shop-filter="owned">Já comprados</button>
           </div>
 
           <div class="hub-scroll-body">
@@ -171,8 +171,8 @@
                 <div class="shop-stage-title" id="shop-active-skin-title">Modelo Base</div>
                 <div class="shop-stage-sub" id="shop-hat-status-caption">Kawaii Hat: Desequipado</div>
                 <div class="shop-stage-actions">
-                  <button type="button" class="ui-btn" style="flex:1;" id="btn-rotate-preview" onclick="rotateShopPreview360()">Girar 360°</button>
-                  <button type="button" class="ui-btn primary" style="flex:1;" id="btn-equip-preview" onclick="equipSkinFromShop()">Equipar</button>
+                  <button type="button" class="ui-btn" style="flex:1;" id="btn-rotate-preview">Girar 360°</button>
+                  <button type="button" class="ui-btn primary" style="flex:1;" id="btn-equip-preview">Equipar</button>
                 </div>
               </aside>
 
@@ -193,17 +193,57 @@
       document.body.appendChild(backdrop);
 
       backdrop.addEventListener('click', e => {
-        if (e.target === backdrop) closeShopModalNow();
-      });
-
-      const closeBtn = backdrop.querySelector('#btn-close-skin-shop');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', ev => {
-          ev.preventDefault();
-          ev.stopPropagation();
+        if (e.target === backdrop) {
           closeShopModalNow();
-        });
-      }
+          return;
+        }
+
+        const catBtn = e.target.closest('[data-shop-cat]');
+        if (catBtn) {
+          e.preventDefault();
+          shopCategory = catBtn.getAttribute('data-shop-cat');
+          renderShop();
+          return;
+        }
+
+        const filterBtn = e.target.closest('[data-shop-filter]');
+        if (filterBtn) {
+          e.preventDefault();
+          shopMode = 'shop';
+          shopOwnershipFilter = filterBtn.getAttribute('data-shop-filter') === 'owned' ? 'owned' : 'unowned';
+          renderShop();
+          return;
+        }
+
+        const mineBtn = e.target.closest('#tab-shop-mine');
+        if (mineBtn) {
+          e.preventDefault();
+          shopMode = shopMode === 'inventory' ? 'shop' : 'inventory';
+          renderShop();
+          return;
+        }
+
+        const rotateBtn = e.target.closest('#btn-rotate-preview');
+        if (rotateBtn) {
+          e.preventDefault();
+          window.rotateShopPreview360();
+          return;
+        }
+
+        const equipPreviewBtn = e.target.closest('#btn-equip-preview');
+        if (equipPreviewBtn) {
+          e.preventDefault();
+          const target = getPreviewTarget();
+          if (target && target.id) equipItemById(target.id);
+          return;
+        }
+
+        const closeBtn = e.target.closest('#btn-close-skin-shop');
+        if (closeBtn) {
+          e.preventDefault();
+          closeShopModalNow();
+        }
+      });
     }
   }
 
@@ -245,7 +285,7 @@
   }
 
   function findItemById(id) {
-    return getAllItems().find(item => item.id === id) || null;
+    return getAllItems().find(item => String(item.id) === String(id)) || null;
   }
 
   function getItemsByCategory(cat) {
@@ -271,6 +311,7 @@
   }
 
   function getPreviewTarget() {
+    if (window.__eldashPreviewSkin) return window.__eldashPreviewSkin;
     if (typeof previewSkin !== 'undefined' && previewSkin) return previewSkin;
     if (typeof currentSkin !== 'undefined' && currentSkin) return currentSkin;
     return typeof DEFAULT_BASE_MODEL !== 'undefined'
@@ -279,20 +320,25 @@
   }
 
   function setPreviewTarget(skinObj) {
-    if (typeof previewSkin !== 'undefined') {
+    if (!skinObj) return;
+    window.__eldashPreviewSkin = skinObj;
+    try {
       previewSkin = skinObj;
-    }
+    } catch (e) {}
   }
 
   function getPreviewHatState() {
+    if (typeof window.__eldashPreviewHat === 'boolean') return window.__eldashPreviewHat;
     if (typeof previewKawaiiHat !== 'undefined') return Boolean(previewKawaiiHat);
     return typeof hasKawaiiHat !== 'undefined' ? Boolean(hasKawaiiHat) : false;
   }
 
   function setPreviewHatState(val) {
-    if (typeof previewKawaiiHat !== 'undefined') {
-      previewKawaiiHat = Boolean(val);
-    }
+    const b = Boolean(val);
+    window.__eldashPreviewHat = b;
+    try {
+      previewKawaiiHat = b;
+    } catch (e) {}
   }
 
   async function syncAccountWallet(payload) {
@@ -338,8 +384,6 @@
                 renderShop();
               }
             } catch (parseErr) {}
-          } else {
-            console.warn('[shop.js] Servidor retornou erro ao salvar loja:', res.status);
           }
         } catch (err) {
           console.warn('[shop.js] Falha de rede ao sincronizar com o servidor:', err);
@@ -348,6 +392,29 @@
         }
       }
     }
+  }
+
+  async function equipItemById(id) {
+    const item = findItemById(id);
+    if (!item || !item.unlocked) return;
+
+    if (item.category === 'skins') {
+      if (typeof currentSkin !== 'undefined') currentSkin = item;
+      setPreviewTarget(item);
+    } else if (item.id === 'kawaii_hat') {
+      const nextVal = !(typeof hasKawaiiHat !== 'undefined' && hasKawaiiHat);
+      if (typeof hasKawaiiHat !== 'undefined') hasKawaiiHat = nextVal;
+      if (typeof hasConicalHat !== 'undefined') hasConicalHat = nextVal;
+      setPreviewHatState(nextVal);
+    } else if (item.category === 'effects') {
+      if (typeof currentEffectId !== 'undefined') {
+        currentEffectId = currentEffectId === item.id ? null : item.id;
+      }
+    }
+
+    if (typeof renderLobbySkins === 'function') renderLobbySkins();
+    renderShop();
+    await syncAccountWallet({ equippedId: item.id, coins: getCoins() });
   }
 
   function drawKawaiiHatIcon(ctx, yOffset = 6) {
@@ -365,49 +432,10 @@
     ctx.strokeStyle = '#07101f';
     ctx.lineWidth = 1.8;
 
-    [-11.5, 11.5].forEach((kx, idx) => {
-      const dir = idx === 0 ? -1 : 1;
-      ctx.beginPath();
-      ctx.moveTo(kx - dir * 3.5, -3.5);
-      ctx.lineTo(kx + dir * 2.2, -12.5);
-      ctx.lineTo(kx + dir * 5.8, -4.2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#fbcfe8';
-      ctx.beginPath();
-      ctx.moveTo(kx - dir * 1.5, -4.2);
-      ctx.lineTo(kx + dir * 1.8, -9.8);
-      ctx.lineTo(kx + dir * 4.0, -4.6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = hatColor;
-    });
-
     ctx.beginPath();
     ctx.roundRect(-14, -5, 28, 9.8, 5);
     ctx.fill();
     ctx.stroke();
-
-    ctx.fillStyle = '#fde047';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(0, -0.5);
-    ctx.lineTo(-4.8, -3.2);
-    ctx.lineTo(-4.8, 2.2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(0, -0.5);
-    ctx.lineTo(4.8, -3.2);
-    ctx.lineTo(4.8, 2.2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
     ctx.restore();
   }
 
@@ -429,8 +457,7 @@
       ictx.scale(1.25, 1.25);
       drawKawaiiHatIcon(ictx, 3);
     } else if (item.category === 'skins') {
-      const color = item.body || '#38bdf8';
-      ictx.fillStyle = color;
+      ictx.fillStyle = item.body || '#38bdf8';
       ictx.strokeStyle = '#ffffff';
       ictx.lineWidth = 2;
       ictx.beginPath();
@@ -439,8 +466,7 @@
       ictx.stroke();
     } else if (item.category === 'packs') {
       const grantedSkin = item.grants && item.grants.skinId ? findItemById(item.grants.skinId) : null;
-      const color = (grantedSkin && grantedSkin.body) || '#06b6d4';
-      ictx.fillStyle = color;
+      ictx.fillStyle = (grantedSkin && grantedSkin.body) || '#06b6d4';
       ictx.strokeStyle = '#fde047';
       ictx.lineWidth = 1.8;
       ictx.beginPath();
@@ -505,10 +531,10 @@
     const subEl = document.getElementById('shop-hat-status-caption');
     const equipBtn = document.getElementById('btn-equip-preview');
 
-    if (titleEl) titleEl.textContent = skin.name || 'Personagem';
+    if (titleEl) titleEl.textContent = (skin && skin.name) || 'Personagem';
     if (subEl) subEl.textContent = `Kawaii Hat: ${hat ? 'Equipado' : 'Desequipado'}`;
     if (equipBtn) {
-      const canEquip = shopMode === 'inventory' && skin.unlocked;
+      const canEquip = shopMode === 'inventory' && skin && skin.unlocked;
       equipBtn.style.display = canEquip ? '' : 'none';
       equipBtn.textContent = isEquipped(skin) ? 'Equipado' : 'Equipar';
     }
@@ -550,15 +576,9 @@
     const ownedBtn = document.getElementById('filter-owned-btn');
     const mineBtn = document.getElementById('tab-shop-mine');
 
-    if (menuEl) {
-      menuEl.style.display = shopMode === 'shop' ? 'flex' : 'none';
-    }
-    if (unownedBtn) {
-      unownedBtn.className = shopOwnershipFilter === 'unowned' ? 'ui-btn primary' : 'ui-btn';
-    }
-    if (ownedBtn) {
-      ownedBtn.className = shopOwnershipFilter === 'owned' ? 'ui-btn primary' : 'ui-btn';
-    }
+    if (menuEl) menuEl.style.display = shopMode === 'shop' ? 'flex' : 'none';
+    if (unownedBtn) unownedBtn.className = shopOwnershipFilter === 'unowned' ? 'ui-btn primary' : 'ui-btn';
+    if (ownedBtn) ownedBtn.className = shopOwnershipFilter === 'owned' ? 'ui-btn primary' : 'ui-btn';
     if (mineBtn) {
       mineBtn.className = shopMode === 'inventory' ? 'ui-btn primary' : 'ui-btn';
       mineBtn.textContent = shopMode === 'inventory' ? 'Voltar à Loja' : 'Inventário';
@@ -593,9 +613,7 @@
         sectionTitleEl.textContent = `NÃO COMPRADOS • ${shopCategory.toUpperCase()}`;
       }
     }
-    if (countEl) {
-      countEl.textContent = `${ownedTotal} ITENS`;
-    }
+    if (countEl) countEl.textContent = `${ownedTotal} ITENS`;
 
     let items = getItemsByCategory(shopCategory);
     if (shopMode === 'inventory' || shopOwnershipFilter === 'owned') {
@@ -606,47 +624,34 @@
 
     if (!items.length) {
       let emptyText = 'Nenhum item disponível nesta categoria no momento.';
-      if (shopMode === 'inventory') {
-        emptyText = 'Você ainda não tem itens desta categoria no inventário.';
-      } else if (shopOwnershipFilter === 'owned') {
-        emptyText = 'Você ainda não comprou itens desta categoria.';
-      } else {
-        emptyText = 'Você já possui todos os itens desta categoria!';
-      }
+      if (shopMode === 'inventory') emptyText = 'Você ainda não tem itens desta categoria no inventário.';
+      else if (shopOwnershipFilter === 'owned') emptyText = 'Você ainda não comprou itens desta categoria.';
+      else emptyText = 'Você já possui todos os itens desta categoria!';
 
-      grid.innerHTML = `
-        <div style="grid-column:1/-1;padding:18px;text-align:center;opacity:0.75;font-size:12px;">
-          ${emptyText}
-        </div>
-      `;
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:18px;text-align:center;opacity:0.75;font-size:12px;">${emptyText}</div>`;
       drawPreview();
       return;
     }
 
+    const previewTarget = getPreviewTarget();
+
     grid.innerHTML = items.map(item => {
       const owned = Boolean(item.unlocked);
       const equipped = isEquipped(item);
+      const previewing = Boolean(previewTarget && previewTarget.id === item.id);
       const price = typeof item.price === 'number' && item.price > 0 ? `${item.price} moedas` : 'Grátis';
 
       let actionHtml = '';
       if (shopMode === 'inventory') {
-        actionHtml = `
-          <button type="button" class="ui-btn ${equipped ? '' : 'primary'}" data-shop-equip="${item.id}">
-            ${equipped ? 'Equipado' : 'Equipar'}
-          </button>
-        `;
+        actionHtml = `<button type="button" class="ui-btn ${equipped ? '' : 'primary'}" data-shop-equip="${item.id}">${equipped ? 'Equipado' : 'Equipar'}</button>`;
       } else if (owned) {
         actionHtml = `<span class="shop-skin-badge owned">Você já possui esse item</span>`;
       } else {
-        actionHtml = `
-          <button type="button" class="ui-btn primary" data-shop-buy="${item.id}">
-            Comprar (${price})
-          </button>
-        `;
+        actionHtml = `<button type="button" class="ui-btn primary" data-shop-buy="${item.id}">Comprar (${price})</button>`;
       }
 
       return `
-        <div class="shop-skin-item ${equipped ? 'equipped' : ''}" data-shop-preview="${item.id}">
+        <div class="shop-skin-item ${equipped ? 'equipped' : ''} ${previewing ? 'previewing' : ''}" data-shop-preview="${item.id}">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
             <canvas width="52" height="52" data-shop-item-id="${item.id}" style="width:52px;height:52px;border-radius:8px;background:rgba(8,18,36,0.85);border:1px solid rgba(125,211,252,0.28);flex-shrink:0;"></canvas>
             <strong>${item.name}</strong>
@@ -674,15 +679,15 @@
           if (grantedSkin) setPreviewTarget(grantedSkin);
           if (item.grants.accessoryId === 'kawaii_hat') setPreviewHatState(true);
         }
-        drawPreview();
+        previewSpinAngle = 0;
+        renderShop();
       });
     });
 
     grid.querySelectorAll('[data-shop-buy]').forEach(btn => {
       btn.addEventListener('click', async ev => {
         ev.stopPropagation();
-        const id = btn.getAttribute('data-shop-buy');
-        const item = findItemById(id);
+        const item = findItemById(btn.getAttribute('data-shop-buy'));
         if (!item || item.unlocked) return;
 
         const cost = typeof item.price === 'number' && item.price > 0 ? item.price : 0;
@@ -711,24 +716,7 @@
     grid.querySelectorAll('[data-shop-equip]').forEach(btn => {
       btn.addEventListener('click', async ev => {
         ev.stopPropagation();
-        const id = btn.getAttribute('data-shop-equip');
-        const item = findItemById(id);
-        if (!item || !item.unlocked) return;
-
-        if (item.category === 'skins' && typeof currentSkin !== 'undefined') {
-          currentSkin = item;
-          setPreviewTarget(item);
-        } else if (item.id === 'kawaii_hat' && typeof hasKawaiiHat !== 'undefined') {
-          hasKawaiiHat = !hasKawaiiHat;
-          if (typeof hasConicalHat !== 'undefined') hasConicalHat = hasKawaiiHat;
-          setPreviewHatState(hasKawaiiHat);
-        } else if (item.category === 'effects' && typeof currentEffectId !== 'undefined') {
-          currentEffectId = currentEffectId === item.id ? null : item.id;
-        }
-
-        if (typeof renderLobbySkins === 'function') renderLobbySkins();
-        renderShop();
-        await syncAccountWallet({ equippedId: item.id, coins: getCoins() });
+        await equipItemById(btn.getAttribute('data-shop-equip'));
       });
     });
 
@@ -741,7 +729,8 @@
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
     if (!backdrop) return;
 
-    setPreviewTarget(typeof currentSkin !== 'undefined' ? currentSkin : getPreviewTarget());
+    shopMode = 'shop';
+    setPreviewTarget(typeof currentSkin !== 'undefined' && currentSkin ? currentSkin : getPreviewTarget());
     setPreviewHatState(typeof hasKawaiiHat !== 'undefined' ? hasKawaiiHat : false);
     renderShop();
 
@@ -769,6 +758,7 @@
       backdrop.classList.remove('open');
       backdrop.style.setProperty('display', 'none', 'important');
     }
+    shopMode = 'shop';
     if (previewSpinTimer) {
       clearInterval(previewSpinTimer);
       previewSpinTimer = null;
@@ -811,8 +801,7 @@
 
     window.equipSkinFromShop = function (id) {
       const targetId = id || (getPreviewTarget() && getPreviewTarget().id);
-      const btn = document.querySelector(`[data-shop-equip="${targetId}"]`);
-      if (btn) btn.click();
+      if (targetId) equipItemById(targetId);
     };
 
     window.openSkinShopModal = openShopModalNow;
@@ -853,3 +842,4 @@
     }
   });
 })();
+```[cite: 10]
