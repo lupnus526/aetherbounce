@@ -1159,7 +1159,7 @@ body.ignore-rotate #rotate-overlay {
   color: var(--text-muted);
 }
 
-/* Controles touch e mouse (isolados e transparentes) */
+/* Controles touch e mouse (isolados, transparentes e sem vazamento) */
 body.in-match #touch-left,
 body.in-match #touch-right {
   display: flex !important;
@@ -1190,16 +1190,25 @@ body.in-match #touch-right .touch-btn {
   height: 64px;
   border-radius: 18px;
   border: 1px solid var(--border-subtle);
-  background: var(--bg-panel);
+  background: rgba(8, 15, 29, 0.96);
   color: var(--text-main);
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
+  overflow: hidden;
   pointer-events: auto !important;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+body.in-match #touch-left .touch-btn::before,
+body.in-match #touch-left .touch-btn::after,
+body.in-match #touch-right .touch-btn::before,
+body.in-match #touch-right .touch-btn::after {
+  content: none !important;
+  display: none !important;
 }
 
 body.in-match #touch-left .touch-btn.special-ready,
