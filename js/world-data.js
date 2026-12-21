@@ -47,7 +47,7 @@ const ARENAS = [
   {
     name: 'Fenda da Floresta',
     theme: 'forest',
-    bgImage: './assets/maps/forest-gap.png',
+    bgImage: './assets/forest-gap.png',
     width: 1140,
     height: 620,
     startFloorY: 505,
