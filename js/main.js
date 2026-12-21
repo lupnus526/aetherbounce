@@ -114,6 +114,26 @@ const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
 const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
 
+/* Novo Lobby da Sala (substitui o modal antigo) */
+const roomLobbyScreenEl = document.getElementById('room-lobby-screen');
+const btnCloseRoomLobbyEl = document.getElementById('btn-close-room-lobby');
+const btnRoomLogoutEl = document.getElementById('room-btn-logout');
+const roomToggleSoundEl = document.getElementById('room-toggle-sound');
+const roomTopNameEl = document.getElementById('room-top-name');
+const roomTopSubEl = document.getElementById('room-top-sub');
+const roomWinsChipEl = document.getElementById('room-wins-chip');
+const roomHeaderTitleEl = document.getElementById('room-header-title');
+const roomHeaderMetaEl = document.getElementById('room-header-meta');
+const roomSelectedMapNameEl = document.getElementById('room-selected-map-name');
+const roomMapCaptionEl = document.getElementById('room-map-caption');
+const roomStartSubEl = document.getElementById('room-start-sub');
+const roomEquippedSkinNameEl = document.getElementById('room-equipped-skin-name');
+const roomChatEmbedEl = document.getElementById('room-chat-embed');
+const btnMapPrevEl = document.getElementById('btn-map-prev');
+const btnMapNextEl = document.getElementById('btn-map-next');
+const btnChangeMapEl = document.getElementById('btn-change-map');
+const btnSlotEditSkinEl = document.getElementById('btn-slot-edit-skin');
+
 /* Loja */
 const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
 const shopSkinsGridEl = document.getElementById('shop-skins-grid');
@@ -498,6 +518,9 @@ function renderLobbySkins() {
     drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, false);
     drawHeroShowcaseCanvas(performance.now() * 0.001);
     renderSkinShopModal();
+    if (document.body.classList.contains('in-room-lobby')) {
+      syncRoomLobbyUI();
+    }
   } finally {
     isSyncingShopUI = false;
   }
@@ -959,6 +982,7 @@ function syncSoundButtons() {
   const hudBtn = document.getElementById('hud-toggle-sound');
   if (lobbyBtn) lobbyBtn.textContent = txt;
   if (hudBtn) hudBtn.textContent = txt;
+  if (roomToggleSoundEl) roomToggleSoundEl.textContent = txt;
 }
 
 function toggleSound() {
@@ -1181,7 +1205,7 @@ function handleForceLogout(reason = 'A tua conta foi ligada noutro dispositivo.'
   closeRoomsModal();
   closeSkinShopModal();
   closeRankingModal();
-  document.body.classList.remove('ready-in-lobby', 'in-match');
+  document.body.classList.remove('ready-in-lobby', 'in-match', 'in-room-lobby');
   if (lobbyShowcaseEl) lobbyShowcaseEl.classList.remove('active');
   if (startPassInputEl) startPassInputEl.value = '';
   setAuthMode('login');
@@ -1212,9 +1236,10 @@ function logoutAccount() {
     try { ws.close(); } catch (e) {}
     ws = null;
   }
+  closeRoomsModal();
   lobbyReady = false;
   gameMode = 'lobby';
-  document.body.classList.remove('ready-in-lobby', 'in-match');
+  document.body.classList.remove('ready-in-lobby', 'in-match', 'in-room-lobby');
   if (lobbyShowcaseEl) lobbyShowcaseEl.classList.remove('active');
   if (startPassInputEl) startPassInputEl.value = '';
   setAuthFeedback('Sessão encerrada.', true);
@@ -1334,31 +1359,6 @@ if (lobbyNameInputEl) {
 const lobbyToggleSoundEl = document.getElementById('lobby-toggle-sound');
 if (lobbyToggleSoundEl) lobbyToggleSoundEl.addEventListener('click', toggleSound);
 
-function openRoomsModal(defaultTab = 'create') {
-  if (gameMode === 'match') return;
-  markUserInteraction();
-  closeSkinShopModal();
-  closeRankingModal();
-  syncPlayerNameFromLobbyInput();
-  if (!currentStagingRoom) setLobbyTab(defaultTab);
-  renderStagingAndPresence();
-  if (roomsModalBackdropEl) roomsModalBackdropEl.classList.add('open');
-}
-
-function closeRoomsModal() {
-  if (roomsModalBackdropEl) roomsModalBackdropEl.classList.remove('open');
-}
-
-const btnOpenRoomsEl = document.getElementById('btn-open-rooms-modal');
-const btnCloseRoomsEl = document.getElementById('btn-close-rooms-modal');
-if (btnOpenRoomsEl) btnOpenRoomsEl.addEventListener('click', () => openRoomsModal('create'));
-if (btnCloseRoomsEl) btnCloseRoomsEl.addEventListener('click', closeRoomsModal);
-if (roomsModalBackdropEl) {
-  roomsModalBackdropEl.addEventListener('click', e => {
-    if (e.target === roomsModalBackdropEl) closeRoomsModal();
-  });
-}
-
 /* ================= CHAT RETRÁTIL ================= */
 const chatDockEl = document.getElementById('chat-dock');
 const btnToggleChatEl = document.getElementById('btn-toggle-chat');
@@ -1371,6 +1371,105 @@ function setChatMinimized(state) {
 }
 
 if (btnToggleChatEl) btnToggleChatEl.addEventListener('click', () => setChatMinimized(!chatMinimized));
+
+/* ================= NOVO LOBBY DA SALA (OPEN / CLOSE / SYNC) ================= */
+function syncRoomLobbyUI() {
+  const arenas = getArenasSafe();
+  const arena = arenas[roomConfig.mapIdx] || arenas[0];
+  const rLabel = `${roomConfig.totalRounds}R`;
+
+  if (roomTopNameEl) roomTopNameEl.textContent = playerDisplayName;
+  if (roomTopSubEl) roomTopSubEl.textContent = `Quarto • ${arena.name} (${rLabel})`;
+  if (roomWinsChipEl) roomWinsChipEl.textContent = `Vitórias: ${player.matchWins}`;
+  if (roomHeaderTitleEl) roomHeaderTitleEl.textContent = `${(roomConfig.roomLabel || 'SALA').toUpperCase()} - ${arena.name.toUpperCase()}`;
+  if (roomHeaderMetaEl) roomHeaderMetaEl.textContent = `Modo: Arena 2v2 / 4 Jogadores`;
+  if (roomSelectedMapNameEl) roomSelectedMapNameEl.textContent = arena.name.toUpperCase();
+  if (roomMapCaptionEl) roomMapCaptionEl.textContent = `Quarto • ${arena.name} (${rLabel})`;
+  if (roomEquippedSkinNameEl) roomEquippedSkinNameEl.textContent = currentSkin.name;
+
+  drawAvatarPortrait(document.getElementById('room-top-avatar'), currentSkin, false);
+  drawAvatarPortrait(document.getElementById('room-slot-1-avatar'), currentSkin, false);
+
+  if (roomToggleSoundEl) roomToggleSoundEl.textContent = soundEnabled ? 'Som: On' : 'Som: Off';
+
+  document.querySelectorAll('#room-map-thumbs .map-thumb').forEach((btn, idx) => {
+    btn.classList.toggle('active', idx === roomConfig.mapIdx);
+  });
+}
+
+function cycleRoomMap(step = 1) {
+  markUserInteraction();
+  const arenas = getArenasSafe();
+  if (!arenas.length) return;
+  roomConfig.mapIdx = (roomConfig.mapIdx + step + arenas.length) % arenas.length;
+  updateLobbySelectionTexts();
+  syncRoomLobbyUI();
+  updateHUD(true);
+}
+
+if (btnMapPrevEl) btnMapPrevEl.addEventListener('click', () => cycleRoomMap(-1));
+if (btnMapNextEl) btnMapNextEl.addEventListener('click', () => cycleRoomMap(1));
+if (btnChangeMapEl) btnChangeMapEl.addEventListener('click', () => cycleRoomMap(1));
+
+document.querySelectorAll('#room-map-thumbs .map-thumb').forEach((btn, idx) => {
+  btn.addEventListener('click', () => {
+    markUserInteraction();
+    roomConfig.mapIdx = idx;
+    updateLobbySelectionTexts();
+    syncRoomLobbyUI();
+    updateHUD(true);
+  });
+});
+
+function openRoomsModal() {
+  if (gameMode === 'match') return;
+  markUserInteraction();
+  closeSkinShopModal();
+  closeRankingModal();
+  syncPlayerNameFromLobbyInput();
+
+  document.body.classList.add('in-room-lobby');
+
+  if (chatDockEl && roomChatEmbedEl && chatDockEl.parentElement !== roomChatEmbedEl) {
+    roomChatEmbedEl.appendChild(chatDockEl);
+    setChatMinimized(false);
+  }
+
+  if (!currentStagingRoom && ws && ws.readyState === WebSocket.OPEN) {
+    createRoomAction();
+  }
+
+  syncRoomLobbyUI();
+  renderStagingAndPresence();
+}
+
+function closeRoomsModal() {
+  document.body.classList.remove('in-room-lobby');
+
+  if (chatDockEl && chatDockEl.parentElement !== document.body) {
+    document.body.appendChild(chatDockEl);
+  }
+}
+
+const btnOpenRoomsEl = document.getElementById('btn-open-rooms-modal');
+const btnCloseRoomsEl = document.getElementById('btn-close-rooms-modal');
+if (btnOpenRoomsEl) btnOpenRoomsEl.addEventListener('click', () => openRoomsModal());
+if (btnCloseRoomsEl) btnCloseRoomsEl.addEventListener('click', closeRoomsModal);
+if (btnCloseRoomLobbyEl) btnCloseRoomLobbyEl.addEventListener('click', () => {
+  markUserInteraction();
+  closeRoomsModal();
+});
+if (btnRoomLogoutEl) btnRoomLogoutEl.addEventListener('click', logoutAccount);
+if (roomToggleSoundEl) roomToggleSoundEl.addEventListener('click', toggleSound);
+if (btnSlotEditSkinEl) btnSlotEditSkinEl.addEventListener('click', () => {
+  closeRoomsModal();
+  openSkinShopModal();
+});
+if (roomsModalBackdropEl) {
+  roomsModalBackdropEl.addEventListener('click', e => {
+    if (e.target === roomsModalBackdropEl) closeRoomsModal();
+  });
+}
 
 /* ================= WEBSOCKET, SALA DE ESPERA & CONVITES ================= */
 let ws = null;
@@ -1521,8 +1620,13 @@ function connectSocket() {
         return;
       }
 
-      if (gameMode === 'lobby' && roomsModalBackdropEl && !roomsModalBackdropEl.classList.contains('open')) {
-        roomsModalBackdropEl.classList.add('open');
+      if (gameMode === 'lobby') {
+        document.body.classList.add('in-room-lobby');
+        if (chatDockEl && roomChatEmbedEl && chatDockEl.parentElement !== roomChatEmbedEl) {
+          roomChatEmbedEl.appendChild(chatDockEl);
+          setChatMinimized(false);
+        }
+        syncRoomLobbyUI();
       }
     }
 
@@ -1540,6 +1644,7 @@ function connectSocket() {
     if (data.type === 'kickedFromRoom') {
       currentStagingRoom = null;
       isRoomHost = true;
+      closeRoomsModal();
       renderStagingAndPresence();
       if (gameMode === 'match') enterLobbyMode(false);
       showBanner('SALA ENCERRADA', data.reason || 'Saíste da sala.', 1500);
@@ -1667,86 +1772,95 @@ if (tabCreateRoomEl) tabCreateRoomEl.onclick = () => setLobbyTab('create');
 if (tabFindRoomEl) tabFindRoomEl.onclick = () => setLobbyTab('find');
 
 function renderStagingAndPresence() {
-  const inStaging = Boolean(currentStagingRoom && currentStagingRoom.status !== 'playing' && gameMode === 'lobby');
-  if (panelStagingRoomEl) panelStagingRoomEl.style.display = inStaging ? 'block' : 'none';
-  if (panelCreateRoomEl) panelCreateRoomEl.style.display = (!inStaging && lobbyActiveTab === 'create') ? 'block' : 'none';
-  if (panelFindRoomEl) panelFindRoomEl.style.display = (!inStaging && lobbyActiveTab === 'find') ? 'block' : 'none';
+  const members = (currentStagingRoom && Array.isArray(currentStagingRoom.members))
+    ? currentStagingRoom.members
+    : [{ id: mySocketId, name: playerDisplayName, skinId: currentSkin.id, matchWins: player.matchWins }];
 
-  if (inStaging && currentStagingRoom) {
-    const arenas = getArenasSafe();
-    const arena = arenas[currentStagingRoom.mapIdx] || arenas[0];
-    const titleEl = document.getElementById('staging-room-title');
-    const metaEl = document.getElementById('staging-room-meta');
-    if (titleEl) titleEl.textContent = currentStagingRoom.title || 'Sala de Espera';
-    if (metaEl) metaEl.textContent = `${arena.name} • ${currentStagingRoom.rounds || 4} Rounds • ${currentStagingRoom.players || '1/2'}`;
-
-    const members = Array.isArray(currentStagingRoom.members) ? currentStagingRoom.members : [];
-    const renderSlot = (m, idx) => {
-      if (!m) return `<div class="staging-slot empty">Vaga ${idx + 1}/2 • A aguardar jogador ou convite</div>`;
-      const isHostMember = m.id === currentStagingRoom.hostId;
-      const canKick = isRoomHost && m.id !== mySocketId;
-      return `
-        <div class="staging-slot">
-          <div>
-            <div class="staging-member-name">${safeEscapeHtml(m.name)}</div>
-            <div class="staging-member-role">${isHostMember ? 'Anfitrião' : 'Desafiante'} • ${Number(m.matchWins) || 0} Vitórias</div>
-          </div>
-          ${canKick ? `<button type="button" class="ui-btn danger" onclick="kickStagingMember('${safeEscapeHtml(m.id)}')">Remover</button>` : ''}
-        </div>
-      `;
-    };
-
-    if (stagingMembersGridEl) stagingMembersGridEl.innerHTML = renderSlot(members[0], 0) + renderSlot(members[1], 1);
-
-    if (btnStartStagingMatchEl) {
-      btnStartStagingMatchEl.disabled = !isRoomHost;
-      btnStartStagingMatchEl.textContent = isRoomHost
-        ? (members.length >= 2 ? 'Iniciar Partida (2/2)' : 'Iniciar Partida')
-        : 'A aguardar o anfitrião iniciar...';
-    }
-
-    if (stagingInviteListEl) {
-      const invitable = onlinePlayersList.filter(p => p.id !== mySocketId && !members.some(m => m.id === p.id));
-      if (invitable.length === 0) {
-        stagingInviteListEl.innerHTML = `<div class="room-item-meta">Nenhum outro jogador online disponível para convidar agora.</div>`;
-      } else {
-        stagingInviteListEl.innerHTML = invitable.map(p => {
-          const isBusy = p.status === 'em_partida' || members.length >= 2;
-          const statusText = p.status === 'em_partida' ? 'Em partida' : (p.status === 'na_sala' ? 'Noutra sala' : 'Disponível');
-          return `
-            <div class="online-player-row">
-              <div>
-                <div class="room-item-title">${safeEscapeHtml(p.name)}</div>
-                <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
-              </div>
-              <button type="button" class="invite-btn" ${isBusy ? 'disabled' : ''} onclick="inviteOnlinePlayer('${safeEscapeHtml(p.id)}')">Convidar</button>
-            </div>
-          `;
-        }).join('');
-      }
-    }
+  if (roomStartSubEl) {
+    roomStartSubEl.textContent = `Aguardando jogadores (${Math.min(4, members.length)}/4)`;
   }
 
-  if (findOnlinePlayersListEl) {
-    const others = onlinePlayersList.filter(p => p.id !== mySocketId);
-    if (others.length === 0) {
-      findOnlinePlayersListEl.innerHTML = `<div class="room-item-meta">Nenhum outro jogador online neste momento.</div>`;
-    } else {
-      findOnlinePlayersListEl.innerHTML = others.map(p => {
-        const statusText = p.status === 'em_partida' ? 'Em partida' : (p.status === 'na_sala' ? 'Na sala' : 'No lobby');
+  if (btnStartStagingMatchEl) {
+    btnStartStagingMatchEl.disabled = !isRoomHost;
+  }
+
+  if (stagingMembersGridEl) {
+    const slotsHtml = [0, 1, 2, 3].map(idx => {
+      const m = members[idx];
+      if (!m) {
         return `
-          <div class="online-player-row">
-            <div>
-              <div class="room-item-title">${safeEscapeHtml(p.name)}</div>
-              <div class="room-item-meta">${statusText} • ${p.matchWins || 0} Vitórias</div>
+          <article class="room-slot-card is-empty" data-slot="${idx + 1}">
+            <div class="slot-empty-icon">👤+</div>
+            <div class="slot-empty-label">CONVIDAR AMIGO</div>
+            <button type="button" class="slot-invite-btn" onclick="focusFriendsInvite()">CONVIDAR</button>
+            <div class="slot-empty-sub">Slot Disponível</div>
+          </article>
+        `;
+      }
+
+      const isHostMember = currentStagingRoom ? m.id === currentStagingRoom.hostId : idx === 0;
+      const isMe = m.id === mySocketId || idx === 0;
+      const canvasId = `room-slot-${idx + 1}-avatar`;
+
+      return `
+        <article class="room-slot-card ${isHostMember ? 'is-host' : ''}">
+          <div class="slot-role-tag">${isHostMember ? 'DONO / HOST' : 'DESAFIANTE'}</div>
+          <div class="slot-player-name">${safeEscapeHtml(m.name || 'Jogador')}</div>
+          <div class="slot-player-sub">Jogador ${idx + 1}${isHostMember ? ' • Dono da Sala' : ''}</div>
+          <div class="slot-ready-pill">● PRONTO!</div>
+          <div class="slot-avatar-stage">
+            <span class="slot-level-badge">${idx + 1}</span>
+            <canvas id="${canvasId}" class="slot-avatar-canvas" width="96" height="96"></canvas>
+            ${isMe ? `<button type="button" class="slot-edit-btn" onclick="closeRoomsModal(); openSkinShopModal();" title="Personalizar">✎</button>` : ''}
+          </div>
+          <div class="slot-mini-actions">
+            <button type="button" class="slot-mini-btn" onclick="chatInputEl && chatInputEl.focus()" title="Chat">💬</button>
+            ${isRoomHost && !isMe
+              ? `<button type="button" class="ui-btn danger" style="flex:1;padding:4px;" onclick="kickStagingMember('${safeEscapeHtml(m.id)}')">Remover</button>`
+              : `<button type="button" class="slot-ready-btn">✓ PRONTO!</button>`}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    stagingMembersGridEl.innerHTML = slotsHtml;
+
+    members.slice(0, 4).forEach((m, idx) => {
+      const c = document.getElementById(`room-slot-${idx + 1}-avatar`);
+      if (c) drawAvatarPortrait(c, resolveSkinItem(m.skinId || currentSkin.id), false, idx);
+    });
+  }
+
+  if (stagingInviteListEl) {
+    const invitable = onlinePlayersList.filter(p => p.id !== mySocketId && !members.some(m => m.id === p.id));
+    if (invitable.length === 0) {
+      stagingInviteListEl.innerHTML = `<div class="room-item-meta" style="padding:8px 0;">Nenhum outro jogador online agora.</div>`;
+    } else {
+      stagingInviteListEl.innerHTML = invitable.map(p => {
+        const isBusy = p.status === 'em_partida' || members.length >= 4;
+        const statusClass = p.status === 'em_partida' ? 'playing' : 'online';
+        const statusText = p.status === 'em_partida' ? 'JOGANDO' : 'ONLINE';
+        return `
+          <div class="friend-row">
+            <div class="friend-info">
+              <span class="friend-avatar">🐭</span>
+              <div>
+                <div class="friend-name">${safeEscapeHtml(p.name)}</div>
+                <div class="friend-status ${statusClass}">${statusText}</div>
+              </div>
             </div>
-            <span class="room-item-meta" style="color:#7dd3fc;font-weight:800;">${statusText}</span>
+            <button type="button" class="friend-invite-btn" ${isBusy ? 'disabled' : ''} onclick="inviteOnlinePlayer('${safeEscapeHtml(p.id)}')">+</button>
           </div>
         `;
       }).join('');
     }
   }
 }
+
+window.focusFriendsInvite = function() {
+  const list = document.getElementById('staging-invite-list');
+  if (list) list.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
 
 window.inviteOnlinePlayer = function(targetId) {
   markUserInteraction();
@@ -1770,6 +1884,7 @@ if (btnLeaveStagingRoomEl) {
     markUserInteraction();
     currentStagingRoom = null;
     sendSocket({ type: 'leaveRoom' });
+    closeRoomsModal();
     renderStagingAndPresence();
   });
 }
@@ -1807,6 +1922,7 @@ window.selectRoomMap = function(idx) {
   markUserInteraction();
   roomConfig.mapIdx = idx;
   renderCreateRoomOptions();
+  if (document.body.classList.contains('in-room-lobby')) syncRoomLobbyUI();
   updateHUD(true);
 };
 
@@ -1814,6 +1930,7 @@ window.selectRoomRounds = function(r) {
   markUserInteraction();
   roomConfig.totalRounds = r;
   renderCreateRoomOptions();
+  if (document.body.classList.contains('in-room-lobby')) syncRoomLobbyUI();
   updateHUD(true);
 };
 
@@ -1913,6 +2030,12 @@ function clearLobbyCanvas() {
 function syncBodyModeClasses() {
   const isMatch = gameMode === 'match';
   document.body.classList.toggle('in-match', isMatch);
+  if (isMatch) {
+    document.body.classList.remove('in-room-lobby');
+    if (chatDockEl && chatDockEl.parentElement !== document.body) {
+      document.body.appendChild(chatDockEl);
+    }
+  }
   if (canvas) {
     canvas.style.display = isMatch ? 'block' : 'none';
   }
