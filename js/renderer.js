@@ -14,15 +14,46 @@ function getArenaImage(src) {
   return entry;
 }
 
+const arenaImageCache = new Map();
+
+function getArenaImage(src) {
+  if (!src) return null;
+  if (arenaImageCache.has(src)) return arenaImageCache.get(src);
+
+  const img = new Image();
+  img.decoding = 'async';
+  const entry = { img, loaded: false };
+
+  img.addEventListener('load', () => {
+    entry.loaded = true;
+    if (typeof img.decode === 'function') {
+      img.decode().catch(() => {});
+    }
+  });
+  img.src = src;
+
+  arenaImageCache.set(src, entry);
+  return entry;
+}
+
+(function preloadArenaImages() {
+  if (typeof ARENAS === 'undefined' || !Array.isArray(ARENAS)) return;
+  for (const arena of ARENAS) {
+    if (arena && arena.bgImage) getArenaImage(arena.bgImage);
+  }
+})();
+
 function drawArenaPhotoBackdrop(arena) {
   if (!arena || !arena.bgImage) return false;
   const entry = getArenaImage(arena.bgImage);
-  if (!entry || !entry.loaded) return false;
+  if (!entry) return false;
 
+  const ready = (entry.loaded || entry.img.complete) && entry.img.naturalWidth > 0;
+  if (!ready) return false;
+
+  entry.loaded = true;
   const targetW = arena.width || W;
   const targetH = arena.height || H;
-
-  // Cobre a arena inteira sem espaços vazios nas bordas
   ctx.drawImage(entry.img, 0, 0, targetW, targetH);
   return true;
 }
