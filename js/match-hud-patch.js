@@ -1,7 +1,8 @@
-/* ================= PATCH HUD PARTIDA: CHAT, BANNER & CONTROLES (5S CD) ================= */
+/* ================= PATCH HUD PARTIDA: CHAT MINIMIZADO, BANNER & CONTROLES (5S CD) ================= */
 (function () {
   const PATCH_STYLE_ID = 'eldash-match-hud-patch-style';
   const CONTROLS_ID = 'eldash-match-touch-controls';
+  const CHAT_TAB_ID = 'eldash-chat-wall-tab';
   const COOLDOWN_SEC = 5.0;
 
   const state = {
@@ -10,7 +11,9 @@
     dashCd: 0,
     jumpCd: 0,
     lastTick: performance.now(),
-    bound: false
+    bound: false,
+    chatMinimized: true,
+    autoMinimizedForMatch: false
   };
 
   function injectStyles() {
@@ -18,29 +21,66 @@
     const style = document.createElement('style');
     style.id = PATCH_STYLE_ID;
     style.textContent = `
-      /* 1. Esconde o painel central com o nome do mapa durante a partida */
       .match-map-banner,
       .arena-banner,
       .round-banner,
       #match-banner,
       #arena-title-banner,
-      [data-match-banner="true"] {
+      [data-match-banner="true"],
+      .eldash-hidden-map-banner {
         display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
       }
 
-      /* 2. Reposiciona o chat para baixo do painel do jogador */
-      .eldash-chat-under-hud {
+      /* Chat encostado na parede esquerda */
+      .eldash-chat-docked {
         position: fixed !important;
-        left: 16px !important;
+        left: 0 !important;
         top: var(--eldash-chat-top, 212px) !important;
         bottom: auto !important;
         right: auto !important;
-        width: min(320px, calc(100vw - 32px)) !important;
-        max-height: 210px !important;
-        z-index: 45 !important;
+        width: min(310px, calc(100vw - 44px)) !important;
+        max-height: 215px !important;
+        border-top-left-radius: 0 !important;
+        border-bottom-left-radius: 0 !important;
+        z-index: 48 !important;
+        transition: transform 0.18s ease, opacity 0.18s ease;
+      }
+      .eldash-chat-docked.is-minimized {
+        display: none !important;
       }
 
-      /* 3. Controles inferiores: andar (esquerda) e dash/pulo com 5s CD (direita) */
+      #${CHAT_TAB_ID} {
+        position: fixed;
+        left: 0;
+        top: var(--eldash-chat-top, 212px);
+        display: none;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 11px 9px 9px;
+        border-radius: 0 10px 10px 0;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        border-left: none;
+        background: rgba(9, 20, 42, 0.92);
+        color: #e2e8f0;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        cursor: pointer;
+        z-index: 52;
+        box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
+      }
+      body.in-match #${CHAT_TAB_ID} {
+        display: inline-flex;
+      }
+      #${CHAT_TAB_ID}:hover {
+        background: rgba(14, 33, 66, 0.98);
+        color: #7dd3fc;
+      }
+
+      /* Controles inferiores */
       #${CONTROLS_ID} {
         position: fixed;
         inset: auto 18px 18px 18px;
@@ -117,27 +157,41 @@
 
   function isMatchActive() {
     if (typeof gameMode !== 'undefined' && gameMode === 'match') return true;
-    const backdrop = document.getElementById('lobby-showcase-ui');
+    const lobby = document.getElementById('lobby-showcase-ui');
     const matchHud = document.querySelector('.match-hud, #match-hud, .hud-player-card');
-    return Boolean(matchHud && (!backdrop || getComputedStyle(backdrop).display === 'none'));
+    return Boolean(matchHud && (!lobby || getComputedStyle(lobby).display === 'none'));
   }
 
   function hideCenterMapBanner() {
-    const candidates = document.querySelectorAll('div, section, header');
-    for (const el of candidates) {
-      if (el.id === CONTROLS_ID || el.closest(`#${CONTROLS_ID}`)) continue;
-      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      const rect = el.getBoundingClientRect();
-      const isCenteredTop =
-        rect.width > 160 &&
-        rect.width < window.innerWidth * 0.65 &&
-        rect.height > 36 &&
-        rect.height < 140 &&
-        Math.abs((rect.left + rect.width * 0.5) - window.innerWidth * 0.5) < 160 &&
-        rect.top < window.innerHeight * 0.48;
+    const nodes = document.querySelectorAll('div, section, header, aside');
+    for (const el of nodes) {
+      if (
+        el.id === CONTROLS_ID ||
+        el.id === CHAT_TAB_ID ||
+        el.closest(`#${CONTROLS_ID}`) ||
+        el.classList.contains('eldash-chat-docked')
+      ) continue;
 
-      if (isCenteredTop && /rounds?\s*[•·—-]/i.test(text) && /sala\s*"/i.test(text)) {
-        el.style.setProperty('display', 'none', 'important');
+      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text || text.length > 140) continue;
+
+      const rect = el.getBoundingClientRect();
+      const centerDist = Math.abs((rect.left + rect.width * 0.5) - window.innerWidth * 0.5);
+      const isCenterBox =
+        rect.width >= 150 &&
+        rect.width <= window.innerWidth * 0.65 &&
+        rect.height >= 36 &&
+        rect.height <= 170 &&
+        centerDist <= 180 &&
+        rect.top >= 40 &&
+        rect.top <= window.innerHeight * 0.55;
+
+      const looksLikeMapCard =
+        /rounds?/i.test(text) &&
+        (/sala\s*[“"']?/i.test(text) || /round\s*\d+\s*\/\s*\d+/i.test(text) || /fenda da floresta/i.test(text));
+
+      if (isCenterBox && looksLikeMapCard && !el.querySelector('canvas')) {
+        el.classList.add('eldash-hidden-map-banner');
       }
     }
   }
@@ -147,9 +201,9 @@
     if (explicit) return explicit;
     const boxes = document.querySelectorAll('aside, section, div');
     for (const el of boxes) {
-      if (el.children.length > 8) continue;
+      if (el.id === CHAT_TAB_ID || el.children.length > 10) continue;
       const title = (el.textContent || '').trim();
-      if (title.startsWith('Chat da Sala') && el.offsetHeight > 90 && el.offsetHeight < 360) {
+      if (title.startsWith('Chat da Sala') && el.offsetHeight > 70 && el.offsetHeight < 380) {
         return el;
       }
     }
@@ -160,18 +214,38 @@
     return document.querySelector('.player-hud, .hud-left, #player-hud, [data-player-hud]') || null;
   }
 
-  function positionChatUnderPlayerHud() {
-    const chat = findChatContainer();
-    if (!chat) return;
-    chat.classList.add('eldash-chat-under-hud');
+  function ensureChatWallTab() {
+    if (document.getElementById(CHAT_TAB_ID)) return;
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.id = CHAT_TAB_ID;
+    tab.title = 'Abrir/minimizar Chat da Sala';
+    tab.textContent = '💬 Chat';
+    tab.addEventListener('click', (e) => {
+      e.preventDefault();
+      state.chatMinimized = !state.chatMinimized;
+      syncChatDockState();
+    });
+    document.body.appendChild(tab);
+  }
 
+  function syncChatDockState() {
+    const chat = findChatContainer();
+    const tab = document.getElementById(CHAT_TAB_ID);
+    if (!chat) return;
+
+    chat.classList.add('eldash-chat-docked');
     const hud = findPlayerHudCard();
+    let topPx = 212;
     if (hud) {
       const rect = hud.getBoundingClientRect();
-      if (rect.height > 0) {
-        const topPx = Math.round(rect.bottom + 10);
-        document.documentElement.style.setProperty('--eldash-chat-top', `${topPx}px`);
-      }
+      if (rect.height > 0) topPx = Math.round(rect.bottom + 10);
+    }
+    document.documentElement.style.setProperty('--eldash-chat-top', `${topPx}px`);
+
+    chat.classList.toggle('is-minimized', state.chatMinimized);
+    if (tab) {
+      tab.textContent = state.chatMinimized ? '💬 Chat' : '✕ Fechar';
     }
   }
 
@@ -195,8 +269,8 @@
         if (dir === 'left') inputState.left = pressed;
         if (dir === 'right') inputState.right = pressed;
       }
-      if (typeof player !== 'undefined' && player) {
-        if (pressed) player.facing = dir === 'left' ? -1 : 1;
+      if (typeof player !== 'undefined' && player && pressed) {
+        player.facing = dir === 'left' ? -1 : 1;
       }
     } catch (e) {}
   }
@@ -206,11 +280,9 @@
     state.dashCd = COOLDOWN_SEC;
 
     try {
-      if (typeof triggerDash === 'function') {
-        triggerDash();
-      } else if (typeof performDash === 'function') {
-        performDash();
-      } else if (typeof player !== 'undefined' && player) {
+      if (typeof triggerDash === 'function') triggerDash();
+      else if (typeof performDash === 'function') performDash();
+      else if (typeof player !== 'undefined' && player) {
         const dir = state.leftHeld ? -1 : (state.rightHeld ? 1 : (player.facing || 1));
         player.facing = dir;
         player.vx = dir * 760;
@@ -224,11 +296,9 @@
     state.jumpCd = COOLDOWN_SEC;
 
     try {
-      if (typeof triggerJump === 'function') {
-        triggerJump();
-      } else if (typeof performJump === 'function') {
-        performJump();
-      } else if (typeof player !== 'undefined' && player) {
+      if (typeof triggerJump === 'function') triggerJump();
+      else if (typeof performJump === 'function') performJump();
+      else if (typeof player !== 'undefined' && player) {
         player.vy = -660;
         player.onGround = false;
       }
@@ -284,6 +354,16 @@
     const jumpBtn = document.getElementById('btn-match-jump');
     if (dashBtn) dashBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerDashWithCooldown(); });
     if (jumpBtn) jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerJumpWithCooldown(); });
+
+    document.addEventListener('click', (e) => {
+      const chat = findChatContainer();
+      if (!chat || state.chatMinimized) return;
+      const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (btn && chat.contains(btn) && (btn.textContent.trim() === '—' || btn.textContent.trim() === '-')) {
+        state.chatMinimized = true;
+        syncChatDockState();
+      }
+    });
   }
 
   function updateCooldownUi(id, fillId, labelId, remaining) {
@@ -311,10 +391,16 @@
     document.body.classList.toggle('in-match', inMatch);
 
     if (inMatch) {
+      if (!state.autoMinimizedForMatch) {
+        state.chatMinimized = true;
+        state.autoMinimizedForMatch = true;
+      }
       hideCenterMapBanner();
-      positionChatUnderPlayerHud();
+      syncChatDockState();
       if (state.leftHeld) setMoveKey('left', true);
       if (state.rightHeld) setMoveKey('right', true);
+    } else {
+      state.autoMinimizedForMatch = false;
     }
 
     updateCooldownUi('btn-match-dash', 'cd-fill-dash', 'cd-label-dash', state.dashCd);
@@ -326,9 +412,10 @@
   function init() {
     injectStyles();
     ensureControlsDom();
+    ensureChatWallTab();
     bindControls();
     hideCenterMapBanner();
-    positionChatUnderPlayerHud();
+    syncChatDockState();
     requestAnimationFrame(tick);
   }
 
