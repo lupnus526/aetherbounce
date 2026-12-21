@@ -55,7 +55,7 @@ function parseClientBoolean(value, fallback = true) {
 }
 
 function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, c => ({
+  return String(str ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 }
@@ -66,5 +66,5 @@ const MAX_PARTICLES = isMobileDevice() ? 24 : 45;
 const roomConfig = {
   mapIdx: 0,
   totalRounds: 4,
-  roomLabel: 'Sala Local'
+  roomLabel: 'Sala Principal'
 };
