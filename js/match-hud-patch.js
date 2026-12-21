@@ -38,7 +38,7 @@
       .eldash-chat-docked {
         position: fixed !important;
         left: 0 !important;
-        top: var(--eldash-chat-top, 212px) !important;
+        top: var(--eldash-chat-top, 232px) !important;
         bottom: auto !important;
         right: auto !important;
         width: min(310px, calc(100vw - 44px)) !important;
@@ -48,14 +48,17 @@
         z-index: 48 !important;
         transition: transform 0.18s ease, opacity 0.18s ease;
       }
-      .eldash-chat-docked.is-minimized {
+      .eldash-chat-docked.is-minimized,
+      .eldash-chat-docked.is-minimized * {
         display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
       }
 
       #${CHAT_TAB_ID} {
         position: fixed;
         left: 0;
-        top: var(--eldash-chat-top, 212px);
+        top: calc(var(--eldash-chat-top, 232px) - 36px);
         display: none;
         align-items: center;
         gap: 6px;
@@ -199,11 +202,24 @@
   function findChatContainer() {
     const explicit = document.querySelector('#room-chat, #match-chat, .room-chat, .chat-panel, [data-chat-panel]');
     if (explicit) return explicit;
+
+    const input = document.querySelector('input[placeholder*="Mensagem" i], textarea[placeholder*="Mensagem" i]');
+    if (input) {
+      let cur = input.parentElement;
+      for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
+        const txt = cur.textContent || '';
+        if (txt.includes('Chat da Sala') && cur.offsetHeight >= 90 && cur.offsetHeight <= 420) {
+          return cur;
+        }
+        cur = cur.parentElement;
+      }
+    }
+
     const boxes = document.querySelectorAll('aside, section, div');
     for (const el of boxes) {
-      if (el.id === CHAT_TAB_ID || el.children.length > 10) continue;
-      const title = (el.textContent || '').trim();
-      if (title.startsWith('Chat da Sala') && el.offsetHeight > 70 && el.offsetHeight < 380) {
+      if (el.id === CHAT_TAB_ID || el.id === CONTROLS_ID) continue;
+      const txt = (el.textContent || '').trim();
+      if (txt.includes('Chat da Sala') && txt.includes('OK') && el.offsetHeight >= 90 && el.offsetHeight <= 420) {
         return el;
       }
     }
@@ -232,18 +248,20 @@
   function syncChatDockState() {
     const chat = findChatContainer();
     const tab = document.getElementById(CHAT_TAB_ID);
-    if (!chat) return;
-
-    chat.classList.add('eldash-chat-docked');
     const hud = findPlayerHudCard();
-    let topPx = 212;
+
+    let topPx = 232;
     if (hud) {
       const rect = hud.getBoundingClientRect();
-      if (rect.height > 0) topPx = Math.round(rect.bottom + 10);
+      if (rect.height > 0) topPx = Math.round(rect.bottom + 44);
     }
     document.documentElement.style.setProperty('--eldash-chat-top', `${topPx}px`);
 
+    if (!chat) return;
+    chat.classList.add('eldash-chat-docked');
     chat.classList.toggle('is-minimized', state.chatMinimized);
+    chat.style.setProperty('display', state.chatMinimized ? 'none' : 'block', 'important');
+
     if (tab) {
       tab.textContent = state.chatMinimized ? '💬 Chat' : '✕ Fechar';
     }
