@@ -45,25 +45,28 @@ const SHOP_ITEM_META = {
 
 const ARENAS = [
   {
+    {
     name: 'Fenda da Floresta',
     theme: 'forest',
     bgImage: './assets/forest-gap.png',
+    usePhotoOnly: true,
     width: 1140,
     height: 620,
-    startFloorY: 505,
-    abyssY: 585,
-    pSpawnX: 220,
-    rSpawnX: 920,
+    startFloorY: 486,
+    abyssY: 595,
+    pSpawnX: 210,
+    rSpawnX: 930,
+    // 2 partes de grama embaixo (centro aberto = buraco/morte)
     startFloorSegments: [
-      { x: 40, y: 505, w: 430, h: 24 },
-      { x: 670, y: 505, w: 430, h: 24 }
+      { x: 20, y: 486, w: 435, h: 18 },
+      { x: 685, y: 486, w: 435, h: 18 }
     ],
+    // 2 partes de grama em cima (esquerda e direita)
     upperFloors: [
-      { x: 65, y: 345, w: 340, h: 20, color: '#4ade80' },
-      { x: 735, y: 345, w: 340, h: 20, color: '#4ade80' }
+      { x: 35, y: 246, w: 385, h: 18, color: '#4ade80' },
+      { x: 715, y: 256, w: 395, h: 18, color: '#4ade80' }
     ]
   },
-  {
     name: 'Hardcore: Piso Central',
     theme: 'hardcore',
     hardcore: true,
