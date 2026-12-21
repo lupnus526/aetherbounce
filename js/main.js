@@ -1,4 +1,4 @@
-/* =============== CATÁLOGO: SKINS (SPRITE SHEET) E EFEITOS =============== */
+/* =============== CATÁLOGO: APENAS SKINS (SPRITE SHEET) =============== */
 const SPRITE_SKINS = [
   {
     id: 'chibi_default',
@@ -15,9 +15,6 @@ const SPRITE_SKINS = [
 ];
 
 const SKINS = SPRITE_SKINS;
-const SHOP_ACCESSORIES = [];
-const SHOP_EFFECTS = [];
-
 const DEFAULT_BASE_MODEL = SPRITE_SKINS[0];
 const INITIAL_PLAYER_COINS = 1000;
 
@@ -25,7 +22,6 @@ let playerCoins = INITIAL_PLAYER_COINS;
 let currentSkin = DEFAULT_BASE_MODEL;
 let hasKawaiiHat = false;
 let hasConicalHat = false;
-let currentEffectId = null;
 let previewSkin = DEFAULT_BASE_MODEL;
 let previewYawAngle = 0;
 let activeShopTab = 'skins';
@@ -71,7 +67,7 @@ function safeEscapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-/* =============== REGRAS DE CONTA E RÓTULOS DO MENU =============== */
+/* =============== REGRAS DE CONTA E LIMPEZA DE ABAS REMOVIDAS =============== */
 function applyAccountOwnershipRules() {
   hasKawaiiHat = false;
   hasConicalHat = false;
@@ -79,33 +75,42 @@ function applyAccountOwnershipRules() {
 
 function resetLocalCatalogAndWallet() {
   SPRITE_SKINS.forEach((s, idx) => { s.unlocked = idx === 0; });
-  SHOP_ACCESSORIES.forEach(a => { a.unlocked = false; });
-  SHOP_EFFECTS.forEach(ef => { ef.unlocked = false; });
 
   playerCoins = INITIAL_PLAYER_COINS;
   currentSkin = DEFAULT_BASE_MODEL;
   hasKawaiiHat = false;
   hasConicalHat = false;
-  currentEffectId = null;
   previewSkin = DEFAULT_BASE_MODEL;
 }
 
-function syncShopLabels() {
-  document.querySelectorAll('button, a, span, div, label').forEach(el => {
-    if (el.children.length === 0 && typeof el.textContent === 'string') {
-      const txt = el.textContent.trim();
-      if (txt === 'Minhas Skins') el.textContent = 'Inventário';
-    }
-  });
-}
-
-function hideStaticHeadAccessoryPanel() {
+function hideRemovedShopTabsAndLabels() {
   if (btnToggleConicalHatEl) {
     const parentCard = btnToggleConicalHatEl.closest('div');
     if (parentCard && parentCard.parentElement) {
       parentCard.parentElement.style.display = 'none';
     }
   }
+
+  const removedTabPattern = /^(acessórios|acessorios|efeitos|pacotes|packs)$/i;
+  const shopRoot = skinShopModalBackdropEl || document;
+
+  shopRoot.querySelectorAll('button, a, [role="tab"]').forEach(el => {
+    const txt = (el.textContent || '').trim();
+    if (removedTabPattern.test(txt)) {
+      el.style.display = 'none';
+    }
+  });
+
+  shopRoot.querySelectorAll('div, section, p, span').forEach(el => {
+    if (el.children.length === 0 && typeof el.textContent === 'string') {
+      const txt = el.textContent.trim();
+      if (/kawaii hat/i.test(txt) || /acessório de cabeça/i.test(txt) || /não comprados\s*-\s*packs/i.test(txt)) {
+        el.style.display = 'none';
+      }
+      if (txt === 'Minhas Skins') el.textContent = 'Inventário';
+    }
+  });
+
   document.querySelectorAll('div, section').forEach(el => {
     if (el.children.length <= 4 && /ACESSÓRIO DE CABEÇA/i.test(el.textContent)) {
       el.style.display = 'none';
@@ -114,12 +119,12 @@ function hideStaticHeadAccessoryPanel() {
 }
 
 function getAllCatalogItems() {
-  return [...SPRITE_SKINS, ...SHOP_EFFECTS];
+  return [...SPRITE_SKINS];
 }
 
 function getItemById(id) {
   if (!id || id === DEFAULT_BASE_MODEL.id) return DEFAULT_BASE_MODEL;
-  return getAllCatalogItems().find(item => item.id === id) || DEFAULT_BASE_MODEL;
+  return SPRITE_SKINS.find(item => item.id === id) || DEFAULT_BASE_MODEL;
 }
 
 function getSkinById(id) {
@@ -132,16 +137,13 @@ function formatItemPrice(price) {
 
 function isItemEquipped(item) {
   if (!item || !item.unlocked) return false;
-  if (item.category === 'skins') return currentSkin.id === item.id;
-  if (item.category === 'effects') return currentEffectId === item.id;
-  return false;
+  return currentSkin.id === item.id;
 }
 
 function updateOwnedCounters() {
   const ownedSkinsCount = SPRITE_SKINS.filter(s => s.unlocked).length;
-  const totalOwnedCount = getAllCatalogItems().filter(i => i.unlocked).length;
   if (lobbySkinCountEl) lobbySkinCountEl.textContent = String(ownedSkinsCount);
-  if (shopMySkinsCountEl) shopMySkinsCountEl.textContent = `${totalOwnedCount} ${totalOwnedCount === 1 ? 'Item' : 'Itens'}`;
+  if (shopMySkinsCountEl) shopMySkinsCountEl.textContent = `${ownedSkinsCount} ${ownedSkinsCount === 1 ? 'Skin' : 'Skins'}`;
 }
 
 /* =============== CACHE DE SPRITE SHEETS =============== */
@@ -181,20 +183,18 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   sctx.save();
   sctx.translate(w * 0.5, h * 0.56 + floatY);
 
-  if (item.category === 'skins') {
-    const entry = getSpriteSheet(item);
-    if (entry.loaded && entry.img.naturalWidth && entry.img.naturalHeight) {
-      const cols = item.cols || 5;
-      const rows = item.rows || 1;
-      const frameW = entry.img.naturalWidth / cols;
-      const frameH = entry.img.naturalHeight / rows;
-      const targetH = Math.min(w, h) * 0.78;
-      const scale = targetH / frameH;
-      const drawW = frameW * scale;
-      const drawH = frameH * scale;
-      sctx.imageSmoothingEnabled = false;
-      sctx.drawImage(entry.img, 0, 0, frameW, frameH, -drawW * 0.5, -drawH * 0.55, drawW, drawH);
-    }
+  const entry = getSpriteSheet(item);
+  if (entry.loaded && entry.img.naturalWidth && entry.img.naturalHeight) {
+    const cols = item.cols || 5;
+    const rows = item.rows || 1;
+    const frameW = entry.img.naturalWidth / cols;
+    const frameH = entry.img.naturalHeight / rows;
+    const targetH = Math.min(w, h) * 0.78;
+    const scale = targetH / frameH;
+    const drawW = frameW * scale;
+    const drawH = frameH * scale;
+    sctx.imageSmoothingEnabled = false;
+    sctx.drawImage(entry.img, 0, 0, frameW, frameH, -drawW * 0.5, -drawH * 0.55, drawW, drawH);
   }
 
   sctx.restore();
@@ -291,12 +291,11 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
   sctx.restore();
 }
 
-/* =============== LOJA (SPRITE SHEETS) E INVENTÁRIO =============== */
+/* =============== LOJA (APENAS SKINS) E INVENTÁRIO =============== */
 function syncKawaiiHatUI() {
   hasKawaiiHat = false;
   hasConicalHat = false;
-  hideStaticHeadAccessoryPanel();
-  syncShopLabels();
+  hideRemovedShopTabsAndLabels();
   if (heroSkinLabelEl) {
     heroSkinLabelEl.textContent = currentSkin.name;
   }
@@ -336,7 +335,7 @@ function renderLobbySkins() {
 
 window.equipItemFromLobby = async function(id) {
   const item = getItemById(id);
-  if (!item || !item.unlocked || item.category !== 'skins') return;
+  if (!item || !item.unlocked) return;
   currentSkin = item;
   previewSkin = item;
   renderLobbySkins();
@@ -344,14 +343,11 @@ window.equipItemFromLobby = async function(id) {
 };
 
 function getItemsForCurrentTab() {
-  let baseList = [];
-  if (activeShopTab === 'skins') baseList = SPRITE_SKINS;
-  else if (activeShopTab === 'effects') baseList = SHOP_EFFECTS;
-
+  activeShopTab = 'skins';
   if (activeShopSection === 'mine') {
-    return baseList.filter(item => Boolean(item.unlocked));
+    return SPRITE_SKINS.filter(item => Boolean(item.unlocked));
   }
-  return baseList;
+  return SPRITE_SKINS;
 }
 
 function animateShopAvatars() {
@@ -363,8 +359,7 @@ function animateShopAvatars() {
 }
 
 function renderSkinShopModal() {
-  hideStaticHeadAccessoryPanel();
-  syncShopLabels();
+  hideRemovedShopTabsAndLabels();
 
   const btnEquipPreviewEl = document.getElementById('btn-equip-preview');
   if (btnEquipPreviewEl) {
@@ -381,8 +376,8 @@ function renderSkinShopModal() {
 
   if (items.length === 0) {
     const emptyMsg = isInventorySection
-      ? 'Ainda não tens itens nesta aba do Inventário.'
-      : 'Nenhum item disponível nesta aba.';
+      ? 'Ainda não tens skins no Inventário.'
+      : 'Nenhuma skin disponível.';
     shopSkinsGridEl.innerHTML = `<div style="grid-column:1/-1;padding:20px;text-align:center;opacity:0.75;font-size:12px;">${emptyMsg}</div>`;
     return;
   }
@@ -390,7 +385,7 @@ function renderSkinShopModal() {
   shopSkinsGridEl.innerHTML = items.map(item => {
     const owned = Boolean(item.unlocked);
     const equipped = isItemEquipped(item);
-    const isPreviewing = item.category === 'skins' && item.id === previewSkin.id;
+    const isPreviewing = item.id === previewSkin.id;
     const priceLabel = formatItemPrice(item.price);
 
     let actionButtonHtml = '';
@@ -421,7 +416,7 @@ function renderSkinShopModal() {
 window.previewItemInShop = function(id) {
   const item = getItemById(id);
   if (!item) return;
-  if (item.category === 'skins') previewSkin = item;
+  previewSkin = item;
   renderSkinShopModal();
 };
 
@@ -443,7 +438,7 @@ window.buyItemInShop = async function(id) {
 
   playerCoins -= cost;
   item.unlocked = true;
-  if (item.category === 'skins') previewSkin = item;
+  previewSkin = item;
 
   renderLobbySkins();
   if (typeof playTone === 'function') playTone(620, 'triangle', 0.09, 0.06, 140);
@@ -459,12 +454,8 @@ window.equipItemFromShop = async function(id) {
   const item = getItemById(id);
   if (!item || !item.unlocked) return;
 
-  if (item.category === 'skins') {
-    currentSkin = item;
-    previewSkin = item;
-  } else if (item.category === 'effects') {
-    currentEffectId = currentEffectId === item.id ? null : item.id;
-  }
+  currentSkin = item;
+  previewSkin = item;
 
   renderLobbySkins();
   if (typeof playTone === 'function') playTone(540, 'sine', 0.09, 0.06, 120);
@@ -478,8 +469,8 @@ window.rotateShopPreview360 = function() {
   drawShopFittingStage();
 };
 
-window.setShopCategoryTab = function(tabName) {
-  activeShopTab = tabName;
+window.setShopCategoryTab = function() {
+  activeShopTab = 'skins';
   renderSkinShopModal();
 };
 
@@ -496,6 +487,7 @@ function openSkinShopModal() {
   closeRankingModal();
   closeRoomsModal();
   if (!skinShopModalBackdropEl) return;
+  activeShopTab = 'skins';
   previewSkin = currentSkin;
   renderSkinShopModal();
   skinShopModalBackdropEl.classList.add('open');
@@ -515,13 +507,11 @@ if (skinShopModalBackdropEl) {
 }
 
 updateOwnedCounters();
-hideStaticHeadAccessoryPanel();
-syncShopLabels();
+hideRemovedShopTabsAndLabels();
 
 setInterval(() => {
   if (skinShopModalBackdropEl && skinShopModalBackdropEl.classList.contains('open')) {
-    hideStaticHeadAccessoryPanel();
-    syncShopLabels();
+    hideRemovedShopTabsAndLabels();
     drawShopFittingStage();
     animateShopAvatars();
   }
@@ -842,8 +832,6 @@ function hydratePlayerFromServer(profile) {
     });
   }
 
-  if ('currentEffectId' in profile) currentEffectId = profile.currentEffectId || null;
-
   if (profile.skinId) {
     const resolved = resolveSkinItem(profile.skinId);
     resolved.unlocked = true;
@@ -874,7 +862,6 @@ async function savePlayerProgress(immediate = false, extraPayload = {}) {
       currentSkinId: currentSkin.id,
       hasKawaiiHat: false,
       hasConicalHat: false,
-      currentEffectId: currentEffectId || null,
       coins: Math.max(0, Math.floor(Number(playerCoins) || 0)),
       playerCoins: Math.max(0, Math.floor(Number(playerCoins) || 0)),
       unlockedIds,
