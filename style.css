@@ -253,7 +253,7 @@ body.ignore-rotate #rotate-overlay {
 #start-screen {
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
 }
 
 .start-minimal-box {
@@ -1492,6 +1492,32 @@ body.in-match #touch-right .touch-btn.pressed {
 }
 
 @media (max-width: 900px) and (orientation: portrait) {
+  #start-screen {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    align-items: center;
+    justify-content: center;
+    padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .start-minimal-box {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  #lobby-showcase-ui .lobby-stage-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #lobby-showcase-ui .hero-open-stage {
+    order: -1;
+  }
+
   #hud-top-left {
     width: min(225px, 51vw);
   }
