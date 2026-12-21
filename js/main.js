@@ -684,7 +684,6 @@ window.equipSkinFromShop = function(id) {
   window.equipItemFromShop(id);
 };
 
-/* Captura de cliques em cards/botões do modal mesmo que o HTML use marcação antiga */
 document.addEventListener('click', e => {
   const modal = document.getElementById('skin-shop-modal-backdrop');
   if (!modal || !modal.classList.contains('open')) return;
@@ -2189,7 +2188,10 @@ function showBanner(title, sub, durationMs = 1500) {
 
 /* ================= FÍSICA DE COMBATE & MOVIMENTO ================= */
 function requestJump() {
+  if (gameMode !== 'match' || roundPaused || matchFinished) return;
+  markUserInteraction();
   player.jumpBufferTimer = SAFE_PHYSICS.jumpBuffer;
+  executeJump(player, true);
 }
 
 function executeJump(fighter, isPlayer = true) {
@@ -2241,7 +2243,8 @@ function executeJump(fighter, isPlayer = true) {
 }
 
 function triggerDash(fighter, dirX, dirY, isPlayer = true) {
-  if (fighter.dashTimer > 0) return;
+  if (!fighter || fighter.dashTimer > 0) return;
+  if (isPlayer && (gameMode !== 'match' || roundPaused || matchFinished)) return;
   const canUseDoubleDash = isPlayer && fighter.doubleDashCooldown <= 0;
 
   if (canUseDoubleDash) {
@@ -2572,12 +2575,12 @@ const activeSlidePointers = new Map();
 
 function clearTouchInputs() {
   activeSlidePointers.clear();
-  if (btnLeftEl) btnLeftEl.classList.remove('pressed');
-  if (btnRightEl) btnRightEl.classList.remove('pressed');
+  if (btnLeftEl) btnLeftEl.classList.remove('pressed', 'is-pressed');
+  if (btnRightEl) btnRightEl.classList.remove('pressed', 'is-pressed');
   const jumpBtn = document.getElementById('btn-jump');
   const dashBtn = document.getElementById('btn-dash');
-  if (jumpBtn) jumpBtn.classList.remove('pressed');
-  if (dashBtn) dashBtn.classList.remove('pressed');
+  if (jumpBtn) jumpBtn.classList.remove('pressed', 'is-pressed');
+  if (dashBtn) dashBtn.classList.remove('pressed', 'is-pressed');
 }
 
 function syncSlideButtonsVisual() {
@@ -2676,30 +2679,76 @@ window.addEventListener('keyup', e => {
   keys[e.key.toLowerCase()] = false;
 });
 
+function getTouchMoveDirection() {
+  for (const dir of activeSlidePointers.values()) {
+    if (dir === -1 || dir === 1) return dir;
+  }
+  return 0;
+}
+
+function triggerPlayerDashFromUI() {
+  if (gameMode !== 'match' || roundPaused || matchFinished) return;
+  markUserInteraction();
+  const touchDir = getTouchMoveDirection();
+  const keyDir = (keys['a'] || keys['arrowleft']) ? -1 : ((keys['d'] || keys['arrowright']) ? 1 : 0);
+  const dx = touchDir || keyDir || player.facing;
+  const dy = (keys['w'] || keys['arrowup']) ? -0.55 : -0.45;
+  triggerDash(player, dx, dy, true);
+}
+
 function bindPulse(id, fn) {
   const el = document.getElementById(id);
   if (!el) return;
-  el.addEventListener('pointerdown', e => {
+  let lastTriggerAt = 0;
+
+  const fire = e => {
     if (gameMode !== 'match') return;
     markUserInteraction();
     e.preventDefault();
-    el.classList.add('pressed');
+    e.stopPropagation();
+    const now = performance.now();
+    if (now - lastTriggerAt < 80) return;
+    lastTriggerAt = now;
+    el.classList.add('pressed', 'is-pressed');
     fn();
-  });
-  const clear = () => el.classList.remove('pressed');
+  };
+
+  const clear = () => el.classList.remove('pressed', 'is-pressed');
+  el.addEventListener('pointerdown', fire, { passive: false });
   el.addEventListener('pointerup', clear);
   el.addEventListener('pointercancel', clear);
   el.addEventListener('pointerleave', clear);
+  el.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 bindPulse('btn-jump', requestJump);
-bindPulse('btn-dash', () => {
-  let touchDir = 0;
-  for (const dir of activeSlidePointers.values()) {
-    if (dir === -1 || dir === 1) { touchDir = dir; break; }
-  }
-  triggerDash(player, touchDir || player.facing, -0.45, true);
-});
+bindPulse('btn-dash', triggerPlayerDashFromUI);
+
+window.requestJump = requestJump;
+window.triggerJump = requestJump;
+window.performJump = requestJump;
+window.doJump = requestJump;
+window.triggerPlayerDash = triggerPlayerDashFromUI;
+window.eldashControls = {
+  jump: requestJump,
+  dash: triggerPlayerDashFromUI,
+  setMove(dir) {
+    keys['arrowleft'] = dir === -1;
+    keys['arrowright'] = dir === 1;
+    if (dir === 0) {
+      keys['arrowleft'] = false;
+      keys['arrowright'] = false;
+    }
+  },
+  getState: () => ({
+    gameMode,
+    roundPaused,
+    matchFinished,
+    dashCooldown: player.dashCooldown,
+    doubleDashCooldown: player.doubleDashCooldown,
+    doubleJumpCooldown: player.doubleJumpCooldown
+  })
+};
 
 const hudEls = {
   dashFill: document.getElementById('dash-fill'),
