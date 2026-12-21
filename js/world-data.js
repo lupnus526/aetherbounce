@@ -63,7 +63,7 @@ const ARENAS = [
     // 2 partes de grama em cima (esquerda e direita)
     upperFloors: [
       { x: 35, y: 195, w: 385, h: 18, color: '#4ade80' },
-      { x: 715, y: 205, w: 395, h: 18, color: '#4ade80' }
+      { x: 715, y: 215, w: 395, h: 18, color: '#4ade80' }
     ]
   },
   {
