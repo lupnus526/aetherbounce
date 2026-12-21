@@ -13,7 +13,9 @@
     lastTick: performance.now(),
     bound: false,
     chatMinimized: true,
-    autoMinimizedForMatch: false
+    autoMinimizedForMatch: false,
+    cachedChatEl: null,
+    cachedChatDisplay: ''
   };
 
   function injectStyles() {
@@ -48,8 +50,7 @@
         z-index: 48 !important;
         transition: transform 0.18s ease, opacity 0.18s ease;
       }
-      .eldash-chat-docked.is-minimized,
-      .eldash-chat-docked.is-minimized * {
+      .eldash-chat-docked.is-minimized {
         display: none !important;
         visibility: hidden !important;
         pointer-events: none !important;
@@ -72,7 +73,7 @@
         font-weight: 800;
         letter-spacing: 0.03em;
         cursor: pointer;
-        z-index: 52;
+        z-index: 60;
         box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
       }
       body.in-match #${CHAT_TAB_ID} {
@@ -200,15 +201,23 @@
   }
 
   function findChatContainer() {
+    if (state.cachedChatEl && state.cachedChatEl.isConnected) {
+      return state.cachedChatEl;
+    }
+
     const explicit = document.querySelector('#room-chat, #match-chat, .room-chat, .chat-panel, [data-chat-panel]');
-    if (explicit) return explicit;
+    if (explicit) {
+      state.cachedChatEl = explicit;
+      return explicit;
+    }
 
     const input = document.querySelector('input[placeholder*="Mensagem" i], textarea[placeholder*="Mensagem" i]');
     if (input) {
       let cur = input.parentElement;
       for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
         const txt = cur.textContent || '';
-        if (txt.includes('Chat da Sala') && cur.offsetHeight >= 90 && cur.offsetHeight <= 420) {
+        if (txt.includes('Chat da Sala') && (txt.includes('OK') || cur.querySelector('button'))) {
+          state.cachedChatEl = cur;
           return cur;
         }
         cur = cur.parentElement;
@@ -219,7 +228,8 @@
     for (const el of boxes) {
       if (el.id === CHAT_TAB_ID || el.id === CONTROLS_ID) continue;
       const txt = (el.textContent || '').trim();
-      if (txt.includes('Chat da Sala') && txt.includes('OK') && el.offsetHeight >= 90 && el.offsetHeight <= 420) {
+      if (txt.includes('Chat da Sala') && txt.includes('OK') && el.querySelector('input, textarea')) {
+        state.cachedChatEl = el;
         return el;
       }
     }
@@ -239,7 +249,9 @@
     tab.textContent = '💬 Chat';
     tab.addEventListener('click', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       state.chatMinimized = !state.chatMinimized;
+      state.cachedChatEl = null;
       syncChatDockState();
     });
     document.body.appendChild(tab);
@@ -259,8 +271,24 @@
 
     if (!chat) return;
     chat.classList.add('eldash-chat-docked');
-    chat.classList.toggle('is-minimized', state.chatMinimized);
-    chat.style.setProperty('display', state.chatMinimized ? 'none' : 'block', 'important');
+
+    if (state.chatMinimized) {
+      if (!state.cachedChatDisplay) {
+        const inlineDisplay = chat.style.display;
+        state.cachedChatDisplay = (inlineDisplay && inlineDisplay !== 'none') ? inlineDisplay : '';
+      }
+      chat.classList.add('is-minimized');
+      chat.style.setProperty('display', 'none', 'important');
+    } else {
+      chat.classList.remove('is-minimized');
+      chat.style.removeProperty('display');
+      if (state.cachedChatDisplay) {
+        chat.style.display = state.cachedChatDisplay;
+      }
+      chat.style.setProperty('visibility', 'visible', 'important');
+      chat.style.setProperty('opacity', '1', 'important');
+      chat.style.setProperty('pointer-events', 'auto', 'important');
+    }
 
     if (tab) {
       tab.textContent = state.chatMinimized ? '💬 Chat' : '✕ Fechar';
@@ -412,6 +440,7 @@
       if (!state.autoMinimizedForMatch) {
         state.chatMinimized = true;
         state.autoMinimizedForMatch = true;
+        state.cachedChatEl = null;
       }
       hideCenterMapBanner();
       syncChatDockState();
@@ -419,6 +448,7 @@
       if (state.rightHeld) setMoveKey('right', true);
     } else {
       state.autoMinimizedForMatch = false;
+      state.cachedChatEl = null;
     }
 
     updateCooldownUi('btn-match-dash', 'cd-fill-dash', 'cd-label-dash', state.dashCd);
