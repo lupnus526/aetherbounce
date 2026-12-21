@@ -90,8 +90,6 @@ function setActivePlatforms(list) {
 
 let playerCoins = INITIAL_PLAYER_COINS;
 let currentSkin = DEFAULT_BASE_MODEL;
-let hasKawaiiHat = false;
-let hasConicalHat = false;
 let previewSkin = DEFAULT_BASE_MODEL;
 let previewYawAngle = 0;
 let activeShopTab = 'skins';
@@ -112,7 +110,6 @@ const lobbyRoomSummaryEl = document.getElementById('lobby-room-summary');
 const lobbyWinsChipEl = document.getElementById('lobby-wins-chip');
 const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
 const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
-const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
 
 /* Novo Lobby da Sala (substitui o modal antigo) */
 const roomLobbyScreenEl = document.getElementById('room-lobby-screen');
@@ -187,8 +184,7 @@ function safeGetServerWsUrl() {
 
 /* =============== REGRAS DE CONTA E LIMPEZA DE ABAS REMOVIDAS =============== */
 function applyAccountOwnershipRules() {
-  hasKawaiiHat = false;
-  hasConicalHat = false;
+  // Acessórios removidos do painel da sala e da loja
 }
 
 function resetLocalCatalogAndWallet() {
@@ -196,19 +192,10 @@ function resetLocalCatalogAndWallet() {
 
   playerCoins = INITIAL_PLAYER_COINS;
   currentSkin = DEFAULT_BASE_MODEL;
-  hasKawaiiHat = false;
-  hasConicalHat = false;
   previewSkin = DEFAULT_BASE_MODEL;
 }
 
 function hideRemovedShopTabsAndLabels() {
-  if (btnToggleConicalHatEl) {
-    const parentCard = btnToggleConicalHatEl.closest('div');
-    if (parentCard && parentCard.parentElement) {
-      parentCard.parentElement.style.display = 'none';
-    }
-  }
-
   const removedTabPattern = /^(acessórios|acessorios|efeitos|pacotes|packs)$/i;
   const shopRoot = skinShopModalBackdropEl || document;
 
@@ -222,7 +209,7 @@ function hideRemovedShopTabsAndLabels() {
   shopRoot.querySelectorAll('div, section, p, span').forEach(el => {
     if (el.children.length === 0 && typeof el.textContent === 'string') {
       const txt = el.textContent.trim();
-      if (/kawaii hat/i.test(txt) || /acessório de cabeça/i.test(txt) || /não comprados\s*-\s*packs/i.test(txt)) {
+      if (/kawaii hat|conical hat|chapéu cônico/i.test(txt) || /acessório de cabeça/i.test(txt) || /não comprados\s*-\s*packs/i.test(txt)) {
         el.style.display = 'none';
       }
       if (txt === 'Minhas Skins') el.textContent = 'Inventário';
@@ -482,8 +469,6 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
 
 /* =============== LOJA (APENAS SKINS) E INVENTÁRIO =============== */
 function syncKawaiiHatUI() {
-  hasKawaiiHat = false;
-  hasConicalHat = false;
   hideRemovedShopTabsAndLabels();
   if (heroSkinLabelEl) {
     heroSkinLabelEl.textContent = currentSkin.name;
@@ -546,9 +531,7 @@ async function applyEquippedSkin(id, persist = true) {
       type: 'hello',
       token: authToken,
       name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasKawaiiHat: false,
-      hasConicalHat: false
+      skinId: currentSkin.id
     });
   }
 
@@ -773,7 +756,7 @@ function normalizeRankingEntry(entry) {
   const name = String(entry.displayName || entry.username || entry.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
   const skinId = entry.skinId || DEFAULT_BASE_MODEL.id;
   const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
-  return { name, skinId, hasKawaiiHat: false, matchWins: wins };
+  return { name, skinId, matchWins: wins };
 }
 
 function renderGlobalRanking() {
@@ -910,8 +893,6 @@ const player = {
 const rival = {
   name: 'Aguardando',
   skinId: DEFAULT_BASE_MODEL.id,
-  hasKawaiiHat: false,
-  hasConicalHat: false,
   x: 890, y: 490, w: 28, h: 30,
   vx: 0, vy: 0, facing: -1,
   bounceCooldown: 0, bounces: 0, matchWins: 0
@@ -1061,11 +1042,6 @@ function resolveSkinItem(skinId) {
   return typeof getSkinById === 'function' ? getSkinById(skinId) : currentSkin;
 }
 
-function writeHatState() {
-  hasKawaiiHat = false;
-  hasConicalHat = false;
-}
-
 function hydratePlayerFromServer(profile) {
   if (!profile) return;
   const loadedName = String(profile.displayName || profile.username || playerDisplayName || 'Jogador').trim().slice(0, 16) || 'Jogador';
@@ -1118,8 +1094,6 @@ async function savePlayerProgress(immediate = false, extraPayload = {}) {
       displayName: playerDisplayName,
       skinId: currentSkin.id,
       currentSkinId: currentSkin.id,
-      hasKawaiiHat: false,
-      hasConicalHat: false,
       coins: Math.max(0, Math.floor(Number(playerCoins) || 0)),
       playerCoins: Math.max(0, Math.floor(Number(playerCoins) || 0)),
       unlockedIds,
@@ -1157,7 +1131,6 @@ async function savePlayerProgress(immediate = false, extraPayload = {}) {
             const set = new Set(saved.unlockedIds.map(String));
             getAllCatalogItems().forEach(item => { if (set.has(item.id)) item.unlocked = true; });
           }
-          writeHatState();
           renderLobbySkins();
         }
       }
@@ -1330,9 +1303,7 @@ function applyPlayerName(rawName, persist = true) {
       type: 'hello',
       token: authToken,
       name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasKawaiiHat: false,
-      hasConicalHat: false
+      skinId: currentSkin.id
     });
     renderLobbySkins();
     renderGlobalRanking();
@@ -1522,7 +1493,7 @@ function mergeRemotePeers(incomingPeers) {
     const facing = raw.facing === -1 ? -1 : 1;
 
     if (!prev) {
-      return { ...raw, hasKawaiiHat: false, hasConicalHat: false, x: targetX, y: targetY, targetX, targetY, targetVx, targetVy, staggerTimer: 0, staggerTilt: 0, facing };
+      return { ...raw, x: targetX, y: targetY, targetX, targetY, targetVx, targetVy, staggerTimer: 0, staggerTilt: 0, facing };
     }
 
     const dist = Math.hypot(targetX - prev.x, targetY - prev.y);
@@ -1530,8 +1501,6 @@ function mergeRemotePeers(incomingPeers) {
     return {
       ...prev,
       ...raw,
-      hasKawaiiHat: false,
-      hasConicalHat: false,
       x: snapFar ? targetX : prev.x,
       y: snapFar ? targetY : prev.y,
       targetX, targetY, targetVx, targetVy,
@@ -1560,9 +1529,7 @@ function connectSocket() {
       type: 'hello',
       token: authToken,
       name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasKawaiiHat: false,
-      hasConicalHat: false
+      skinId: currentSkin.id
     });
     sendSocket({ type: 'getRanking' });
   });
@@ -1743,14 +1710,10 @@ if (chatFormEl && chatInputEl) {
 /* ================= CRIAR, ESPERAR, CONVIDAR & PROCURAR SALA ================= */
 const roomMapListEl = document.getElementById('room-map-list');
 const roomRoundsListEl = document.getElementById('room-rounds-list');
-const panelStagingRoomEl = document.getElementById('panel-staging-room');
-const panelCreateRoomEl = document.getElementById('panel-create-room');
-const panelFindRoomEl = document.getElementById('panel-find-room');
-const roomSearchInputEl = document.getElementById('room-search-input');
 const publicRoomsListEl = document.getElementById('public-rooms-list');
 const stagingMembersGridEl = document.getElementById('staging-members-grid');
 const stagingInviteListEl = document.getElementById('staging-invite-list');
-const findOnlinePlayersListEl = document.getElementById('find-online-players-list');
+const roomSearchInputEl = document.getElementById('room-search-input');
 const btnStartStagingMatchEl = document.getElementById('btn-start-staging-match');
 const btnLeaveStagingRoomEl = document.getElementById('btn-leave-staging-room');
 let lobbyActiveTab = 'create';
@@ -1975,9 +1938,7 @@ if (btnRefreshRoomsEl) {
       type: 'hello',
       token: authToken,
       name: playerDisplayName,
-      skinId: currentSkin.id,
-      hasKawaiiHat: false,
-      hasConicalHat: false
+      skinId: currentSkin.id
     });
     renderPublicRooms();
     renderStagingAndPresence();
@@ -2076,9 +2037,7 @@ function enterLobbyMode(showWelcome = true) {
     vx: 0,
     vy: 0,
     facing: player.facing,
-    mode: 'lobby',
-    hasKawaiiHat: false,
-    hasConicalHat: false
+    mode: 'lobby'
   });
 
   syncSoundButtons();
@@ -2143,9 +2102,7 @@ function applyServerRoomMatch(room) {
     y: Math.round(player.y),
     vx: 0, vy: 0,
     facing: player.facing,
-    mode: gameMode,
-    hasKawaiiHat: false,
-    hasConicalHat: false
+    mode: gameMode
   });
   syncRivalFromPeers();
   if (typeof updateCamera === 'function') updateCamera(1, true);
@@ -2186,12 +2143,8 @@ function syncRivalFromPeers() {
     const sk = getSkinById(peer.skinId);
     rival.name = peer.name || 'Oponente';
     rival.skinId = sk.id;
-    rival.hasKawaiiHat = false;
-    rival.hasConicalHat = false;
   } else if (gameMode === 'match') {
     rival.name = 'A aguardar...';
-    rival.hasKawaiiHat = false;
-    rival.hasConicalHat = false;
   }
   if (typeof drawAvatarPortrait === 'function') {
     drawAvatarPortrait(document.getElementById('ui-rival-avatar'), getSkinById(rival.skinId), false);
@@ -2906,9 +2859,7 @@ function update(dt, now) {
         vx: Math.round(player.vx),
         vy: Math.round(player.vy),
         facing: player.facing,
-        mode: gameMode,
-        hasKawaiiHat: false,
-        hasConicalHat: false
+        mode: gameMode
       });
     }
 
