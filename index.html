@@ -110,6 +110,201 @@
   </div>
 </section>
 
+<section id="room-lobby-screen" aria-label="Lobby da Sala">
+  <header class="room-topbar">
+    <div class="room-player-chip">
+      <canvas id="room-top-avatar" class="lobby-top-avatar" width="72" height="72"></canvas>
+      <div>
+        <div class="room-player-name" id="room-top-name">Shuri</div>
+        <div class="room-player-sub" id="room-top-sub">Quarto • Fenda da Floresta (BR)</div>
+      </div>
+    </div>
+
+    <div class="room-center-title">
+      <div class="room-code-title" id="room-header-title">SALA #1042 - FENDA DA FLORESTA</div>
+      <div class="room-meta-pills">
+        <span class="room-badge-pill">LOBBY DA SALA</span>
+        <span class="room-meta-text" id="room-header-meta">Modo: Arena 2v2 / 4 Jogadores</span>
+      </div>
+    </div>
+
+    <div class="room-top-actions">
+      <div class="stat-chip" id="room-wins-chip">Vitórias: 0</div>
+      <button type="button" class="ui-btn" id="room-toggle-sound">Som: On</button>
+      <button type="button" class="ui-btn danger" id="room-btn-logout">Sair</button>
+      <button type="button" class="ui-btn primary" id="btn-room-invite-top">+ Convidar Amigos</button>
+      <button type="button" class="ui-btn" id="btn-close-room-lobby">Fechar</button>
+    </div>
+  </header>
+
+  <main class="room-main-grid">
+    <aside class="room-col-left">
+      <div class="room-panel map-showcase-panel">
+        <div class="room-panel-kicker">MAPA SELECIONADO:</div>
+        <div class="room-map-name" id="room-selected-map-name">FENDA DA FLORESTA</div>
+
+        <div class="room-map-banner" id="room-map-banner">
+          <button type="button" class="map-arrow-btn" id="btn-map-prev" aria-label="Mapa anterior">‹</button>
+          <button type="button" class="map-change-btn" id="btn-change-map">↻ TROCAR MAPA</button>
+          <button type="button" class="map-arrow-btn" id="btn-map-next" aria-label="Próximo mapa">›</button>
+        </div>
+        <div class="room-map-caption" id="room-map-caption">Quarto • Fenda da Floresta (BR)</div>
+
+        <div class="room-map-thumbs" id="room-map-thumbs">
+          <button type="button" class="map-thumb active" data-map="floresta">Fenda da Floresta</button>
+          <button type="button" class="map-thumb" data-map="templo">Templo Antigo</button>
+          <button type="button" class="map-thumb" data-map="caverna">Caverna de Cristal</button>
+          <button type="button" class="map-thumb" data-map="vale">Vale Solar</button>
+        </div>
+      </div>
+
+      <div class="room-panel room-config-panel">
+        <div class="room-panel-title">Configurações da Sala</div>
+        <div class="room-config-row">
+          <span>Modo:</span>
+          <strong id="room-cfg-mode">Clássico</strong>
+        </div>
+        <div class="room-config-row">
+          <span>Tempo de Turno:</span>
+          <strong id="room-cfg-turn">20s</strong>
+        </div>
+        <div class="room-config-row">
+          <span>Privada/Pública</span>
+          <label class="room-switch">
+            <input type="checkbox" id="room-cfg-private" />
+            <span class="room-switch-slider"></span>
+          </label>
+        </div>
+        <div class="room-config-row">
+          <span>Senha:</span>
+          <input type="password" id="room-cfg-password" class="room-pass-input" placeholder="Opcional" />
+        </div>
+      </div>
+    </aside>
+
+    <section class="room-col-center">
+      <div class="room-slots-grid" id="staging-members-grid">
+        <article class="room-slot-card is-host">
+          <div class="slot-role-tag">DONO / HOST</div>
+          <div class="slot-player-name" id="slot-1-name">Shuri</div>
+          <div class="slot-player-sub">Jogador 1 • Dono da Sala</div>
+          <div class="slot-ready-pill">● PRONTO!</div>
+          <div class="slot-avatar-stage">
+            <span class="slot-level-badge">1</span>
+            <canvas id="room-slot-1-avatar" class="slot-avatar-canvas" width="96" height="96"></canvas>
+            <button type="button" class="slot-edit-btn" id="btn-slot-edit-skin" title="Personalizar">✎</button>
+          </div>
+          <div class="slot-mini-actions">
+            <button type="button" class="slot-mini-btn" id="btn-slot-chat" title="Chat">💬</button>
+            <button type="button" class="slot-mini-btn" id="btn-slot-gear" title="Opções">⚙</button>
+            <button type="button" class="slot-ready-btn" id="btn-slot-ready">✓ PRONTO!</button>
+          </div>
+        </article>
+
+        <article class="room-slot-card is-empty" data-slot="2">
+          <div class="slot-empty-icon">👤+</div>
+          <div class="slot-empty-label">CONVIDAR AMIGO</div>
+          <button type="button" class="slot-invite-btn" data-invite-slot="2">CONVIDAR</button>
+          <div class="slot-empty-sub">Slot Disponível</div>
+        </article>
+
+        <article class="room-slot-card is-empty" data-slot="3">
+          <div class="slot-empty-icon">👤+</div>
+          <div class="slot-empty-label">CONVIDAR AMIGO</div>
+          <button type="button" class="slot-invite-btn" data-invite-slot="3">CONVIDAR</button>
+          <div class="slot-empty-sub">Slot Disponível</div>
+        </article>
+
+        <article class="room-slot-card is-empty" data-slot="4">
+          <div class="slot-empty-icon">👤+</div>
+          <div class="slot-empty-label">CONVIDAR AMIGO</div>
+          <button type="button" class="slot-invite-btn" data-invite-slot="4">CONVIDAR</button>
+          <div class="slot-empty-sub">Slot Disponível</div>
+        </article>
+      </div>
+
+      <div class="room-equipped-strip">
+        <div class="equipped-item-card">
+          <span class="equipped-dot"></span>
+          <div>
+            <div class="equipped-title">Conical Hat</div>
+            <div class="equipped-sub">(Chapéu Cônico)</div>
+          </div>
+        </div>
+        <div class="equipped-item-card">
+          <span class="equipped-dot skin"></span>
+          <div>
+            <div class="equipped-title">Skin</div>
+            <div class="equipped-sub" id="room-equipped-skin-name">Rato Sakura</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="room-bottom-bar">
+        <div class="room-chat-embed" id="room-chat-embed"></div>
+        <div class="room-footer-actions">
+          <button type="button" class="ui-btn danger" id="btn-leave-staging-room">SAIR DA SALA</button>
+          <button type="button" class="btn-start-room-match" id="btn-start-staging-match">
+            <span>INICIAR JOGO</span>
+            <small id="room-start-sub">Aguardando jogadores (1/4)</small>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="room-col-right">
+      <div class="room-panel friends-panel">
+        <div class="friends-header">
+          <span>AMIGOS ONLINE</span>
+          <span class="friends-sub">CONVIDAR</span>
+        </div>
+        <div class="friends-list" id="staging-invite-list">
+          <div class="friend-row">
+            <div class="friend-info">
+              <span class="friend-avatar">🥷</span>
+              <div>
+                <div class="friend-name">Rato_Ninja</div>
+                <div class="friend-status online">ONLINE</div>
+              </div>
+            </div>
+            <button type="button" class="friend-invite-btn" data-friend="Rato_Ninja">+</button>
+          </div>
+          <div class="friend-row">
+            <div class="friend-info">
+              <span class="friend-avatar">🌸</span>
+              <div>
+                <div class="friend-name">Pipoca_BR</div>
+                <div class="friend-status online">ONLINE</div>
+              </div>
+            </div>
+            <button type="button" class="friend-invite-btn" data-friend="Pipoca_BR">+</button>
+          </div>
+          <div class="friend-row">
+            <div class="friend-info">
+              <span class="friend-avatar">🐭</span>
+              <div>
+                <div class="friend-name">TitoMouse</div>
+                <div class="friend-status online">ONLINE</div>
+              </div>
+            </div>
+            <button type="button" class="friend-invite-btn" data-friend="TitoMouse">+</button>
+          </div>
+          <div class="friend-row">
+            <div class="friend-info">
+              <span class="friend-avatar">🌙</span>
+              <div>
+                <div class="friend-name">Lunar_Rat</div>
+                <div class="friend-status playing">JOGANDO</div>
+              </div>
+            </div>
+            <button type="button" class="friend-invite-btn" data-friend="Lunar_Rat">+</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</section>
+
 <div id="ranking-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ranking Global">
   <div class="modal-card">
     <div class="modal-header">
@@ -128,70 +323,6 @@
     </div>
     <div class="hub-scroll-body">
       <div class="ranking-list-wrap" id="ranking-list-container"></div>
-    </div>
-  </div>
-</div>
-
-<div id="rooms-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Menu de Salas">
-  <div class="modal-card">
-    <div class="modal-header">
-      <div class="lobby-tabs">
-        <button type="button" class="lobby-tab active" id="tab-create-room">Criar Sala</button>
-        <button type="button" class="lobby-tab" id="tab-find-room">Procurar Sala</button>
-      </div>
-      <button type="button" class="ui-btn" id="btn-close-rooms-modal">Fechar</button>
-    </div>
-
-    <div class="hub-scroll-body">
-      <div id="panel-staging-room" class="staging-box" style="display:none;">
-        <div class="staging-top-row">
-          <div>
-            <div class="staging-room-title" id="staging-room-title">Sala de Espera</div>
-            <div class="staging-room-meta" id="staging-room-meta">Arena • Rounds</div>
-          </div>
-          <button type="button" class="ui-btn danger" id="btn-leave-staging-room">Sair da Sala</button>
-        </div>
-
-        <div class="staging-members-grid" id="staging-members-grid"></div>
-
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" class="ui-btn primary" style="flex:1;padding:9px 12px;font-size:12px;" id="btn-start-staging-match">
-            Iniciar Partida Agora
-          </button>
-        </div>
-
-        <div class="online-players-box">
-          <div class="field-label" style="margin-bottom:4px;">Convidar Jogadores Online</div>
-          <div id="staging-invite-list"></div>
-        </div>
-      </div>
-
-      <div id="panel-create-room">
-        <div class="field-group">
-          <label class="field-label">Escolher Mapa da Arena</label>
-          <div class="map-grid" id="room-map-list"></div>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Quantidade de Rounds (1 a 8)</label>
-          <div class="rounds-row" id="room-rounds-list"></div>
-        </div>
-        <button type="button" class="ui-btn primary" style="width:100%;padding:9px 12px;font-size:12px;" id="btn-start-room-fight">
-          Criar Sala e Abrir Espera
-        </button>
-      </div>
-
-      <div id="panel-find-room" style="display:none;">
-        <div class="search-bar-row">
-          <input id="room-search-input" type="text" maxlength="24" placeholder="Buscar sala, jogador ou mapa..." />
-          <button type="button" class="ui-btn" id="btn-refresh-rooms">Atualizar</button>
-        </div>
-        <div class="rooms-list" id="public-rooms-list"></div>
-
-        <div class="online-players-box">
-          <div class="field-label" style="margin-bottom:4px;">Jogadores Online no Servidor</div>
-          <div id="find-online-players-list"></div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
@@ -243,7 +374,7 @@
 
 <div id="duel-banner">
   <h2 id="banner-title">Bem-vindo ao ELDASH!</h2>
-  <p id="banner-sub">Crie uma sala ou entre em uma sala disponível.</p>
+  <p id="banner-sub">Entre em uma sala ou inicie a partida.</p>
 </div>
 
 <div id="touch-left">
@@ -266,7 +397,7 @@
 
 <div id="chat-dock">
   <div class="chat-header">
-    <span>Chat</span>
+    <span>Chat da Sala</span>
     <div class="chat-header-right">
       <span id="ui-chat-status">Conectando...</span>
       <button type="button" id="btn-toggle-chat" title="Fechar / recolher chat">—</button>
