@@ -1716,6 +1716,142 @@ body.in-match #touch-right .touch-btn.pressed {
     height: 20px;
     font-size: 11px;
   }
+
+  /* HUD de rounds/tempo/dash e botões no mapa (retrato e paisagem estreita) */
+  #hud-top-left {
+    width: min(104px, 32vw);
+    top: calc(4px + env(safe-area-inset-top));
+    left: calc(4px + env(safe-area-inset-left));
+  }
+
+  #hud-top-right {
+    top: calc(4px + env(safe-area-inset-top));
+    right: calc(4px + env(safe-area-inset-right));
+    gap: 2px;
+  }
+
+  .duel-card,
+  .rival-box {
+    min-width: 0;
+    width: 100%;
+    padding: 3px 5px;
+    border-radius: 6px;
+  }
+
+  #hud-top-right .rival-box {
+    width: min(96px, 29vw);
+  }
+
+  .avatar-canvas {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+  }
+
+  .player-name,
+  .rival-name {
+    font-size: 8px;
+  }
+
+  .mode-badge {
+    font-size: 6.5px;
+    padding: 1px 3px;
+  }
+
+  .bar-label,
+  .sub-meta {
+    font-size: 6.5px;
+    margin-top: 1.5px;
+    gap: 2px;
+  }
+
+  .bar-bg {
+    height: 2.5px;
+    margin-top: 1.5px;
+  }
+
+  .hud-btn-group {
+    gap: 3px;
+  }
+
+  .hud-btn-group .ui-btn {
+    padding: 2px 4px;
+    font-size: 7.5px;
+    border-radius: 5px;
+  }
+
+  #duel-banner {
+    top: 14%;
+    padding: 5px 9px;
+    border-radius: 9px;
+  }
+
+  #duel-banner h2 {
+    font-size: 12px;
+  }
+
+  #duel-banner p {
+    font-size: 8.5px;
+  }
+
+  #chat-dock {
+    width: min(156px, calc(100vw - 12px));
+    left: calc(5px + env(safe-area-inset-left));
+    bottom: calc(46px + env(safe-area-inset-bottom));
+    border-radius: 7px;
+  }
+
+  .chat-header {
+    padding: 2.5px 5px;
+    font-size: 8px;
+  }
+
+  #chat-messages {
+    max-height: 38px;
+    padding: 3px 5px;
+    font-size: 7.5px;
+  }
+
+  #chat-input {
+    padding: 3px 5px;
+    font-size: 8px;
+  }
+
+  #chat-send {
+    padding: 0 6px;
+    font-size: 8px;
+  }
+
+  body.in-match #touch-left {
+    left: calc(5px + env(safe-area-inset-left));
+    bottom: calc(5px + env(safe-area-inset-bottom));
+    gap: 3px;
+  }
+
+  body.in-match #touch-right {
+    right: calc(5px + env(safe-area-inset-right));
+    bottom: calc(5px + env(safe-area-inset-bottom));
+    gap: 3px;
+  }
+
+  body.in-match #touch-left .touch-btn,
+  body.in-match #touch-right .touch-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    font-size: 7px;
+    padding: 0;
+    line-height: 1;
+  }
+
+  body.in-match #touch-left .touch-btn.arrow-only {
+    font-size: 11px;
+  }
+
+  .cooldown-label {
+    font-size: 5.5px;
+    margin-top: 0.5px;
+  }
 }
 
 @media (max-width: 900px) and (orientation: portrait) {
@@ -1731,132 +1867,5 @@ body.in-match #touch-right .touch-btn.pressed {
     width: 100%;
     max-width: 330px;
     padding: 16px;
-  }
-
-  /* Painel do time e botões dentro do mapa bem compactos */
-  #hud-top-left {
-    width: min(124px, 38vw);
-    top: calc(5px + env(safe-area-inset-top));
-    left: calc(5px + env(safe-area-inset-left));
-  }
-
-  #hud-top-right {
-    top: calc(5px + env(safe-area-inset-top));
-    right: calc(5px + env(safe-area-inset-right));
-    gap: 3px;
-  }
-
-  .duel-card,
-  .rival-box {
-    min-width: 0;
-    width: 100%;
-    padding: 4px 6px;
-    border-radius: 7px;
-  }
-
-  #hud-top-right .rival-box {
-    width: min(114px, 34vw);
-  }
-
-  .avatar-canvas {
-    width: 22px;
-    height: 22px;
-    border-radius: 5px;
-  }
-
-  .player-name,
-  .rival-name {
-    font-size: 9px;
-  }
-
-  .mode-badge {
-    font-size: 7px;
-    padding: 1px 4px;
-  }
-
-  .bar-label,
-  .sub-meta {
-    font-size: 7px;
-    margin-top: 2px;
-  }
-
-  .bar-bg {
-    height: 3px;
-  }
-
-  .hud-btn-group .ui-btn {
-    padding: 2px 5px;
-    font-size: 8px;
-  }
-
-  #duel-banner {
-    top: 15%;
-    padding: 6px 10px;
-  }
-
-  #duel-banner h2 {
-    font-size: 13px;
-  }
-
-  #duel-banner p {
-    font-size: 9px;
-  }
-
-  #chat-dock {
-    width: min(176px, calc(100vw - 16px));
-    left: calc(6px + env(safe-area-inset-left));
-    bottom: calc(56px + env(safe-area-inset-bottom));
-  }
-
-  .chat-header {
-    padding: 3px 6px;
-    font-size: 9px;
-  }
-
-  #chat-messages {
-    max-height: 48px;
-    padding: 4px 6px;
-    font-size: 8px;
-  }
-
-  #chat-input {
-    padding: 4px 6px;
-    font-size: 9px;
-  }
-
-  #chat-send {
-    padding: 0 8px;
-    font-size: 9px;
-  }
-
-  body.in-match #touch-left {
-    left: calc(6px + env(safe-area-inset-left));
-    bottom: calc(6px + env(safe-area-inset-bottom));
-    gap: 4px;
-  }
-
-  body.in-match #touch-right {
-    right: calc(6px + env(safe-area-inset-right));
-    bottom: calc(6px + env(safe-area-inset-bottom));
-    gap: 4px;
-  }
-
-  body.in-match #touch-left .touch-btn,
-  body.in-match #touch-right .touch-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    font-size: 8px;
-    padding: 0;
-    line-height: 1.05;
-  }
-
-  body.in-match #touch-left .touch-btn.arrow-only {
-    font-size: 13px;
-  }
-
-  .cooldown-label {
-    font-size: 6px;
-    margin-top: 1px;
   }
 }
