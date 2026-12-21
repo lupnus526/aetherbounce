@@ -6,19 +6,6 @@ const arenaImageCache = new Map();
 function getArenaImage(src) {
   if (!src) return null;
   if (arenaImageCache.has(src)) return arenaImageCache.get(src);
-  const img = new Image();
-  img.src = src;
-  const entry = { img, loaded: false };
-  img.onload = () => { entry.loaded = true; };
-  arenaImageCache.set(src, entry);
-  return entry;
-}
-
-const arenaImageCache = new Map();
-
-function getArenaImage(src) {
-  if (!src) return null;
-  if (arenaImageCache.has(src)) return arenaImageCache.get(src);
 
   const img = new Image();
   img.decoding = 'async';
