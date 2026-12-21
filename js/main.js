@@ -10,8 +10,18 @@ const SPRITE_SKINS = [
     cols: 5,
     rows: 1,
     targetHeight: 90
+  },
+  {
+    id: 'elfo_arqueiro_sheet',
+    name: 'Elfo Arqueiro',
+    category: 'skins',
+    price: 250,
+    unlocked: false,
+    sheetPath: './assets/sprites/elfo-arqueiro-sheet.png',
+    cols: 5,
+    rows: 1,
+    targetHeight: 90
   }
-  // Ex.: { id: 'ronin_sheet', name: 'Ronin', category: 'skins', price: 200, unlocked: false, sheetPath: './assets/sprites/ronin-sheet.png', cols: 5, rows: 1, targetHeight: 90 }
 ];
 
 const SKINS = SPRITE_SKINS;
@@ -168,7 +178,7 @@ function getSpriteSheet(skinObj) {
   return entry;
 }
 
-getSpriteSheet(DEFAULT_BASE_MODEL);
+SPRITE_SKINS.forEach(skin => getSpriteSheet(skin));
 
 function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   if (!targetCanvas || !item) return;
