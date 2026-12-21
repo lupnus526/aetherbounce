@@ -28,17 +28,6 @@ function drawRoundedRect(context, x, y, w, h, r = 6) {
 
 window.drawRoundedRect = drawRoundedRect;
 
-function safeParseBoolean(value, fallback = false) {
-  if (typeof parseClientBoolean === 'function') return parseClientBoolean(value, fallback);
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'string') {
-    const norm = value.trim().toLowerCase();
-    if (norm === 'true' || norm === '1' || norm === 'yes') return true;
-    if (norm === 'false' || norm === '0' || norm === 'no') return false;
-  }
-  return Boolean(value ?? fallback);
-}
-
 function safeEscapeText(value) {
   if (typeof escapeHtml === 'function') return escapeHtml(value);
   return String(value ?? '')
@@ -312,15 +301,14 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
     ctx.stroke();
   }
 
-  const hatFlag = f.hasKawaiiHat !== undefined && f.hasKawaiiHat !== null
-    ? safeParseBoolean(f.hasKawaiiHat, false)
-    : (f.hasConicalHat !== undefined && f.hasConicalHat !== null
-      ? safeParseBoolean(f.hasConicalHat, false)
-      : false);
-
   const isMoving = Math.abs(f.vx || 0) > 5;
 
-  if (typeof drawCharacterSprite === 'function') {
+  if (typeof drawChibiSpriteSheet === 'function') {
+    ctx.save();
+    ctx.translate(0, f.h * 0.5);
+    drawChibiSpriteSheet(ctx, { facing: f.facing || 1, isMoving, targetHeight: (skinObj && skinObj.targetHeight) || 90 }, nowSec, skinObj);
+    ctx.restore();
+  } else if (typeof drawCharacterSprite === 'function') {
     drawCharacterSprite(ctx, skinObj, {
       earLift,
       bambooSway: Math.sin(nowSec * 4 + (f.x || 0) * 0.02) * 0.6,
@@ -329,15 +317,8 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
       lineWidth: isMe ? 2.3 : 1.8,
       showTail: true,
       tailWave: Math.sin(nowSec * 6 + (f.x || 0) * 0.03) * 2.5,
-      kawaiiHat: hatFlag,
-      conicalHat: hatFlag,
       isMoving
     });
-  } else if (typeof drawChibiSpriteSheet === 'function') {
-    ctx.save();
-    ctx.translate(0, f.h * 0.5);
-    drawChibiSpriteSheet(ctx, { facing: f.facing || 1, isMoving, targetHeight: (skinObj && skinObj.targetHeight) || 90 }, nowSec, skinObj);
-    ctx.restore();
   } else {
     ctx.fillStyle = (skinObj && skinObj.body) || '#38bdf8';
     drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
@@ -495,11 +476,6 @@ function draw(now = performance.now()) {
     if (peer.mode && peer.mode !== 'match') continue;
     const sk = typeof getSkinById === 'function' ? getSkinById(peer.skinId) : currentSkin;
     const peerOnGround = arena ? Math.abs((peer.y + 15) - arena.startFloorY) < 4 : false;
-    const peerHasHat = peer.hasKawaiiHat !== undefined && peer.hasKawaiiHat !== null
-      ? safeParseBoolean(peer.hasKawaiiHat, false)
-      : (peer.hasConicalHat !== undefined && peer.hasConicalHat !== null
-        ? safeParseBoolean(peer.hasConicalHat, false)
-        : false);
 
     drawFighter(
       {
@@ -514,9 +490,7 @@ function draw(now = performance.now()) {
         facing: peer.facing || 1,
         wjReady: false,
         staggerTimer: peer.staggerTimer || 0,
-        tilt: peer.staggerTilt || 0,
-        hasKawaiiHat: peerHasHat,
-        hasConicalHat: peerHasHat
+        tilt: peer.staggerTilt || 0
       },
       sk,
       peer.name || 'Jogador',
@@ -525,13 +499,10 @@ function draw(now = performance.now()) {
     );
   }
 
-  const myHat = Boolean(hasKawaiiHat || hasConicalHat);
   drawFighter(
     {
       ...player,
-      tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0,
-      hasKawaiiHat: myHat,
-      hasConicalHat: myHat
+      tilt: player.staggerTimer > 0 ? -player.facing * 0.28 : 0
     },
     currentSkin,
     playerDisplayName,
@@ -558,23 +529,26 @@ function draw(now = performance.now()) {
   ctx.restore();
 }
 
-/* ===== LOJA E PROVADOR ELDASH (PATCH COMPLETO) ===== */
+/* ===== LOJA E PROVADOR ELDASH (APENAS SKINS) ===== */
 (function () {
-  let activeShopTab = 'skins';
   let activeShopSection = 'shop'; // 'shop' | 'mine'
   let previewSpinAngle = 0;
   let previewSpinTimer = null;
-  let shopBound = false;
 
   function getSkinCatalog() {
     try {
+      if (typeof SPRITE_SKINS !== 'undefined' && Array.isArray(SPRITE_SKINS) && SPRITE_SKINS.length) return SPRITE_SKINS;
       if (typeof SKINS !== 'undefined' && Array.isArray(SKINS) && SKINS.length) return SKINS;
-      if (typeof window.SKINS !== 'undefined' && Array.isArray(window.SKINS) && window.SKINS.length) return window.SKINS;
       if (typeof currentSkin !== 'undefined' && currentSkin) return [currentSkin];
     } catch (e) {}
     return [{
-      id: 'cyan_rat', name: 'Aether Ciano',
-      body: '#38bdf8', ear: '#bae6fd', hat: '#f59e0b', hatShade: '#d97706'
+      id: 'chibi_default',
+      name: 'Chibi Clássico',
+      sheetPath: './assets/sprites/chibi-sheet.png',
+      cols: 5,
+      rows: 1,
+      targetHeight: 90,
+      spriteScale: 1
     }];
   }
 
@@ -594,28 +568,7 @@ function draw(now = performance.now()) {
         return new Set(player.ownedSkins);
       }
     } catch (e) {}
-    return new Set(getSkinCatalog().map(s => s.id));
-  }
-
-  function getHatEquippedState() {
-    try {
-      if (typeof hasKawaiiHat !== 'undefined') return Boolean(hasKawaiiHat);
-      if (typeof hasConicalHat !== 'undefined') return Boolean(hasConicalHat);
-    } catch (e) {}
-    return false;
-  }
-
-  function setHatEquippedState(value) {
-    const boolVal = Boolean(value);
-    try {
-      if (typeof hasKawaiiHat !== 'undefined') hasKawaiiHat = boolVal;
-      if (typeof hasConicalHat !== 'undefined') hasConicalHat = boolVal;
-      if (typeof syncHatVisuals === 'function') syncHatVisuals();
-      if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
-      if (typeof renderLobbySkins === 'function') renderLobbySkins();
-    } catch (e) {
-      console.warn('Não foi possível atualizar o chapéu:', e);
-    }
+    return new Set(getSkinCatalog().filter(s => s.unlocked !== false).map(s => s.id));
   }
 
   function ensurePreviewState(forceSyncToCurrent = false) {
@@ -627,7 +580,7 @@ function draw(now = performance.now()) {
     return window.previewSkin;
   }
 
-  function paintSpriteOnStage(sCtx, w, h, skin, hatOn, t, spinAngle) {
+  function paintSpriteOnStage(sCtx, w, h, skin, t, spinAngle) {
     sCtx.clearRect(0, 0, w, h);
 
     sCtx.save();
@@ -644,50 +597,28 @@ function draw(now = performance.now()) {
 
     sCtx.save();
     sCtx.translate(w * 0.5, h * 0.62 + bob);
-    sCtx.scale(scaleX * 1.55, 1.55);
+    sCtx.scale(scaleX * 1.25, 1.25);
 
     try {
-      if (typeof drawCharacterSprite === 'function') {
+      if (typeof drawChibiSpriteSheet === 'function') {
+        drawChibiSpriteSheet(sCtx, { facing, isMoving: false, targetHeight: 84 }, t, skin);
+      } else if (typeof drawCharacterSprite === 'function') {
         sCtx.translate(0, -10);
-        drawCharacterSprite(sCtx, skin, {
-          earLift: Math.sin(t * 4) * 1.2,
-          bambooSway: Math.sin(t * 3.5) * 0.6,
-          facing,
-          strokeColor: '#ffffff',
-          lineWidth: 2,
-          showTail: true,
-          tailWave: Math.sin(t * 5.5) * 2.2,
-          kawaiiHat: hatOn,
-          conicalHat: hatOn,
-          isMoving: false
-        });
-      } else if (typeof drawChibiSpriteSheet === 'function') {
-        drawChibiSpriteSheet(sCtx, { facing, isMoving: false, targetHeight: 54 }, t, skin);
-      } else {
-        sCtx.fillStyle = skin.body || '#38bdf8';
-        sCtx.beginPath();
-        sCtx.arc(0, -10, 14, 0, Math.PI * 2);
-        sCtx.fill();
+        drawCharacterSprite(sCtx, skin, { facing, isMoving: false });
       }
-    } catch (e) {
-      sCtx.fillStyle = skin.body || '#38bdf8';
-      sCtx.beginPath();
-      sCtx.arc(0, -10, 14, 0, Math.PI * 2);
-      sCtx.fill();
-    }
+    } catch (e) {}
     sCtx.restore();
   }
 
   function drawShopFittingStage() {
     const stageCanvas = document.getElementById('shop-preview-avatar');
     const skin = ensurePreviewState(false);
-    const hatOn = getHatEquippedState();
     const t = performance.now() * 0.001;
 
     if (stageCanvas) {
       const sCtx = stageCanvas.getContext('2d');
       if (sCtx) {
-        paintSpriteOnStage(sCtx, stageCanvas.width || 140, stageCanvas.height || 140, skin, hatOn, t, previewSpinAngle);
+        paintSpriteOnStage(sCtx, stageCanvas.width || 140, stageCanvas.height || 140, skin, t, previewSpinAngle);
       }
     }
 
@@ -698,7 +629,7 @@ function draw(now = performance.now()) {
     const owned = getOwnedSkinIds();
 
     if (title) title.textContent = skin.name || 'Personagem';
-    if (subtitle) subtitle.textContent = `Kawaii Hat: ${hatOn ? 'Equipado' : 'Desequipado'}`;
+    if (subtitle) subtitle.textContent = owned.has(skin.id) ? 'No inventário' : 'Disponível na loja';
 
     if (equipBtn) {
       const equipped = Boolean(active && active.id === skin.id);
@@ -753,6 +684,7 @@ function draw(now = performance.now()) {
         }
         return;
       }
+      found.unlocked = true;
       if (typeof player !== 'undefined' && player) {
         if (!Array.isArray(player.ownedSkins)) player.ownedSkins = Array.from(owned);
         if (!player.ownedSkins.includes(id)) player.ownedSkins.push(id);
@@ -760,10 +692,12 @@ function draw(now = performance.now()) {
     }
 
     try {
-      if (typeof currentSkin !== 'undefined') currentSkin = found;
+      if (typeof applyEquippedSkin === 'function') {
+        applyEquippedSkin(found.id, true);
+      } else if (typeof currentSkin !== 'undefined') {
+        currentSkin = found;
+      }
       window.previewSkin = { ...found };
-      if (typeof applySkinSelection === 'function') applySkinSelection(found.id, true);
-      if (typeof savePlayerProgress === 'function') savePlayerProgress(false);
       if (typeof renderLobbySkins === 'function') renderLobbySkins();
     } catch (e) {
       console.warn('Falha ao equipar skin:', e);
@@ -773,37 +707,7 @@ function draw(now = performance.now()) {
     renderSkinShopModal();
   };
 
-  function syncInventoryToggleButtons(backdrop) {
-    if (!backdrop) return;
-    const candidates = backdrop.querySelectorAll(
-      '#btn-toggle-inventory, #btn-back-to-shop, [data-shop-section-toggle], button'
-    );
-    candidates.forEach(btn => {
-      const txt = (btn.textContent || '').trim().toLowerCase();
-      if (
-        btn.id === 'btn-toggle-inventory' ||
-        btn.id === 'btn-back-to-shop' ||
-        btn.hasAttribute('data-shop-section-toggle') ||
-        txt.includes('voltar à loja') ||
-        txt.includes('voltar para loja') ||
-        txt === 'inventário' ||
-        txt === 'inventario'
-      ) {
-        btn.dataset.shopNavToggle = '1';
-        btn.textContent = activeShopSection === 'mine' ? 'Voltar à Loja' : 'Inventário';
-      }
-    });
-
-    const catalogWrap = backdrop.querySelector('#shop-catalog-section, [data-shop-view="catalog"]');
-    const inventoryWrap = backdrop.querySelector('#shop-inventory-section, [data-shop-view="inventory"]');
-    if (catalogWrap && inventoryWrap) {
-      catalogWrap.style.display = activeShopSection === 'shop' ? '' : 'none';
-      inventoryWrap.style.display = activeShopSection === 'mine' ? '' : 'none';
-    }
-  }
-
-  window.setShopCategoryTab = function (cat) {
-    activeShopTab = cat || 'skins';
+  window.setShopCategoryTab = function () {
     renderSkinShopModal();
   };
 
@@ -818,7 +722,6 @@ function draw(now = performance.now()) {
   };
 
   function renderSkinShopModal() {
-    const backdrop = document.getElementById('skin-shop-modal-backdrop');
     const grid = document.getElementById('shop-skins-grid');
     if (!grid) return;
 
@@ -827,44 +730,19 @@ function draw(now = performance.now()) {
     const active = getCurrentSkinObj();
     const preview = ensurePreviewState(false);
 
-    ['skins', 'accessories', 'effects'].forEach(cat => {
-      const el = document.getElementById(`cat-tab-${cat}`);
-      if (el) el.classList.toggle('active', activeShopTab === cat);
-    });
-
     const shopTab = document.getElementById('tab-shop-catalog');
     const mineTab = document.getElementById('tab-shop-mine');
     if (shopTab) shopTab.classList.toggle('active', activeShopSection === 'shop');
     if (mineTab) mineTab.classList.toggle('active', activeShopSection === 'mine');
 
-    syncInventoryToggleButtons(backdrop);
-
-    const hatOn = getHatEquippedState();
-    const hatBtn = document.getElementById('btn-toggle-conical-hat');
-    const hatBadge = document.getElementById('shop-hat-badge');
-    if (hatBtn) {
-      hatBtn.textContent = hatOn ? 'Desequipar' : 'Equipar';
-      hatBtn.classList.toggle('equipped', hatOn);
-      hatBtn.onclick = (event) => {
-        event.stopPropagation();
-        setHatEquippedState(!getHatEquippedState());
-        drawShopFittingStage();
-        renderSkinShopModal();
-      };
-    }
-    if (hatBadge) hatBadge.textContent = hatOn ? 'Ativo' : 'Inativo';
-
-    let items = activeShopTab === 'skins' ? catalog : [];
-    if (activeShopSection === 'mine') {
-      items = items.filter(item => owned.has(item.id));
-    }
+    const items = activeShopSection === 'mine'
+      ? catalog.filter(item => owned.has(item.id) || item.unlocked)
+      : catalog;
 
     const title = document.getElementById('shop-grid-section-title');
     const count = document.getElementById('shop-my-skins-count');
     if (title) {
-      title.textContent = activeShopTab === 'skins'
-        ? (activeShopSection === 'mine' ? 'Meu Inventário · Skins' : 'Catálogo de Skins')
-        : (activeShopTab === 'accessories' ? 'Acessórios' : 'Efeitos');
+      title.textContent = activeShopSection === 'mine' ? 'Meu Inventário · Skins' : 'Catálogo de Skins';
     }
     if (count) count.textContent = `${owned.size}/${catalog.length} Skins`;
 
@@ -872,7 +750,7 @@ function draw(now = performance.now()) {
       grid.innerHTML = `<div class="shop-empty-state">${
         activeShopSection === 'mine'
           ? 'Você ainda não possui skins neste inventário.'
-          : 'Novos itens desta categoria serão adicionados em uma próxima atualização.'
+          : 'Nenhuma skin disponível no momento.'
       }</div>`;
       drawShopFittingStage();
       return;
@@ -881,7 +759,7 @@ function draw(now = performance.now()) {
     grid.innerHTML = items.map((skin) => {
       const equipped = Boolean(active && active.id === skin.id);
       const isPreview = Boolean(preview && preview.id === skin.id);
-      const isOwned = owned.has(skin.id);
+      const isOwned = Boolean(owned.has(skin.id) || skin.unlocked);
       const price = (typeof SHOP_ITEM_META !== 'undefined' && SHOP_ITEM_META[skin.id] && SHOP_ITEM_META[skin.id].price) || 0;
       const label = isOwned
         ? (equipped ? 'EQUIPADA' : 'OBTIDA')
@@ -895,15 +773,14 @@ function draw(now = performance.now()) {
       </div>`;
     }).join('');
 
-    grid.querySelectorAll('.shop-skin-avatar').forEach(sCanvas => {
+    grid.querySelectorAll('.shop-skin-avatar').forEach((sCanvas, idx) => {
       const skin = catalog.find(item => String(item.id) === String(sCanvas.dataset.skinId));
       if (!skin) return;
       try {
-        if (typeof drawAvatarPortrait === 'function') {
-          drawAvatarPortrait(sCanvas, skin, hatOn);
-        } else {
-          const sCtx = sCanvas.getContext('2d');
-          paintSpriteOnStage(sCtx, sCanvas.width, sCanvas.height, skin, hatOn, 0, 0);
+        if (typeof drawIsolatedShopItem === 'function') {
+          drawIsolatedShopItem(sCanvas, skin, idx);
+        } else if (typeof drawAvatarPortrait === 'function') {
+          drawAvatarPortrait(sCanvas, skin, false, idx);
         }
       } catch (e) {}
     });
@@ -915,83 +792,8 @@ function draw(now = performance.now()) {
 
   window.openSkinShopModal = function () {
     const backdrop = document.getElementById('skin-shop-modal-backdrop');
-    if (!backdrop) return;
-    activeShopSection = 'shop';
     ensurePreviewState(true);
     renderSkinShopModal();
-    backdrop.classList.add('open');
+    if (backdrop) backdrop.classList.add('open');
   };
-
-  window.closeSkinShopModal = function () {
-    const backdrop = document.getElementById('skin-shop-modal-backdrop');
-    if (backdrop) backdrop.classList.remove('open');
-    activeShopSection = 'shop';
-    if (previewSpinTimer) {
-      clearInterval(previewSpinTimer);
-      previewSpinTimer = null;
-    }
-  };
-
-  function bindShopEventsOnce() {
-    if (shopBound) return;
-    shopBound = true;
-
-    const openBtn = document.getElementById('btn-open-skin-shop');
-    const closeBtn = document.getElementById('btn-close-skin-shop');
-    const backdrop = document.getElementById('skin-shop-modal-backdrop');
-    const rotateBtn = document.getElementById('btn-rotate-preview');
-    const equipPreviewBtn = document.getElementById('btn-equip-preview');
-
-    if (openBtn) openBtn.addEventListener('click', window.openSkinShopModal);
-    if (closeBtn) closeBtn.addEventListener('click', window.closeSkinShopModal);
-    if (rotateBtn) rotateBtn.addEventListener('click', window.rotateShopPreview360);
-    if (equipPreviewBtn) {
-      equipPreviewBtn.addEventListener('click', () => {
-        const skin = ensurePreviewState(false);
-        window.equipSkinFromShop(skin.id);
-      });
-    }
-
-    if (backdrop) {
-      backdrop.addEventListener('click', (event) => {
-        if (event.target === backdrop) {
-          window.closeSkinShopModal();
-          return;
-        }
-
-        const equipBtn = event.target.closest('[data-equip-skin]');
-        if (equipBtn) {
-          event.preventDefault();
-          event.stopPropagation();
-          window.equipSkinFromShop(equipBtn.getAttribute('data-equip-skin'));
-          return;
-        }
-
-        const navToggle = event.target.closest('[data-shop-nav-toggle="1"]');
-        if (navToggle) {
-          event.preventDefault();
-          event.stopPropagation();
-          window.toggleShopInventorySection();
-          return;
-        }
-
-        const card = event.target.closest('[data-shop-skin]');
-        if (card) {
-          event.preventDefault();
-          event.stopPropagation();
-          window.previewSkinInShop(card.getAttribute('data-shop-skin'));
-        }
-      });
-
-      window.setInterval(() => {
-        if (backdrop.classList.contains('open')) drawShopFittingStage();
-      }, 60);
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindShopEventsOnce);
-  } else {
-    bindShopEventsOnce();
-  }
 })();
