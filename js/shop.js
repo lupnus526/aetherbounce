@@ -162,6 +162,7 @@
         border-radius: 14px;
         background: rgba(9, 19, 38, 0.75);
         border: 1px solid rgba(148, 163, 184, 0.18);
+        min-width: 0;
       }
       .eldash-catalog-head {
         display: flex;
@@ -174,7 +175,7 @@
       }
       .eldash-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
         gap: 12px;
       }
       .eldash-card {
@@ -187,6 +188,8 @@
         background: rgba(15, 29, 56, 0.85);
         border: 1px solid rgba(148, 163, 184, 0.22);
         cursor: pointer;
+        min-width: 0;
+        overflow: hidden;
         transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
       }
       .eldash-card:hover {
@@ -204,7 +207,12 @@
       .eldash-card-top {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
+        min-width: 0;
+      }
+      .eldash-card-info {
+        min-width: 0;
+        flex: 1;
       }
       .eldash-card-canvas {
         width: 76px;
@@ -220,11 +228,15 @@
         font-weight: 700;
         color: #f8fafc;
         line-height: 1.25;
+        overflow-wrap: anywhere;
       }
       .eldash-card-tag {
         font-size: 11px;
         color: #94a3b8;
         margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .eldash-badge-owned {
         font-size: 11px;
@@ -834,7 +846,7 @@
         <div class="eldash-card ${equipped ? 'equipped' : ''} ${isPrev ? 'previewing' : ''}" data-shop-preview="${item.id}">
           <div class="eldash-card-top">
             <canvas width="96" height="96" data-shop-item-id="${item.id}" class="eldash-card-canvas"></canvas>
-            <div>
+            <div class="eldash-card-info">
               <div class="eldash-card-name">${item.name}</div>
               <div class="eldash-card-tag">${owned ? 'No inventário' : price}</div>
             </div>
