@@ -1354,8 +1354,31 @@ body.in-match #touch-right .touch-btn.pressed {
   .room-topbar {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    padding: calc(8px + env(safe-area-inset-top)) 12px 10px;
+    gap: 6px;
+    padding: calc(6px + env(safe-area-inset-top)) 10px 8px;
+  }
+
+  .lobby-top-avatar,
+  .avatar-canvas {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .lobby-name-edit-row input {
+    font-size: 13px;
+    width: 120px;
+  }
+
+  .lobby-sub-tag,
+  .room-player-sub {
+    font-size: 10px;
+  }
+
+  .stat-chip,
+  .ui-btn {
+    padding: 5px 9px;
+    font-size: 11px;
   }
 
   .lobby-top-stats,
@@ -1363,6 +1386,7 @@ body.in-match #touch-right .touch-btn.pressed {
     justify-content: flex-start;
     overflow-x: auto;
     flex-wrap: nowrap;
+    gap: 6px;
     padding-bottom: 2px;
     scrollbar-width: none;
   }
@@ -1376,8 +1400,14 @@ body.in-match #touch-right .touch-btn.pressed {
     text-align: left;
   }
 
+  .room-code-title {
+    font-size: 12px;
+  }
+
   .room-meta-pills {
     justify-content: flex-start;
+    font-size: 10px;
+    gap: 5px;
   }
 
   /* Lobby principal centralizado em coluna rolável */
@@ -1385,8 +1415,8 @@ body.in-match #touch-right .touch-btn.pressed {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
-    padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
+    gap: 12px;
+    padding: 12px 12px calc(22px + env(safe-area-inset-bottom));
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -1394,7 +1424,7 @@ body.in-match #touch-right .touch-btn.pressed {
   .hero-open-stage {
     order: -1;
     width: 100%;
-    padding: 8px 0 4px;
+    padding: 6px 0 2px;
   }
 
   #hero-preview-canvas {
@@ -1408,36 +1438,50 @@ body.in-match #touch-right .touch-btn.pressed {
 
   .lobby-left-dock {
     width: 100%;
-    max-width: 460px;
+    max-width: 440px;
     flex: none;
     height: auto;
+    padding: 10px;
+    gap: 8px;
     overflow: visible;
+  }
+
+  .btn-open-ranking-lobby,
+  .eldash-lobby-shop-btn {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 
   #lobby-skin-grid,
   .lobby-skin-grid {
     flex: none;
-    max-height: 170px;
+    max-height: 156px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .lobby-skin-swatch {
+    height: 50px;
   }
 
   .lobby-right-dock {
     width: 100%;
-    max-width: 460px;
+    max-width: 440px;
     padding-bottom: 0;
   }
 
   .btn-play-lobby {
-    padding: 15px 18px;
-    font-size: 16px;
+    padding: 12px 14px;
+    font-size: 14px;
+    border-radius: var(--radius-md);
   }
 
   /* Lobby da sala sem sobreposição */
   .room-main-grid {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+    gap: 10px;
+    padding: 10px 10px calc(22px + env(safe-area-inset-bottom));
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -1450,44 +1494,52 @@ body.in-match #touch-right .touch-btn.pressed {
     overflow: visible;
   }
 
+  .room-panel {
+    padding: 10px;
+  }
+
   .room-map-banner {
-    padding: 12px 8px;
+    padding: 10px 8px;
   }
 
   .room-slots-grid {
     flex: none;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .room-slot-card {
-    min-height: 156px;
-    padding: 10px;
+    min-height: 136px;
+    padding: 8px;
+    gap: 6px;
   }
 
   .slot-avatar-canvas {
-    width: 68px;
-    height: 68px;
+    width: 60px;
+    height: 60px;
   }
 
   .room-bottom-bar {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
 
   .room-footer-actions {
     width: 100%;
+    gap: 8px;
   }
 
   .room-footer-actions .ui-btn,
   .btn-start-room-match {
     flex: 1;
+    padding: 8px 10px;
+    font-size: 12px;
   }
 
   .friends-panel {
     flex: none;
-    max-height: 220px;
+    max-height: 190px;
   }
 }
 
@@ -1497,19 +1549,20 @@ body.in-match #touch-right .touch-btn.pressed {
     -webkit-overflow-scrolling: touch;
     align-items: center;
     justify-content: center;
-    padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    padding: calc(18px + env(safe-area-inset-top)) 14px calc(22px + env(safe-area-inset-bottom));
   }
 
   .start-minimal-box {
     width: 100%;
-    max-width: 360px;
+    max-width: 340px;
+    padding: 18px;
   }
 
   #lobby-showcase-ui .lobby-stage-layout {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -1518,34 +1571,111 @@ body.in-match #touch-right .touch-btn.pressed {
     order: -1;
   }
 
+  /* HUD da partida compacto para não cobrir a arena no retrato */
   #hud-top-left {
-    width: min(225px, 51vw);
+    width: min(172px, 47vw);
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(8px + env(safe-area-inset-left));
+  }
+
+  #hud-top-right {
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(8px + env(safe-area-inset-right));
+    gap: 5px;
   }
 
   .duel-card,
   .rival-box {
     min-width: 0;
-    padding: 8px 10px;
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+  }
+
+  #hud-top-right .rival-box {
+    width: min(158px, 44vw);
+  }
+
+  .player-name,
+  .rival-name {
+    font-size: 11px;
+  }
+
+  .mode-badge {
+    font-size: 9px;
+    padding: 1px 6px;
+  }
+
+  .bar-label,
+  .sub-meta {
+    font-size: 9px;
+    margin-top: 4px;
+  }
+
+  .bar-bg {
+    height: 5px;
+  }
+
+  .hud-btn-group .ui-btn {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+
+  #duel-banner {
+    top: 17%;
+    padding: 9px 14px;
+  }
+
+  #duel-banner h2 {
+    font-size: 16px;
+  }
+
+  #duel-banner p {
+    font-size: 11px;
   }
 
   #chat-dock {
-    width: min(280px, calc(100vw - 24px));
-    bottom: calc(96px + env(safe-area-inset-bottom));
+    width: min(236px, calc(100vw - 20px));
+    bottom: calc(74px + env(safe-area-inset-bottom));
   }
 
+  #chat-messages {
+    max-height: 78px;
+    font-size: 10px;
+  }
+
+  #chat-input {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  /* Controles menores e mais confortáveis no polegar */
   body.in-match #touch-left {
-    left: calc(12px + env(safe-area-inset-left));
-    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: calc(10px + env(safe-area-inset-left));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    gap: 7px;
   }
 
   body.in-match #touch-right {
-    right: calc(12px + env(safe-area-inset-right));
-    bottom: calc(14px + env(safe-area-inset-bottom));
+    right: calc(10px + env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    gap: 7px;
   }
 
   body.in-match #touch-left .touch-btn,
   body.in-match #touch-right .touch-btn {
-    width: 58px;
-    height: 58px;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    font-size: 11px;
+  }
+
+  body.in-match #touch-left .touch-btn.arrow-only {
+    font-size: 18px;
+  }
+
+  .cooldown-label {
+    font-size: 8px;
+    margin-top: 1px;
   }
 }
