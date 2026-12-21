@@ -173,6 +173,9 @@ function getSpriteSheet(skinObj) {
     entry.loaded = true;
     frameDataUrlCache.delete(sheetPath);
     if (typeof renderLobbySkins === 'function') renderLobbySkins();
+    if (lobbyReady && typeof drawHeroShowcaseCanvas === 'function') {
+      drawHeroShowcaseCanvas(performance.now() * 0.001);
+    }
     repairShopOwnedThumbnails();
   };
   img.onerror = () => {
@@ -407,6 +410,7 @@ function renderLobbySkins() {
     syncKawaiiHatUI();
     drawAvatarPortrait(document.getElementById('lobby-top-avatar'), currentSkin, false);
     drawAvatarPortrait(document.getElementById('ui-player-avatar'), currentSkin, false);
+    drawHeroShowcaseCanvas(performance.now() * 0.001);
     renderSkinShopModal();
   } finally {
     isSyncingShopUI = false;
@@ -415,11 +419,22 @@ function renderLobbySkins() {
 
 window.equipItemFromLobby = async function(id) {
   const item = getItemById(id);
-  if (!item || !item.unlocked) return;
+  if (!item) return;
+  item.unlocked = true;
   currentSkin = item;
   previewSkin = item;
   renderLobbySkins();
-  if (typeof savePlayerProgress === 'function') await savePlayerProgress(true, { equippedId: item.id });
+  sendSocket({
+    type: 'hello',
+    token: authToken,
+    name: playerDisplayName,
+    skinId: currentSkin.id,
+    hasKawaiiHat: false,
+    hasConicalHat: false
+  });
+  if (typeof savePlayerProgress === 'function') {
+    await savePlayerProgress(true, { skinId: item.id, currentSkinId: item.id, equippedId: item.id });
+  }
 };
 
 function getItemsForCurrentTab() {
@@ -470,10 +485,8 @@ function renderSkinShopModal() {
     const priceLabel = formatItemPrice(item.price);
 
     let actionButtonHtml = '';
-    if (isInventorySection) {
-      actionButtonHtml = `<button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); equipItemFromShop('${item.id}')">${equipped ? 'Equipado' : 'Equipar'}</button>`;
-    } else if (owned) {
-      actionButtonHtml = `<span class="shop-skin-badge owned">Possui</span>`;
+    if (owned) {
+      actionButtonHtml = `<button type="button" class="shop-skin-badge ${equipped ? 'owned' : ''}" onclick="event.stopPropagation(); equipItemFromShop('${item.id}')">${equipped ? 'Equipado' : 'Equipar'}</button>`;
     } else {
       actionButtonHtml = `<button type="button" class="shop-skin-badge" onclick="event.stopPropagation(); buyItemInShop('${item.id}')">Comprar (${priceLabel})</button>`;
     }
@@ -482,7 +495,7 @@ function renderSkinShopModal() {
       <div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreviewing ? 'previewing' : ''}" data-skin-id="${item.id}" onclick="previewItemInShop('${item.id}')">
         <div class="shop-skin-top">
           ${!isInventorySection && !owned && priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : '<span></span>'}
-          ${isInventorySection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
+          ${equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
         </div>
         <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="64" height="64"></canvas>
         <div class="shop-skin-name">${safeEscapeHtml(item.name)}</div>
@@ -530,18 +543,35 @@ window.buyItemInShop = async function(id) {
 
 window.equipItemFromShop = async function(id) {
   if (typeof markUserInteraction === 'function') markUserInteraction();
-  if (activeShopSection !== 'mine') return;
 
   const item = getItemById(id);
-  if (!item || !item.unlocked) return;
+  if (!item) return;
 
+  item.unlocked = true;
   currentSkin = item;
   previewSkin = item;
 
+  if (heroSkinLabelEl) heroSkinLabelEl.textContent = item.name;
+  drawHeroShowcaseCanvas(performance.now() * 0.001);
   renderLobbySkins();
+
+  sendSocket({
+    type: 'hello',
+    token: authToken,
+    name: playerDisplayName,
+    skinId: currentSkin.id,
+    hasKawaiiHat: false,
+    hasConicalHat: false
+  });
+
   if (typeof playTone === 'function') playTone(540, 'sine', 0.09, 0.06, 120);
   if (typeof savePlayerProgress === 'function') {
-    await savePlayerProgress(true, { equippedId: item.id, coins: playerCoins });
+    await savePlayerProgress(true, {
+      skinId: item.id,
+      currentSkinId: item.id,
+      equippedId: item.id,
+      coins: playerCoins
+    });
   }
 };
 
@@ -2644,6 +2674,9 @@ function loop(now) {
     ensureArenaFallbackRender(now);
   } else {
     clearLobbyCanvas();
+    if (lobbyReady && typeof drawHeroShowcaseCanvas === 'function') {
+      drawHeroShowcaseCanvas(now * 0.001);
+    }
   }
   requestAnimationFrame(loop);
 }
