@@ -136,6 +136,7 @@
         border-radius: 12px;
         background: rgba(3, 10, 24, 0.65);
         border: 1px solid rgba(253, 224, 71, 0.25);
+        image-rendering: pixelated;
       }
       .eldash-stage-name {
         font-size: 15px;
@@ -173,15 +174,15 @@
       }
       .eldash-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-        gap: 10px;
+        grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+        gap: 12px;
       }
       .eldash-card {
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 8px;
-        padding: 10px;
+        gap: 10px;
+        padding: 12px;
         border-radius: 12px;
         background: rgba(15, 29, 56, 0.85);
         border: 1px solid rgba(148, 163, 184, 0.22);
@@ -203,22 +204,32 @@
       .eldash-card-top {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 12px;
+      }
+      .eldash-card-canvas {
+        width: 76px;
+        height: 76px;
+        border-radius: 12px;
+        background: rgba(4, 10, 24, 0.88);
+        border: 1px solid rgba(125, 211, 252, 0.25);
+        flex-shrink: 0;
+        image-rendering: pixelated;
       }
       .eldash-card-name {
         font-size: 13px;
         font-weight: 700;
         color: #f8fafc;
-        line-height: 1.2;
+        line-height: 1.25;
       }
       .eldash-card-tag {
-        font-size: 10px;
+        font-size: 11px;
         color: #94a3b8;
+        margin-top: 2px;
       }
       .eldash-badge-owned {
         font-size: 11px;
         text-align: center;
-        padding: 5px 8px;
+        padding: 6px 8px;
         border-radius: 8px;
         background: rgba(34, 197, 94, 0.14);
         border: 1px solid rgba(74, 222, 128, 0.35);
@@ -663,19 +674,20 @@
     if (!c || !item) return;
     const t = performance.now() * 0.001;
     const bob = Math.sin(t * 2.6 + idx) * 1.2;
+    c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.save();
-    c.translate(canvas.width * 0.5, canvas.height * 0.56 + bob);
+    c.translate(canvas.width * 0.5, canvas.height * 0.63 + bob);
 
     if (typeof drawCharacterSprite === 'function' && item.category === 'skins') {
-      c.scale(1.15, 1.15);
+      c.scale(0.95, 0.95);
       drawCharacterSprite(c, item, { facing: 1, strokeColor: '#ffffff', lineWidth: 1.8, showTail: false, kawaiiHat: false });
     } else {
       c.fillStyle = item.body || (item.category === 'accessories' ? '#f472b6' : '#fde047');
       c.strokeStyle = '#ffffff';
       c.lineWidth = 2;
       c.beginPath();
-      c.roundRect(-14, -14, 28, 28, 8);
+      c.roundRect(-18, -18, 36, 36, 9);
       c.fill();
       c.stroke();
     }
@@ -692,6 +704,7 @@
     const hat = getPreviewHat();
     const t = performance.now() * 0.001;
 
+    c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.save();
     c.strokeStyle = 'rgba(125, 211, 252, 0.35)';
@@ -820,7 +833,7 @@
       return `
         <div class="eldash-card ${equipped ? 'equipped' : ''} ${isPrev ? 'previewing' : ''}" data-shop-preview="${item.id}">
           <div class="eldash-card-top">
-            <canvas width="52" height="52" data-shop-item-id="${item.id}" style="width:52px;height:52px;border-radius:10px;background:rgba(4,10,24,0.85);border:1px solid rgba(125,211,252,0.22);flex-shrink:0;"></canvas>
+            <canvas width="96" height="96" data-shop-item-id="${item.id}" class="eldash-card-canvas"></canvas>
             <div>
               <div class="eldash-card-name">${item.name}</div>
               <div class="eldash-card-tag">${owned ? 'No inventário' : price}</div>
