@@ -9,7 +9,8 @@ const SPRITE_SKINS = [
     sheetPath: './assets/sprites/chibi-sheet.png',
     cols: 5,
     rows: 1,
-    targetHeight: 90
+    targetHeight: 90,
+    spriteScale: 1
   },
   {
     id: 'elfo_arqueiro_sheet',
@@ -20,7 +21,8 @@ const SPRITE_SKINS = [
     sheetPath: './assets/sprites/elfo-arqueiro-sheet.png',
     cols: 5,
     rows: 1,
-    targetHeight: 90
+    targetHeight: 74,
+    spriteScale: 0.82
   }
 ];
 
@@ -156,8 +158,9 @@ function updateOwnedCounters() {
   if (shopMySkinsCountEl) shopMySkinsCountEl.textContent = `${ownedSkinsCount} ${ownedSkinsCount === 1 ? 'Skin' : 'Skins'}`;
 }
 
-/* =============== CACHE DE SPRITE SHEETS =============== */
+/* =============== CACHE DE SPRITE SHEETS & THUMBNAILS =============== */
 const spriteSheetCache = new Map();
+const frameDataUrlCache = new Map();
 
 function getSpriteSheet(skinObj) {
   const sheetPath = (skinObj && skinObj.sheetPath) || DEFAULT_BASE_MODEL.sheetPath;
@@ -168,7 +171,9 @@ function getSpriteSheet(skinObj) {
   entry = { img, loaded: false };
   img.onload = () => {
     entry.loaded = true;
+    frameDataUrlCache.delete(sheetPath);
     if (typeof renderLobbySkins === 'function') renderLobbySkins();
+    repairShopOwnedThumbnails();
   };
   img.onerror = () => {
     entry.loaded = false;
@@ -176,6 +181,65 @@ function getSpriteSheet(skinObj) {
   img.src = sheetPath;
   spriteSheetCache.set(sheetPath, entry);
   return entry;
+}
+
+function getFirstFrameDataUrl(skinObj) {
+  const skin = skinObj && skinObj.sheetPath ? skinObj : DEFAULT_BASE_MODEL;
+  const cached = frameDataUrlCache.get(skin.sheetPath);
+  if (cached) return cached;
+
+  const entry = getSpriteSheet(skin);
+  if (!entry.loaded || !entry.img.naturalWidth || !entry.img.naturalHeight) return '';
+
+  const cols = skin.cols || 5;
+  const rows = skin.rows || 1;
+  const frameW = entry.img.naturalWidth / cols;
+  const frameH = entry.img.naturalHeight / rows;
+
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, Math.round(frameW));
+  off.height = Math.max(1, Math.round(frameH));
+  const octx = off.getContext('2d');
+  if (!octx) return '';
+
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(entry.img, 0, 0, frameW, frameH, 0, 0, off.width, off.height);
+  const url = off.toDataURL('image/png');
+  frameDataUrlCache.set(skin.sheetPath, url);
+  return url;
+}
+
+function matchSkinFromCardText(cardEl) {
+  if (!cardEl) return null;
+  const raw = (cardEl.textContent || '').toLowerCase();
+  return SPRITE_SKINS.find(sk => raw.includes(sk.name.toLowerCase())) || null;
+}
+
+function repairShopOwnedThumbnails() {
+  if (!skinShopModalBackdropEl) return;
+
+  const cards = skinShopModalBackdropEl.querySelectorAll('.shop-skin-item, [class*="owned"], [class*="bought"], [class*="card"]');
+  cards.forEach((card, idx) => {
+    const skin =
+      (card.dataset && card.dataset.skinId ? getSkinById(card.dataset.skinId) : null) ||
+      matchSkinFromCardText(card);
+    if (!skin) return;
+
+    const canvas = card.querySelector('canvas');
+    if (canvas && !canvas.classList.contains('shop-skin-avatar')) {
+      drawIsolatedShopItem(canvas, skin, idx);
+    }
+
+    const img = card.querySelector('img');
+    if (img) {
+      const url = getFirstFrameDataUrl(skin);
+      if (url && img.src !== url) {
+        img.src = url;
+        img.style.objectFit = 'contain';
+        img.style.imageRendering = 'pixelated';
+      }
+    }
+  });
 }
 
 SPRITE_SKINS.forEach(skin => getSpriteSheet(skin));
@@ -188,6 +252,7 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   const h = targetCanvas.height;
   const t = performance.now() * 0.001;
   const floatY = Math.sin(t * 2.6 + phaseIndex) * 1.4;
+  const itemScale = item.spriteScale || 1;
 
   sctx.clearRect(0, 0, w, h);
   sctx.save();
@@ -199,7 +264,7 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
     const rows = item.rows || 1;
     const frameW = entry.img.naturalWidth / cols;
     const frameH = entry.img.naturalHeight / rows;
-    const targetH = Math.min(w, h) * 0.78;
+    const targetH = Math.min(w, h) * 0.78 * itemScale;
     const scale = targetH / frameH;
     const drawW = frameW * scale;
     const drawH = frameH * scale;
@@ -241,7 +306,8 @@ function drawChibiSpriteSheet(context, options = {}, animTime = performance.now(
 
 function drawCharacterSprite(context, skinObj, options = {}) {
   const { facing = 1, isMoving = false } = options;
-  drawChibiSpriteSheet(context, { facing, isMoving }, performance.now() * 0.001, skinObj || currentSkin);
+  const skin = skinObj || currentSkin;
+  drawChibiSpriteSheet(context, { facing, isMoving, targetHeight: skin.targetHeight || 90 }, performance.now() * 0.001, skin);
 }
 
 function drawAvatarPortrait(targetCanvas, skinObj, _hatIgnored = false, phaseIndex = 0) {
@@ -252,13 +318,14 @@ function drawAvatarPortrait(targetCanvas, skinObj, _hatIgnored = false, phaseInd
   const ch = targetCanvas.height;
   const t = performance.now() * 0.001;
   const floatY = Math.sin(t * 3.1 + phaseIndex * 1.1) * 2.6;
+  const skin = skinObj || DEFAULT_BASE_MODEL;
 
   actx.clearRect(0, 0, cw, ch);
   actx.save();
   actx.translate(cw * 0.52, ch * 0.62 + floatY);
-  const sc = Math.min(cw, ch) / 72;
+  const sc = (Math.min(cw, ch) / 72) * (skin.spriteScale || 1);
   actx.scale(sc, sc);
-  drawCharacterSprite(actx, skinObj || DEFAULT_BASE_MODEL, { facing: 0, isMoving: false });
+  drawCharacterSprite(actx, skin, { facing: 0, isMoving: false });
   actx.restore();
 }
 
@@ -271,11 +338,13 @@ function drawHeroShowcaseCanvas(nowSec) {
   const ch = heroCanvas.height;
   hctx.clearRect(0, 0, cw, ch);
 
+  const skin = currentSkin || DEFAULT_BASE_MODEL;
   const bob = Math.sin(nowSec * 3.4) * 5;
   hctx.save();
   hctx.translate(cw * 0.52, ch * 0.60 + bob);
-  hctx.scale(2.55, 2.55);
-  drawCharacterSprite(hctx, currentSkin || DEFAULT_BASE_MODEL, { facing: 0, isMoving: false });
+  const sc = 2.55 * (skin.spriteScale || 1);
+  hctx.scale(sc, sc);
+  drawCharacterSprite(hctx, skin, { facing: 0, isMoving: false });
   hctx.restore();
 }
 
@@ -289,15 +358,16 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
 
   sctx.clearRect(0, 0, w, h);
 
+  const skin = previewSkin || DEFAULT_BASE_MODEL;
   const bob = Math.sin(t * 3.2) * 4.5;
   const facingFromYaw = Math.abs(Math.sin(previewYawAngle)) < 0.35 ? 0 : (Math.sin(previewYawAngle) > 0 ? 1 : -1);
   const scaleXFromYaw = Math.max(0.32, Math.abs(Math.cos(previewYawAngle)));
 
   sctx.save();
   sctx.translate(w * 0.52, h * 0.57 + bob);
-  const baseScale = (Math.min(w, h) / 48) * 1.15;
+  const baseScale = (Math.min(w, h) / 48) * 1.15 * (skin.spriteScale || 1);
   sctx.scale(baseScale * scaleXFromYaw, baseScale);
-  drawCharacterSprite(sctx, previewSkin || DEFAULT_BASE_MODEL, { facing: facingFromYaw, isMoving: false });
+  drawCharacterSprite(sctx, skin, { facing: facingFromYaw, isMoving: false });
   sctx.restore();
 }
 
@@ -366,6 +436,7 @@ function animateShopAvatars() {
     const itemObj = getItemById(canvasEl.dataset.skinId);
     if (itemObj) drawIsolatedShopItem(canvasEl, itemObj, idx);
   });
+  repairShopOwnedThumbnails();
 }
 
 function renderSkinShopModal() {
@@ -408,7 +479,7 @@ function renderSkinShopModal() {
     }
 
     return `
-      <div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreviewing ? 'previewing' : ''}" onclick="previewItemInShop('${item.id}')">
+      <div class="shop-skin-item ${equipped ? 'equipped' : ''} ${isPreviewing ? 'previewing' : ''}" data-skin-id="${item.id}" onclick="previewItemInShop('${item.id}')">
         <div class="shop-skin-top">
           ${!isInventorySection && !owned && priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : '<span></span>'}
           ${isInventorySection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
@@ -514,6 +585,12 @@ if (skinShopModalBackdropEl) {
   skinShopModalBackdropEl.addEventListener('click', e => {
     if (e.target === skinShopModalBackdropEl) closeSkinShopModal();
   });
+
+  const shopObserver = new MutationObserver(() => {
+    hideRemovedShopTabsAndLabels();
+    repairShopOwnedThumbnails();
+  });
+  shopObserver.observe(skinShopModalBackdropEl, { childList: true, subtree: true });
 }
 
 updateOwnedCounters();
