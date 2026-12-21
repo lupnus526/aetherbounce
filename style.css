@@ -26,9 +26,10 @@
 html,
 body {
   margin: 0;
-  padding: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   width: 100%;
-  height: 100%;
+  height: 100dvh;
+  min-height: 100svh;
   overflow: hidden;
   background:
     radial-gradient(circle at 20% 15%, rgba(34, 211, 238, 0.14), transparent 45%),
@@ -37,6 +38,7 @@ body {
   color: var(--text-main);
   font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .hidden {
@@ -141,7 +143,7 @@ body.in-match #gameCanvas {
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
   z-index: 5;
 }
 
@@ -169,7 +171,7 @@ body.in-room-lobby:not(.in-match) #room-chat-embed #chat-dock {
   backdrop-filter: none;
 }
 
-/* Overlay de rotação */
+/* Overlay de rotação (pede retrato quando o mobile está em paisagem) */
 #rotate-overlay {
   display: none;
   position: fixed;
@@ -190,6 +192,12 @@ body.in-room-lobby:not(.in-match) #room-chat-embed #chat-dock {
   display: flex;
 }
 
+@media (max-width: 900px) and (orientation: landscape) {
+  body:not(.force-landscape):not(.ignore-rotate) #rotate-overlay {
+    display: flex;
+  }
+}
+
 body.force-landscape #rotate-overlay,
 body.ignore-rotate #rotate-overlay {
   display: none !important;
@@ -203,8 +211,8 @@ body.ignore-rotate #rotate-overlay {
 #invite-toast {
   display: none;
   position: fixed;
-  top: 18px;
-  right: 18px;
+  top: calc(18px + env(safe-area-inset-top));
+  right: calc(18px + env(safe-area-inset-right));
   z-index: 90;
   width: min(340px, calc(100vw - 36px));
   padding: 14px 16px;
@@ -315,7 +323,7 @@ body.ignore-rotate #rotate-overlay {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 18px;
+  padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-subtle);
   backdrop-filter: blur(12px);
@@ -373,7 +381,7 @@ body.ignore-rotate #rotate-overlay {
   display: grid;
   grid-template-columns: 270px 1fr 240px;
   gap: 16px;
-  padding: 16px 20px;
+  padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
   min-height: 0;
 }
 
@@ -569,7 +577,7 @@ body.ignore-rotate #rotate-overlay {
   display: grid;
   grid-template-columns: 270px 1fr 250px;
   gap: 14px;
-  padding: 14px 18px;
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
   min-height: 0;
 }
 
@@ -969,7 +977,7 @@ body.ignore-rotate #rotate-overlay {
 .modal-card {
   width: 100%;
   max-width: 640px;
-  max-height: 85vh;
+  max-height: 85dvh;
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-lg);
@@ -1049,15 +1057,15 @@ body.ignore-rotate #rotate-overlay {
 /* HUD da Batalha */
 #hud-top-left {
   position: fixed;
-  top: 12px;
-  left: 12px;
+  top: calc(12px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
   width: min(290px, 44vw);
 }
 
 #hud-top-right {
   position: fixed;
-  top: 12px;
-  right: 12px;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1159,12 +1167,12 @@ body.ignore-rotate #rotate-overlay {
   color: var(--text-muted);
 }
 
-/* Controles touch e mouse (isolados, transparentes e sem vazamento) */
+/* Controlos touch e rato (isolados, transparentes e sem vazamento) */
 body.in-match #touch-left,
 body.in-match #touch-right {
   display: flex !important;
   position: fixed;
-  bottom: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
   width: auto;
   gap: 10px;
   background: transparent !important;
@@ -1175,11 +1183,11 @@ body.in-match #touch-right {
 }
 
 body.in-match #touch-left {
-  left: 18px;
+  left: calc(18px + env(safe-area-inset-left));
 }
 
 body.in-match #touch-right {
-  right: 18px;
+  right: calc(18px + env(safe-area-inset-right));
 }
 
 body.in-match #touch-left .touch-btn,
@@ -1247,8 +1255,8 @@ body.in-match #touch-right .touch-btn.pressed {
 /* Chat */
 #chat-dock {
   position: fixed;
-  left: 12px;
-  bottom: 96px;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(96px + env(safe-area-inset-bottom));
   width: min(320px, 44vw);
   background: var(--bg-panel);
   border: 1px solid var(--border-subtle);
@@ -1311,14 +1319,67 @@ body.in-match #touch-right .touch-btn.pressed {
   cursor: pointer;
 }
 
+/* Mobile geral */
 @media (max-width: 900px) {
   .lobby-stage-layout,
   .room-main-grid {
     grid-template-columns: 1fr;
     overflow-y: auto;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .lobby-topbar,
+  .room-topbar {
+    flex-wrap: wrap;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
   }
 
   .room-slots-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  #hero-preview-canvas {
+    width: min(190px, 52vw);
+    height: min(190px, 52vw);
+  }
+
+  .btn-play-lobby {
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+}
+
+/* Mobile retrato: ajustes finos de HUD, chat e botões */
+@media (max-width: 900px) and (orientation: portrait) {
+  #hud-top-left {
+    width: min(230px, 52vw);
+  }
+
+  .duel-card,
+  .rival-box {
+    min-width: 0;
+    padding: 8px 10px;
+  }
+
+  #chat-dock {
+    width: min(280px, calc(100vw - 24px));
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  body.in-match #touch-left {
+    left: calc(12px + env(safe-area-inset-left));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  body.in-match #touch-right {
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  body.in-match #touch-left .touch-btn,
+  body.in-match #touch-right .touch-btn {
+    width: 58px;
+    height: 58px;
   }
 }
