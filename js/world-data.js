@@ -51,19 +51,19 @@ const ARENAS = [
     usePhotoOnly: true,
     width: 1140,
     height: 620,
-    startFloorY: 486,
-    abyssY: 595,
+    startFloorY: 448,
+    abyssY: 575,
     pSpawnX: 210,
     rSpawnX: 930,
     // 2 partes de grama embaixo (centro aberto = buraco/morte)
     startFloorSegments: [
-      { x: 20, y: 486, w: 435, h: 18 },
-      { x: 685, y: 486, w: 435, h: 18 }
+      { x: 20, y: 448, w: 435, h: 18 },
+      { x: 685, y: 448, w: 435, h: 18 }
     ],
     // 2 partes de grama em cima (esquerda e direita)
     upperFloors: [
-      { x: 35, y: 246, w: 385, h: 18, color: '#4ade80' },
-      { x: 715, y: 256, w: 395, h: 18, color: '#4ade80' }
+      { x: 35, y: 232, w: 385, h: 18, color: '#4ade80' },
+      { x: 715, y: 242, w: 395, h: 18, color: '#4ade80' }
     ]
   },
   {
