@@ -199,8 +199,8 @@
         flex: 1;
       }
       .eldash-card-canvas {
-        width: 76px;
-        height: 76px;
+        width: 60px;
+        height: 60px;
         border-radius: 12px;
         background: rgba(4, 10, 24, 0.88);
         border: 1px solid rgba(125, 211, 252, 0.25);
@@ -587,23 +587,45 @@
     await syncServer({ equippedId: item.id, coins: getCoins() });
   }
 
-  function drawCardSprite(canvas, item, idx) {
-    const c = canvas.getContext('2d');
-    if (!c || !item) return;
-    const t = performance.now() * 0.001;
-    const bob = Math.sin(t * 2.6 + idx) * 1.2;
-    c.imageSmoothingEnabled = false;
-    c.clearRect(0, 0, canvas.width, canvas.height);
-    c.save();
-    c.translate(canvas.width * 0.5, canvas.height * 0.62 + bob);
+/* Ajuste rápido no drawCardSprite de js/shop.js */
+function drawCardSprite(canvas, item, idx) {
+  const ctx2d = canvas.getContext('2d');
+  if (!ctx2d || !item) return;
 
-    if (typeof drawIsolatedShopItem === 'function') {
-      drawIsolatedShopItem(canvas, item, idx);
-    } else if (typeof drawChibiSpriteSheet === 'function') {
-      drawChibiSpriteSheet(c, { facing: 1, isMoving: false, targetHeight: 54 }, t, item);
-    }
-    c.restore();
+  const w = canvas.width;
+  const h = canvas.height;
+  const t = performance.now() * 0.001;
+  const bob = Math.sin(t * 2.6 + idx) * 1.5;
+
+  ctx2d.imageSmoothingEnabled = false;
+  ctx2d.clearRect(0, 0, w, h);
+
+  const sheet = typeof getSpriteSheet === 'function' ? getSpriteSheet(item) : null;
+  if (sheet && sheet.loaded && sheet.img && sheet.img.naturalWidth && sheet.img.naturalHeight) {
+    const cols = item.cols || 5;
+    const rows = item.rows || 1;
+    const frameW = sheet.img.naturalWidth / cols;
+    const frameH = sheet.img.naturalHeight / rows;
+
+    const maxSize = Math.min(w, h) * 0.78;
+    const scale = Math.min(maxSize / frameW, maxSize / frameH);
+    const drawW = frameW * scale;
+    const drawH = frameH * scale;
+
+    ctx2d.drawImage(
+      sheet.img,
+      0, 0, frameW, frameH,
+      (w - drawW) * 0.5,
+      (h - drawH) * 0.5 + bob,
+      drawW, drawH
+    );
+    return;
   }
+
+  if (typeof drawIsolatedShopItem === 'function') {
+    drawIsolatedShopItem(canvas, item, idx);
+  }
+}
 
   function drawPreview() {
     const canvas = document.getElementById('shop-preview-avatar');
