@@ -1,4 +1,4 @@
-/* ================= LOJA & INVENTÁRIO ELDASH (V2) ================= */
+/* ================= LOJA & INVENTÁRIO ELDASH (V2.1) ================= */
 (function () {
   const STYLE_ID = 'eldash-shop-v2-style';
   const MODAL_ID = 'skin-shop-modal-backdrop';
@@ -21,7 +21,6 @@
   const shopState = {
     category: 'skins',         // 'skins' | 'accessories' | 'effects' | 'packs'
     mode: 'shop',              // 'shop' | 'inventory'
-    filter: 'unowned',         // 'unowned' | 'owned'
     previewId: null,
     previewHat: null,
     spinAngle: 0,
@@ -85,7 +84,7 @@
         padding: 12px 18px;
         border-bottom: 1px solid rgba(148, 163, 184, 0.14);
       }
-      .eldash-shop-tabs, .eldash-shop-filters {
+      .eldash-shop-tabs {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
@@ -175,7 +174,7 @@
       }
       .eldash-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
         gap: 12px;
       }
       .eldash-card {
@@ -228,25 +227,16 @@
         font-weight: 700;
         color: #f8fafc;
         line-height: 1.25;
-        overflow-wrap: anywhere;
+        word-break: normal;
+        overflow-wrap: break-word;
       }
       .eldash-card-tag {
         font-size: 11px;
         color: #94a3b8;
-        margin-top: 2px;
+        margin-top: 3px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-      }
-      .eldash-badge-owned {
-        font-size: 11px;
-        text-align: center;
-        padding: 6px 8px;
-        border-radius: 8px;
-        background: rgba(34, 197, 94, 0.14);
-        border: 1px solid rgba(74, 222, 128, 0.35);
-        color: #86efac;
-        font-weight: 700;
       }
       #${OPEN_BTN_ID}.eldash-lobby-shop-btn {
         width: 100%;
@@ -462,8 +452,8 @@
         <div class="eldash-shop-card">
           <div class="eldash-shop-header">
             <div>
-              <div class="eldash-shop-title">LOJA DE SKINS</div>
-              <div class="eldash-shop-sub">Clique em uma skin para testar no provador</div>
+              <div class="eldash-shop-title" id="shop-modal-heading">LOJA DE SKINS</div>
+              <div class="eldash-shop-sub" id="shop-modal-subtitle">Clique em um item para testar no provador</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="stat-chip" id="shop-coins-balance">0 moedas</span>
@@ -478,13 +468,7 @@
               <button type="button" class="eldash-chip-btn" data-shop-cat="effects">Efeitos</button>
               <button type="button" class="eldash-chip-btn" data-shop-cat="packs">Pacotes</button>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <div class="eldash-shop-filters" id="shop-ownership-menu">
-                <button type="button" class="eldash-chip-btn active" data-shop-filter="unowned">Não comprados</button>
-                <button type="button" class="eldash-chip-btn" data-shop-filter="owned">Já comprados</button>
-              </div>
-              <button type="button" class="ui-btn" id="tab-shop-mine">Inventário</button>
-            </div>
+            <button type="button" class="ui-btn primary" id="tab-shop-mine">Inventário</button>
           </div>
 
           <div class="eldash-shop-body">
@@ -500,7 +484,7 @@
 
             <section class="eldash-catalog-panel">
               <div class="eldash-catalog-head">
-                <span id="shop-grid-section-title">CATÁLOGO • SKINS</span>
+                <span id="shop-grid-section-title">LOJA • SKINS</span>
                 <span style="color:#fde047;" id="shop-my-skins-count">0 ITENS</span>
               </div>
               <div class="eldash-grid" id="shop-skins-grid"></div>
@@ -541,15 +525,6 @@
       if (catBtn) {
         ev.preventDefault();
         shopState.category = catBtn.getAttribute('data-shop-cat');
-        renderShop();
-        return;
-      }
-
-      const filterBtn = ev.target.closest('[data-shop-filter]');
-      if (filterBtn) {
-        ev.preventDefault();
-        shopState.mode = 'shop';
-        shopState.filter = filterBtn.getAttribute('data-shop-filter') === 'owned' ? 'owned' : 'unowned';
         renderShop();
         return;
       }
@@ -757,7 +732,7 @@
     const equipBtn = document.getElementById('btn-equip-preview');
 
     if (titleEl) titleEl.textContent = (skin && skin.name) || 'Personagem';
-    if (subEl) subEl.textContent = `Kawaii Hat: ${hat ? 'Equipado' : 'Desequipado'} • ${skin && skin.unlocked ? 'Possui' : 'Loja'}`;
+    if (subEl) subEl.textContent = `Kawaii Hat: ${hat ? 'Equipado' : 'Desequipado'} • ${skin && skin.unlocked ? 'No inventário' : 'Na loja'}`;
     if (equipBtn) {
       const canEquip = Boolean(skin && skin.unlocked);
       equipBtn.style.display = canEquip ? '' : 'none';
@@ -792,15 +767,14 @@
     document.querySelectorAll('[data-shop-cat]').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-shop-cat') === shopState.category);
     });
-    document.querySelectorAll('[data-shop-filter]').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-shop-filter') === shopState.filter);
-    });
 
-    const filterMenu = document.getElementById('shop-ownership-menu');
-    if (filterMenu) filterMenu.style.display = shopState.mode === 'shop' ? 'flex' : 'none';
-
+    const headingEl = document.getElementById('shop-modal-heading');
     const mineBtn = document.getElementById('tab-shop-mine');
-    if (mineBtn) mineBtn.textContent = shopState.mode === 'inventory' ? 'Voltar à Loja' : 'Inventário';
+    if (headingEl) headingEl.textContent = shopState.mode === 'inventory' ? 'MEU INVENTÁRIO' : 'LOJA DE SKINS';
+    if (mineBtn) {
+      mineBtn.textContent = shopState.mode === 'inventory' ? 'Voltar à Loja' : 'Inventário';
+      mineBtn.className = shopState.mode === 'inventory' ? 'ui-btn' : 'ui-btn primary';
+    }
 
     const ownedTotal = getAllItems().filter(i => i.unlocked).length;
     const countEl = document.getElementById('shop-my-skins-count');
@@ -809,19 +783,25 @@
     const titleEl = document.getElementById('shop-grid-section-title');
     if (titleEl) {
       titleEl.textContent = shopState.mode === 'inventory'
-        ? `MEU INVENTÁRIO • ${shopState.category.toUpperCase()}`
-        : `${shopState.filter === 'owned' ? 'JÁ COMPRADOS' : 'NÃO COMPRADOS'} • ${shopState.category.toUpperCase()}`;
+        ? `INVENTÁRIO • ${shopState.category.toUpperCase()}`
+        : `LOJA • ${shopState.category.toUpperCase()}`;
     }
 
     let items = getItemsForCategory(shopState.category);
-    if (shopState.mode === 'inventory' || shopState.filter === 'owned') items = items.filter(i => Boolean(i.unlocked));
-    else items = items.filter(i => !Boolean(i.unlocked));
+    if (shopState.mode === 'inventory') {
+      items = items.filter(i => Boolean(i.unlocked));
+    } else {
+      items = items.filter(i => !Boolean(i.unlocked));
+    }
 
     const grid = document.getElementById('shop-skins-grid');
     if (!grid) return;
 
     if (!items.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;padding:20px;text-align:center;color:#94a3b8;font-size:13px;">Nenhum item nesta aba.</div>`;
+      const emptyMsg = shopState.mode === 'inventory'
+        ? 'Você ainda não tem itens desta categoria no inventário.'
+        : 'Você já possui todos os itens desta categoria!';
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:20px;text-align:center;color:#94a3b8;font-size:13px;">${emptyMsg}</div>`;
       drawPreview();
       return;
     }
@@ -833,14 +813,9 @@
       const isPrev = Boolean(preview && preview.id === item.id);
       const price = typeof item.price === 'number' && item.price > 0 ? `${item.price} moedas` : 'Grátis';
 
-      let action = '';
-      if (shopState.mode === 'inventory') {
-        action = `<button type="button" class="ui-btn ${equipped ? '' : 'primary'}" data-shop-equip="${item.id}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipado' : 'Equipar'}</button>`;
-      } else if (owned) {
-        action = `<div class="eldash-badge-owned">Já possui</div>`;
-      } else {
-        action = `<button type="button" class="ui-btn primary" data-shop-buy="${item.id}">Comprar (${price})</button>`;
-      }
+      const action = shopState.mode === 'inventory'
+        ? `<button type="button" class="ui-btn ${equipped ? '' : 'primary'}" data-shop-equip="${item.id}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipado' : 'Equipar'}</button>`
+        : `<button type="button" class="ui-btn primary" data-shop-buy="${item.id}">Comprar (${price})</button>`;
 
       return `
         <div class="eldash-card ${equipped ? 'equipped' : ''} ${isPrev ? 'previewing' : ''}" data-shop-preview="${item.id}">
@@ -917,7 +892,7 @@
   window.equipSkinFromShop = equipItem;
   window.setShopCategoryTab = cat => { shopState.category = cat; renderShop(); };
   window.setShopSectionTab = sec => { shopState.mode = sec === 'mine' ? 'inventory' : 'shop'; renderShop(); };
-  window.setShopOwnershipFilter = f => { shopState.mode = 'shop'; shopState.filter = f === 'owned' ? 'owned' : 'unowned'; renderShop(); };
+  window.setShopOwnershipFilter = () => { shopState.mode = 'shop'; renderShop(); };
 
   loadLocalBackup();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureDom);
