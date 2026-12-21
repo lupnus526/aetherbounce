@@ -71,12 +71,10 @@ const SAFE_PHYSICS = typeof PHYSICS !== 'undefined' ? PHYSICS : {
 if (typeof window.roomConfig === 'undefined') {
   window.roomConfig = { mapIdx: 0, totalRounds: 4, roomLabel: 'Sala Principal' };
 }
-const roomConfig = window.roomConfig;
 
 if (typeof window.camera === 'undefined') {
   window.camera = { x: 0, y: 0, zoom: 1, shake: 0 };
 }
-const camera = window.camera;
 
 if (!Array.isArray(window.activePlatforms)) {
   window.activePlatforms = [];
