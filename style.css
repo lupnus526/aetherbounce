@@ -1,9 +1,9 @@
 :root {
   --bg-deep: #060b14;
-  --bg-panel: rgba(10, 18, 34, 0.78);
-  --bg-panel-strong: rgba(8, 15, 29, 0.92);
+  --bg-panel: rgba(10, 18, 34, 0.80);
+  --bg-panel-strong: rgba(8, 15, 29, 0.94);
   --border-subtle: rgba(125, 211, 252, 0.22);
-  --border-glow: rgba(34, 211, 238, 0.55);
+  --border-glow: rgba(34, 211, 238, 0.58);
   --cyan: #22d3ee;
   --cyan-soft: rgba(34, 211, 238, 0.16);
   --gold: #ffd166;
@@ -47,7 +47,7 @@ body {
 .ui-btn {
   appearance: none;
   border: 1px solid var(--border-subtle);
-  background: rgba(15, 27, 48, 0.85);
+  background: rgba(15, 27, 48, 0.88);
   color: var(--text-main);
   padding: 8px 14px;
   border-radius: var(--radius-sm);
@@ -59,7 +59,7 @@ body {
 
 .ui-btn:hover {
   border-color: var(--cyan);
-  background: rgba(22, 40, 70, 0.95);
+  background: rgba(22, 40, 70, 0.96);
 }
 
 .ui-btn:active {
@@ -77,13 +77,13 @@ body {
 }
 
 .ui-btn.danger {
-  background: rgba(127, 29, 29, 0.55);
+  background: rgba(127, 29, 29, 0.62);
   border-color: rgba(248, 113, 113, 0.45);
   color: #fecaca;
 }
 
 .ui-btn.danger:hover {
-  background: rgba(185, 28, 28, 0.78);
+  background: rgba(185, 28, 28, 0.82);
 }
 
 .stat-chip {
@@ -96,7 +96,7 @@ body {
   color: #bae6fd;
 }
 
-/* Controle de visibilidade por estado (compatível com classes do JS) */
+/* Controle estrito de ecrãs por estado */
 #start-screen,
 #lobby-showcase-ui,
 #room-lobby-screen {
@@ -120,6 +120,12 @@ body.in-room-lobby:not(.in-match) #room-lobby-screen {
   flex-direction: column;
 }
 
+body:not(.ready-in-lobby):not(.in-match) #lobby-showcase-ui,
+body:not(.ready-in-lobby):not(.in-match) #room-lobby-screen {
+  display: none !important;
+}
+
+/* HUD e canvas da partida só aparecem em .in-match */
 #gameCanvas,
 #hud-top-left,
 #hud-top-right,
@@ -127,11 +133,11 @@ body.in-room-lobby:not(.in-match) #room-lobby-screen {
 #touch-left,
 #touch-right,
 #chat-dock {
-  display: none;
+  display: none !important;
 }
 
 body.in-match #gameCanvas {
-  display: block;
+  display: block !important;
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -142,16 +148,41 @@ body.in-match #gameCanvas {
 body.in-match #hud-top-left,
 body.in-match #hud-top-right,
 body.in-match #chat-dock {
-  display: block;
+  display: block !important;
   z-index: 15;
 }
 
 body.in-match #duel-banner {
-  display: block;
+  display: block !important;
   z-index: 16;
 }
 
-/* Overlay de rotação (só quando ativado via classe .show/.active) */
+body.in-match #touch-left,
+body.in-match #touch-right {
+  display: flex !important;
+  z-index: 16;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
+  body.in-match #touch-left,
+  body.in-match #touch-right {
+    display: none !important;
+  }
+}
+
+/* Chat embutido dentro do lobby da sala */
+body.in-room-lobby:not(.in-match) #room-chat-embed #chat-dock {
+  display: block !important;
+  position: static;
+  width: 100%;
+  bottom: auto;
+  left: auto;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+
+/* Overlay de rotação */
 #rotate-overlay {
   display: none;
   position: fixed;
@@ -172,7 +203,8 @@ body.in-match #duel-banner {
   display: flex;
 }
 
-body.force-landscape #rotate-overlay {
+body.force-landscape #rotate-overlay,
+body.ignore-rotate #rotate-overlay {
   display: none !important;
 }
 
@@ -285,6 +317,10 @@ body.force-landscape #rotate-overlay {
   color: #fca5a5;
 }
 
+.auth-feedback.ok {
+  color: #86efac;
+}
+
 /* Lobby Principal */
 .lobby-topbar,
 .room-topbar {
@@ -310,9 +346,10 @@ body.force-landscape #rotate-overlay {
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(9, 18, 34, 0.92);
   border: 1px solid var(--border-subtle);
   image-rendering: pixelated;
+  flex-shrink: 0;
 }
 
 .lobby-name-edit-row input {
@@ -347,7 +384,7 @@ body.force-landscape #rotate-overlay {
 .lobby-stage-layout {
   flex: 1;
   display: grid;
-  grid-template-columns: 260px 1fr 240px;
+  grid-template-columns: 270px 1fr 240px;
   gap: 16px;
   padding: 16px 20px;
   min-height: 0;
@@ -362,6 +399,7 @@ body.force-landscape #rotate-overlay {
   flex-direction: column;
   gap: 12px;
   backdrop-filter: blur(12px);
+  min-height: 0;
 }
 
 .btn-open-ranking-lobby {
@@ -392,12 +430,48 @@ body.force-landscape #rotate-overlay {
   color: var(--text-muted);
 }
 
+#lobby-skin-grid,
 .lobby-skin-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  align-content: start;
   overflow-y: auto;
   flex: 1;
+}
+
+.lobby-skin-swatch {
+  width: 100%;
+  height: 60px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  background: rgba(9, 18, 34, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.lobby-skin-swatch:hover {
+  border-color: var(--cyan);
+}
+
+.lobby-skin-swatch.equipped {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45);
+}
+
+.lobby-skin-mini {
+  width: 36px !important;
+  height: 36px !important;
+  max-width: 36px;
+  max-height: 36px;
+  display: block;
+  background: transparent !important;
+  image-rendering: pixelated;
 }
 
 .eldash-lobby-shop-btn {
@@ -444,6 +518,7 @@ body.force-landscape #rotate-overlay {
   width: 210px;
   height: 210px;
   image-rendering: pixelated;
+  background: transparent;
 }
 
 .hero-pedestal {
@@ -970,6 +1045,57 @@ body.force-landscape #rotate-overlay {
   overflow-y: auto;
 }
 
+.ranking-list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ranking-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(12, 22, 42, 0.85);
+  border: 1px solid var(--border-subtle);
+}
+
+.ranking-left-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ranking-pos-badge {
+  font-weight: 900;
+  color: var(--gold);
+}
+
+.ranking-char-photo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(6, 13, 26, 0.9);
+  image-rendering: pixelated;
+}
+
+.ranking-player-name {
+  font-weight: 700;
+}
+
+.ranking-player-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ranking-wins-badge {
+  font-weight: 800;
+  color: var(--cyan);
+}
+
 /* HUD da Batalha */
 #hud-top-left {
   position: fixed;
@@ -1089,12 +1215,6 @@ body.force-landscape #rotate-overlay {
   position: fixed;
   bottom: 18px;
   gap: 10px;
-  z-index: 16;
-}
-
-body.in-match #touch-left,
-body.in-match #touch-right {
-  display: flex;
 }
 
 #touch-left {
