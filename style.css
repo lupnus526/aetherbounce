@@ -160,14 +160,8 @@ body.in-match #duel-banner {
 body.in-match #touch-left,
 body.in-match #touch-right {
   display: flex !important;
-  z-index: 16;
-}
-
-@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-  body.in-match #touch-left,
-  body.in-match #touch-right {
-    display: none !important;
-  }
+  z-index: 9999;
+  pointer-events: auto;
 }
 
 /* Chat embutido dentro do lobby da sala */
@@ -1172,12 +1166,14 @@ body.ignore-rotate #rotate-overlay {
   color: var(--text-muted);
 }
 
-/* Controles touch */
+/* Controles touch e mouse */
 #touch-left,
 #touch-right {
   position: fixed;
   bottom: 18px;
   gap: 10px;
+  z-index: 9999;
+  pointer-events: auto;
 }
 
 #touch-left {
@@ -1190,6 +1186,7 @@ body.ignore-rotate #rotate-overlay {
 
 .touch-btn {
   position: relative;
+  z-index: 10000;
   width: 64px;
   height: 64px;
   border-radius: 18px;
@@ -1199,11 +1196,34 @@ body.ignore-rotate #rotate-overlay {
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
+  pointer-events: auto !important;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .touch-btn.special-ready {
   border-color: var(--border-glow);
   color: var(--cyan);
+}
+
+.touch-btn * {
+  pointer-events: none;
+}
+
+.touch-btn.arrow-only {
+  font-size: 24px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touch-btn.is-pressed,
+.touch-btn.pressed {
+  transform: scale(0.95);
+  filter: brightness(0.88);
 }
 
 .cooldown-label {
@@ -1289,58 +1309,4 @@ body.ignore-rotate #rotate-overlay {
   .room-slots-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-}
-#touch-left .touch-btn,
-#touch-right .touch-btn {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-#touch-left .touch-btn.arrow-only {
-  font-size: 24px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-#touch-left,
-#touch-right {
-  position: fixed;
-  z-index: 9999;
-  pointer-events: auto;
-}
-
-#touch-left .touch-btn,
-#touch-right .touch-btn {
-  position: relative;
-  z-index: 10000;
-  pointer-events: auto !important;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
-}
-
-#touch-left .touch-btn *,
-#touch-right .touch-btn * {
-  pointer-events: none;
-}
-
-#touch-left .touch-btn.arrow-only {
-  font-size: 24px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-#touch-left .touch-btn.is-pressed,
-#touch-left .touch-btn.pressed,
-#touch-right .touch-btn.is-pressed,
-#touch-right .touch-btn.pressed {
-  transform: scale(0.95);
-  filter: brightness(0.88);
 }
