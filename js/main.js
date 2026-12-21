@@ -1,27 +1,24 @@
-/* =============== CATÁLOGO: CORES E EFEITOS (SEM KAWAII HAT) =============== */
-const SKINS = [
-  { id: 'color_red', name: 'Vermelho', category: 'skins', price: 100, unlocked: false, body: '#ef4444', ear: '#fecaca' },
-  { id: 'color_yellow', name: 'Amarelo', category: 'skins', price: 100, unlocked: false, body: '#eab308', ear: '#fef08a' },
-  { id: 'color_green', name: 'Verde', category: 'skins', price: 100, unlocked: false, body: '#22c55e', ear: '#bbf7d0' },
-  { id: 'color_cyan', name: 'Cyan', category: 'skins', price: 120, unlocked: false, body: '#06b6d4', ear: '#a5f3fc' },
-  { id: 'color_water', name: 'Água', category: 'skins', price: 120, unlocked: false, body: '#2dd4bf', ear: '#99f6e4' },
-  { id: 'color_emerald', name: 'Esmeralda', category: 'skins', price: 150, unlocked: false, body: '#10b981', ear: '#a7f3d0' },
-  { id: 'color_purple', name: 'Roxo', category: 'skins', price: 150, unlocked: false, body: '#a855f7', ear: '#e9d5ff' }
+/* =============== CATÁLOGO: SKINS (SPRITE SHEET) E EFEITOS =============== */
+const SPRITE_SKINS = [
+  {
+    id: 'chibi_default',
+    name: 'Chibi Clássico',
+    category: 'skins',
+    price: 0,
+    unlocked: true,
+    sheetPath: './assets/sprites/chibi-sheet.png',
+    cols: 5,
+    rows: 1,
+    targetHeight: 90
+  }
+  // Ex.: { id: 'ronin_sheet', name: 'Ronin', category: 'skins', price: 200, unlocked: false, sheetPath: './assets/sprites/ronin-sheet.png', cols: 5, rows: 1, targetHeight: 90 }
 ];
 
+const SKINS = SPRITE_SKINS;
 const SHOP_ACCESSORIES = [];
 const SHOP_EFFECTS = [];
 
-const DEFAULT_BASE_MODEL = {
-  id: 'base_model',
-  name: 'Modelo Base',
-  category: 'skins',
-  price: 0,
-  unlocked: true,
-  body: '#38bdf8',
-  ear: '#bae6fd'
-};
-
+const DEFAULT_BASE_MODEL = SPRITE_SKINS[0];
 const INITIAL_PLAYER_COINS = 1000;
 
 let playerCoins = INITIAL_PLAYER_COINS;
@@ -37,20 +34,32 @@ let playerDisplayName = 'Jogador';
 let lobbyReady = false;
 let isSyncingShopUI = false;
 
+/* Referências separadas: Lobby, Loja e Ranking */
 const lobbyShowcaseEl = document.getElementById('lobby-showcase-ui');
 const lobbyNameInputEl = document.getElementById('lobby-name-input');
 const lobbySkinGridEl = document.getElementById('lobby-skin-grid');
 const lobbySkinCountEl = document.getElementById('lobby-skin-count');
-const shopSkinsGridEl = document.getElementById('shop-skins-grid');
-const shopMySkinsCountEl = document.getElementById('shop-my-skins-count');
 const heroTitleNameEl = document.getElementById('hero-title-name');
 const heroSkinLabelEl = document.getElementById('hero-skin-label');
 const lobbyRoomSummaryEl = document.getElementById('lobby-room-summary');
 const lobbyWinsChipEl = document.getElementById('lobby-wins-chip');
 const lobbySelectedInfoEl = document.getElementById('lobby-selected-info');
 const roomsModalBackdropEl = document.getElementById('rooms-modal-backdrop');
-const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
 const btnToggleConicalHatEl = document.getElementById('btn-toggle-conical-hat');
+
+/* Loja */
+const skinShopModalBackdropEl = document.getElementById('skin-shop-modal-backdrop');
+const shopSkinsGridEl = document.getElementById('shop-skins-grid');
+const shopMySkinsCountEl = document.getElementById('shop-my-skins-count');
+const btnOpenSkinShopEl = document.getElementById('btn-open-skin-shop');
+const btnCloseSkinShopEl = document.getElementById('btn-close-skin-shop');
+
+/* Ranking */
+const rankingModalBackdropEl = document.getElementById('ranking-modal-backdrop');
+const rankingListContainerEl = document.getElementById('ranking-list-container');
+const btnOpenRankingEl = document.getElementById('btn-open-ranking-lobby');
+const btnCloseRankingEl = document.getElementById('btn-close-ranking');
+const btnRefreshRankingEl = document.getElementById('btn-refresh-ranking');
 
 function safeEscapeHtml(value) {
   if (typeof escapeHtml === 'function') return escapeHtml(value);
@@ -64,11 +73,12 @@ function safeEscapeHtml(value) {
 
 /* =============== REGRAS DE CONTA E RÓTULOS DO MENU =============== */
 function applyAccountOwnershipRules() {
-  // Acessório Kawaii Hat removido
+  hasKawaiiHat = false;
+  hasConicalHat = false;
 }
 
 function resetLocalCatalogAndWallet() {
-  SKINS.forEach(s => { s.unlocked = false; });
+  SPRITE_SKINS.forEach((s, idx) => { s.unlocked = idx === 0; });
   SHOP_ACCESSORIES.forEach(a => { a.unlocked = false; });
   SHOP_EFFECTS.forEach(ef => { ef.unlocked = false; });
 
@@ -85,7 +95,6 @@ function syncShopLabels() {
     if (el.children.length === 0 && typeof el.textContent === 'string') {
       const txt = el.textContent.trim();
       if (txt === 'Minhas Skins') el.textContent = 'Inventário';
-      else if (txt === 'SKINS' || txt === 'Skins') el.textContent = 'CORES';
     }
   });
 }
@@ -105,7 +114,7 @@ function hideStaticHeadAccessoryPanel() {
 }
 
 function getAllCatalogItems() {
-  return [DEFAULT_BASE_MODEL, ...SKINS, ...SHOP_EFFECTS];
+  return [...SPRITE_SKINS, ...SHOP_EFFECTS];
 }
 
 function getItemById(id) {
@@ -129,49 +138,35 @@ function isItemEquipped(item) {
 }
 
 function updateOwnedCounters() {
-  const ownedColorsCount = SKINS.filter(s => s.unlocked).length;
+  const ownedSkinsCount = SPRITE_SKINS.filter(s => s.unlocked).length;
   const totalOwnedCount = getAllCatalogItems().filter(i => i.unlocked).length;
-  if (lobbySkinCountEl) lobbySkinCountEl.textContent = String(ownedColorsCount);
+  if (lobbySkinCountEl) lobbySkinCountEl.textContent = String(ownedSkinsCount);
   if (shopMySkinsCountEl) shopMySkinsCountEl.textContent = `${totalOwnedCount} ${totalOwnedCount === 1 ? 'Item' : 'Itens'}`;
 }
 
-/* =============== PERSONAGEM: SOMENTE SPRITE SHEET =============== */
-const CHIBI_SHEET_COLS = 5;
-const CHIBI_SHEET_ROWS = 1;
-const CHIBI_SHEET_PATH = './assets/sprites/chibi-sheet.png';
+/* =============== CACHE DE SPRITE SHEETS =============== */
+const spriteSheetCache = new Map();
 
-const chibiSpriteSheet = new Image();
-let chibiSpriteLoaded = false;
+function getSpriteSheet(skinObj) {
+  const sheetPath = (skinObj && skinObj.sheetPath) || DEFAULT_BASE_MODEL.sheetPath;
+  let entry = spriteSheetCache.get(sheetPath);
+  if (entry) return entry;
 
-chibiSpriteSheet.onload = () => {
-  chibiSpriteLoaded = true;
-  if (typeof renderLobbySkins === 'function') renderLobbySkins();
-};
-chibiSpriteSheet.onerror = () => { chibiSpriteLoaded = false; };
-chibiSpriteSheet.src = CHIBI_SHEET_PATH;
-
-function rgbToHex(r, g, b) {
-  return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const img = new Image();
+  entry = { img, loaded: false };
+  img.onload = () => {
+    entry.loaded = true;
+    if (typeof renderLobbySkins === 'function') renderLobbySkins();
+  };
+  img.onerror = () => {
+    entry.loaded = false;
+  };
+  img.src = sheetPath;
+  spriteSheetCache.set(sheetPath, entry);
+  return entry;
 }
 
-function shadeHex(hex, amount) {
-  const clean = String(hex || '#38bdf8').replace('#', '');
-  const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
-  if (Number.isNaN(num)) return '#38bdf8';
-  const clamp = v => Math.max(0, Math.min(255, v));
-  return rgbToHex(clamp(((num >> 16) & 255) + amount), clamp(((num >> 8) & 255) + amount), clamp((num & 255) + amount));
-}
-
-function drawRoundedRect(context, x, y, w, h, r) {
-  const rad = Math.min(r, w * 0.5, h * 0.5);
-  context.beginPath();
-  context.moveTo(x + rad, y);
-  context.arcTo(x + w, y, x + w, y + h, rad);
-  context.arcTo(x + w, y + h, x, y + h, rad);
-  context.arcTo(x, y + h, x, y, rad);
-  context.arcTo(x, y, x + w, y, rad);
-  context.closePath();
-}
+getSpriteSheet(DEFAULT_BASE_MODEL);
 
 function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   if (!targetCanvas || !item) return;
@@ -180,41 +175,46 @@ function drawIsolatedShopItem(targetCanvas, item, phaseIndex = 0) {
   const w = targetCanvas.width;
   const h = targetCanvas.height;
   const t = performance.now() * 0.001;
-  const floatY = Math.sin(t * 2.6 + phaseIndex) * 1.2;
+  const floatY = Math.sin(t * 2.6 + phaseIndex) * 1.4;
 
   sctx.clearRect(0, 0, w, h);
   sctx.save();
-  sctx.translate(w * 0.5, h * 0.5 + floatY);
+  sctx.translate(w * 0.5, h * 0.56 + floatY);
 
   if (item.category === 'skins') {
-    const baseColor = item.body || '#38bdf8';
-    const grad = sctx.createLinearGradient(-16, -16, 16, 16);
-    grad.addColorStop(0, shadeHex(baseColor, 35));
-    grad.addColorStop(0.6, baseColor);
-    grad.addColorStop(1, shadeHex(baseColor, -35));
-
-    sctx.fillStyle = grad;
-    sctx.strokeStyle = '#ffffff';
-    sctx.lineWidth = 2;
-    drawRoundedRect(sctx, -14, -14, 28, 28, 8);
-    sctx.fill();
-    sctx.stroke();
+    const entry = getSpriteSheet(item);
+    if (entry.loaded && entry.img.naturalWidth && entry.img.naturalHeight) {
+      const cols = item.cols || 5;
+      const rows = item.rows || 1;
+      const frameW = entry.img.naturalWidth / cols;
+      const frameH = entry.img.naturalHeight / rows;
+      const targetH = Math.min(w, h) * 0.78;
+      const scale = targetH / frameH;
+      const drawW = frameW * scale;
+      const drawH = frameH * scale;
+      sctx.imageSmoothingEnabled = false;
+      sctx.drawImage(entry.img, 0, 0, frameW, frameH, -drawW * 0.5, -drawH * 0.55, drawW, drawH);
+    }
   }
 
   sctx.restore();
 }
 
-function drawChibiSpriteSheet(context, options = {}, animTime = performance.now() * 0.001) {
-  if (!chibiSpriteLoaded || !chibiSpriteSheet.naturalWidth || !chibiSpriteSheet.naturalHeight) {
+function drawChibiSpriteSheet(context, options = {}, animTime = performance.now() * 0.001, skinObj = currentSkin) {
+  const skin = skinObj && skinObj.sheetPath ? skinObj : DEFAULT_BASE_MODEL;
+  const entry = getSpriteSheet(skin);
+  if (!entry.loaded || !entry.img.naturalWidth || !entry.img.naturalHeight) {
     return false;
   }
 
-  const { facing = 1, isMoving = false, targetHeight = 90 } = options;
-  const frameW = chibiSpriteSheet.naturalWidth / CHIBI_SHEET_COLS;
-  const frameH = chibiSpriteSheet.naturalHeight / CHIBI_SHEET_ROWS;
+  const { facing = 1, isMoving = false, targetHeight = skin.targetHeight || 90 } = options;
+  const cols = skin.cols || 5;
+  const rows = skin.rows || 1;
+  const frameW = entry.img.naturalWidth / cols;
+  const frameH = entry.img.naturalHeight / rows;
 
-  const walkFrame = 1 + (Math.floor(animTime * 10) % 4);
-  const frameIndex = isMoving ? walkFrame : 0;
+  const walkFrame = 1 + (Math.floor(animTime * 10) % Math.max(1, cols - 1));
+  const frameIndex = isMoving ? Math.min(cols - 1, walkFrame) : 0;
   const sx = frameIndex * frameW;
 
   const scale = targetHeight / frameH;
@@ -224,14 +224,14 @@ function drawChibiSpriteSheet(context, options = {}, animTime = performance.now(
   context.save();
   context.imageSmoothingEnabled = false;
   if (facing === -1) context.scale(-1, 1);
-  context.drawImage(chibiSpriteSheet, sx, 0, frameW, frameH, -drawW * 0.5, -drawH * 0.62, drawW, drawH);
+  context.drawImage(entry.img, sx, 0, frameW, frameH, -drawW * 0.5, -drawH * 0.62, drawW, drawH);
   context.restore();
   return true;
 }
 
-function drawCharacterSprite(context, _skinObj, options = {}) {
+function drawCharacterSprite(context, skinObj, options = {}) {
   const { facing = 1, isMoving = false } = options;
-  drawChibiSpriteSheet(context, { facing, isMoving }, performance.now() * 0.001);
+  drawChibiSpriteSheet(context, { facing, isMoving }, performance.now() * 0.001, skinObj || currentSkin);
 }
 
 function drawAvatarPortrait(targetCanvas, skinObj, _hatIgnored = false, phaseIndex = 0) {
@@ -291,7 +291,7 @@ function drawShopFittingStage(targetCanvas = document.getElementById('shop-previ
   sctx.restore();
 }
 
-/* =============== LOJA (APENAS COMPRAR) E INVENTÁRIO (APENAS EQUIPAR) =============== */
+/* =============== LOJA (SPRITE SHEETS) E INVENTÁRIO =============== */
 function syncKawaiiHatUI() {
   hasKawaiiHat = false;
   hasConicalHat = false;
@@ -309,15 +309,20 @@ function renderLobbySkins() {
     updateOwnedCounters();
 
     if (lobbySkinGridEl) {
-      const ownedColors = SKINS.filter(s => s.unlocked);
-      lobbySkinGridEl.innerHTML = ownedColors.map(s => {
+      const ownedSkins = SPRITE_SKINS.filter(s => s.unlocked);
+      lobbySkinGridEl.innerHTML = ownedSkins.map((s, idx) => {
         const isEquipped = s.id === currentSkin.id;
         return `
-          <div class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${safeEscapeHtml(s.name)}">
-            <span class="color-dot" style="background:${safeEscapeHtml(s.body)}"></span>
-          </div>
+          <button type="button" class="lobby-skin-swatch ${isEquipped ? 'equipped' : ''}" title="${safeEscapeHtml(s.name)}" onclick="equipItemFromLobby('${safeEscapeHtml(s.id)}')">
+            <canvas class="lobby-skin-mini" data-skin-id="${safeEscapeHtml(s.id)}" data-idx="${idx}" width="36" height="36"></canvas>
+          </button>
         `;
       }).join('');
+
+      lobbySkinGridEl.querySelectorAll('.lobby-skin-mini').forEach(c => {
+        const sk = getSkinById(c.dataset.skinId);
+        drawIsolatedShopItem(c, sk, Number(c.dataset.idx) || 0);
+      });
     }
 
     syncKawaiiHatUI();
@@ -329,9 +334,18 @@ function renderLobbySkins() {
   }
 }
 
+window.equipItemFromLobby = async function(id) {
+  const item = getItemById(id);
+  if (!item || !item.unlocked || item.category !== 'skins') return;
+  currentSkin = item;
+  previewSkin = item;
+  renderLobbySkins();
+  if (typeof savePlayerProgress === 'function') await savePlayerProgress(true, { equippedId: item.id });
+};
+
 function getItemsForCurrentTab() {
   let baseList = [];
-  if (activeShopTab === 'skins') baseList = SKINS;
+  if (activeShopTab === 'skins') baseList = SPRITE_SKINS;
   else if (activeShopTab === 'effects') baseList = SHOP_EFFECTS;
 
   if (activeShopSection === 'mine') {
@@ -394,7 +408,7 @@ function renderSkinShopModal() {
           ${!isInventorySection && !owned && priceLabel ? `<span class="shop-skin-price">${priceLabel}</span>` : '<span></span>'}
           ${isInventorySection && equipped ? '<span style="font-size:9.5px;font-weight:900;color:#86efac;">EQUIPADO</span>' : ''}
         </div>
-        <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="54" height="54"></canvas>
+        <canvas class="shop-skin-avatar" data-skin-id="${item.id}" width="64" height="64"></canvas>
         <div class="shop-skin-name">${safeEscapeHtml(item.name)}</div>
         ${actionButtonHtml}
       </div>
@@ -479,6 +493,8 @@ window.equipSkinFromShop = function(id) {
 };
 
 function openSkinShopModal() {
+  closeRankingModal();
+  closeRoomsModal();
   if (!skinShopModalBackdropEl) return;
   previewSkin = currentSkin;
   renderSkinShopModal();
@@ -490,8 +506,6 @@ function closeSkinShopModal() {
   skinShopModalBackdropEl.classList.remove('open');
 }
 
-const btnOpenSkinShopEl = document.getElementById('btn-open-skin-shop');
-const btnCloseSkinShopEl = document.getElementById('btn-close-skin-shop');
 if (btnOpenSkinShopEl) btnOpenSkinShopEl.addEventListener('click', openSkinShopModal);
 if (btnCloseSkinShopEl) btnCloseSkinShopEl.addEventListener('click', closeSkinShopModal);
 if (skinShopModalBackdropEl) {
@@ -512,6 +526,117 @@ setInterval(() => {
     animateShopAvatars();
   }
 }, 33);
+
+/* =============== RANKING GLOBAL (SEPARADO DA LOJA) =============== */
+let globalRankingEntries = [];
+
+function normalizeRankingEntry(entry) {
+  const name = String(entry.displayName || entry.username || entry.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
+  const skinId = entry.skinId || DEFAULT_BASE_MODEL.id;
+  const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
+  return { name, skinId, hasKawaiiHat: false, matchWins: wins };
+}
+
+function renderGlobalRanking() {
+  if (!rankingListContainerEl) return;
+
+  const mapByName = new Map();
+  for (const item of globalRankingEntries) {
+    const norm = normalizeRankingEntry(item);
+    mapByName.set(norm.name.toLowerCase(), norm);
+  }
+
+  for (const p of onlinePlayersList) {
+    const norm = normalizeRankingEntry(p);
+    const key = norm.name.toLowerCase();
+    const existing = mapByName.get(key);
+    mapByName.set(key, { ...norm, matchWins: Math.max(norm.matchWins, existing ? existing.matchWins : 0) });
+  }
+
+  if (lobbyReady && playerDisplayName) {
+    const selfNorm = normalizeRankingEntry({
+      name: playerDisplayName,
+      skinId: currentSkin.id,
+      matchWins: player.matchWins
+    });
+    const selfKey = selfNorm.name.toLowerCase();
+    const existingSelf = mapByName.get(selfKey);
+    mapByName.set(selfKey, { ...selfNorm, matchWins: Math.max(selfNorm.matchWins, existingSelf ? existingSelf.matchWins : 0) });
+  }
+
+  const sorted = Array.from(mapByName.values()).sort((a, b) => b.matchWins - a.matchWins || a.name.localeCompare(b.name));
+
+  if (sorted.length === 0) {
+    rankingListContainerEl.innerHTML = `<div class="ranking-row-card"><span class="ranking-player-sub">Nenhum jogador registado no ranking ainda.</span></div>`;
+    return;
+  }
+
+  rankingListContainerEl.innerHTML = sorted.map((entry, idx) => {
+    const pos = idx + 1;
+    const rankClass = pos === 1 ? 'rank-1' : (pos === 2 ? 'rank-2' : (pos === 3 ? 'rank-3' : ''));
+    const canvasId = `rank-photo-${idx}-${pos}`;
+    const sk = resolveSkinItem(entry.skinId);
+    return `
+      <div class="ranking-row-card ${rankClass}">
+        <div class="ranking-left-group">
+          <div class="ranking-pos-badge">#${pos}</div>
+          <canvas id="${canvasId}" class="ranking-char-photo" width="88" height="88"></canvas>
+          <div style="min-width:0;">
+            <div class="ranking-player-name">${safeEscapeHtml(entry.name)}</div>
+            <div class="ranking-player-sub">${safeEscapeHtml(sk.name)}</div>
+          </div>
+        </div>
+        <div class="ranking-wins-badge">${entry.matchWins} ${entry.matchWins === 1 ? 'Vitória' : 'Vitórias'}</div>
+      </div>
+    `;
+  }).join('');
+
+  sorted.forEach((entry, idx) => {
+    const pos = idx + 1;
+    const c = document.getElementById(`rank-photo-${idx}-${pos}`);
+    if (c && typeof drawAvatarPortrait === 'function') {
+      drawAvatarPortrait(c, resolveSkinItem(entry.skinId), false, idx);
+    }
+  });
+}
+
+async function fetchGlobalRankingFromServer() {
+  sendSocket({ type: 'getRanking' });
+  try {
+    const apiUrl = resolveApiBaseUrl();
+    const res = await fetch(`${apiUrl}/api/ranking`);
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      const list = data && (data.ranking || data.players || data.users);
+      if (Array.isArray(list)) {
+        globalRankingEntries = list;
+        renderGlobalRanking();
+      }
+    }
+  } catch (e) {}
+}
+
+function openRankingModal() {
+  markUserInteraction();
+  closeSkinShopModal();
+  closeRoomsModal();
+  renderGlobalRanking();
+  fetchGlobalRankingFromServer();
+  if (rankingModalBackdropEl) rankingModalBackdropEl.classList.add('open');
+}
+
+function closeRankingModal() {
+  if (rankingModalBackdropEl) rankingModalBackdropEl.classList.remove('open');
+}
+
+if (btnOpenRankingEl) btnOpenRankingEl.addEventListener('click', openRankingModal);
+if (btnCloseRankingEl) btnCloseRankingEl.addEventListener('click', closeRankingModal);
+if (btnRefreshRankingEl) btnRefreshRankingEl.addEventListener('click', fetchGlobalRankingFromServer);
+if (rankingModalBackdropEl) {
+  rankingModalBackdropEl.addEventListener('click', e => {
+    if (e.target === rankingModalBackdropEl) closeRankingModal();
+  });
+}
 
 /* ================= LOOP PRINCIPAL, AUTH, WEBSOCKET, SALAS & CONTROLES ================= */
 const canvas = document.getElementById('gameCanvas');
@@ -539,13 +664,9 @@ const player = {
 
 const rival = {
   name: 'Aguardando',
-  skinId: 'base_model',
+  skinId: DEFAULT_BASE_MODEL.id,
   hasKawaiiHat: false,
   hasConicalHat: false,
-  body: '#f472b6',
-  ear: '#fbcfe8',
-  hat: '#f59e0b',
-  hatShade: '#d97706',
   x: 890, y: 490, w: 28, h: 30,
   vx: 0, vy: 0, facing: -1,
   bounceCooldown: 0, bounces: 0, matchWins: 0
@@ -553,8 +674,6 @@ const rival = {
 
 const particles = [];
 const floatingTexts = [];
-const rankingModalBackdropEl = document.getElementById('ranking-modal-backdrop');
-const rankingListContainerEl = document.getElementById('ranking-list-container');
 
 function handleResize() {
   W = Math.max(320, window.innerWidth || 800);
@@ -953,118 +1072,6 @@ async function handleAuthSubmit(e) {
 
 if (startFormEl) startFormEl.addEventListener('submit', handleAuthSubmit);
 
-/* ================= RANKING GLOBAL ================= */
-let globalRankingEntries = [];
-
-function normalizeRankingEntry(entry) {
-  const name = String(entry.displayName || entry.username || entry.name || 'Jogador').trim().slice(0, 16) || 'Jogador';
-  const skinId = entry.skinId || 'base_model';
-  const wins = Math.max(0, Math.floor(Number(entry.matchWins ?? entry.wins ?? 0) || 0));
-  return { name, skinId, hasKawaiiHat: false, matchWins: wins };
-}
-
-function renderGlobalRanking() {
-  if (!rankingListContainerEl) return;
-
-  const mapByName = new Map();
-  for (const item of globalRankingEntries) {
-    const norm = normalizeRankingEntry(item);
-    mapByName.set(norm.name.toLowerCase(), norm);
-  }
-
-  for (const p of onlinePlayersList) {
-    const norm = normalizeRankingEntry(p);
-    const key = norm.name.toLowerCase();
-    const existing = mapByName.get(key);
-    mapByName.set(key, { ...norm, matchWins: Math.max(norm.matchWins, existing ? existing.matchWins : 0) });
-  }
-
-  if (lobbyReady && playerDisplayName) {
-    const selfNorm = normalizeRankingEntry({
-      name: playerDisplayName,
-      skinId: currentSkin.id,
-      matchWins: player.matchWins
-    });
-    const selfKey = selfNorm.name.toLowerCase();
-    const existingSelf = mapByName.get(selfKey);
-    mapByName.set(selfKey, { ...selfNorm, matchWins: Math.max(selfNorm.matchWins, existingSelf ? existingSelf.matchWins : 0) });
-  }
-
-  const sorted = Array.from(mapByName.values()).sort((a, b) => b.matchWins - a.matchWins || a.name.localeCompare(b.name));
-
-  if (sorted.length === 0) {
-    rankingListContainerEl.innerHTML = `<div class="ranking-row-card"><span class="ranking-player-sub">Nenhum jogador registado no ranking ainda.</span></div>`;
-    return;
-  }
-
-  rankingListContainerEl.innerHTML = sorted.map((entry, idx) => {
-    const pos = idx + 1;
-    const rankClass = pos === 1 ? 'rank-1' : (pos === 2 ? 'rank-2' : (pos === 3 ? 'rank-3' : ''));
-    const canvasId = `rank-photo-${idx}-${pos}`;
-    const sk = resolveSkinItem(entry.skinId);
-    return `
-      <div class="ranking-row-card ${rankClass}">
-        <div class="ranking-left-group">
-          <div class="ranking-pos-badge">#${pos}</div>
-          <canvas id="${canvasId}" class="ranking-char-photo" width="88" height="88"></canvas>
-          <div style="min-width:0;">
-            <div class="ranking-player-name">${safeEscapeHtml(entry.name)}</div>
-            <div class="ranking-player-sub">${safeEscapeHtml(sk.name)}</div>
-          </div>
-        </div>
-        <div class="ranking-wins-badge">${entry.matchWins} ${entry.matchWins === 1 ? 'Vitória' : 'Vitórias'}</div>
-      </div>
-    `;
-  }).join('');
-
-  sorted.forEach((entry, idx) => {
-    const pos = idx + 1;
-    const c = document.getElementById(`rank-photo-${idx}-${pos}`);
-    if (c && typeof drawAvatarPortrait === 'function') {
-      drawAvatarPortrait(c, resolveSkinItem(entry.skinId), false, idx);
-    }
-  });
-}
-
-async function fetchGlobalRankingFromServer() {
-  sendSocket({ type: 'getRanking' });
-  try {
-    const apiUrl = resolveApiBaseUrl();
-    const res = await fetch(`${apiUrl}/api/ranking`);
-    if (res.ok) {
-      const data = await res.json().catch(() => null);
-      const list = data && (data.ranking || data.players || data.users);
-      if (Array.isArray(list)) {
-        globalRankingEntries = list;
-        renderGlobalRanking();
-      }
-    }
-  } catch (e) {}
-}
-
-function openRankingModal() {
-  markUserInteraction();
-  renderGlobalRanking();
-  fetchGlobalRankingFromServer();
-  if (rankingModalBackdropEl) rankingModalBackdropEl.classList.add('open');
-}
-
-function closeRankingModal() {
-  if (rankingModalBackdropEl) rankingModalBackdropEl.classList.remove('open');
-}
-
-const btnOpenRankingEl = document.getElementById('btn-open-ranking-lobby');
-const btnCloseRankingEl = document.getElementById('btn-close-ranking');
-const btnRefreshRankingEl = document.getElementById('btn-refresh-ranking');
-if (btnOpenRankingEl) btnOpenRankingEl.addEventListener('click', openRankingModal);
-if (btnCloseRankingEl) btnCloseRankingEl.addEventListener('click', closeRankingModal);
-if (btnRefreshRankingEl) btnRefreshRankingEl.addEventListener('click', fetchGlobalRankingFromServer);
-if (rankingModalBackdropEl) {
-  rankingModalBackdropEl.addEventListener('click', e => {
-    if (e.target === rankingModalBackdropEl) closeRankingModal();
-  });
-}
-
 function applyPlayerName(rawName, persist = true) {
   const clean = String(rawName || '').trim().slice(0, 16) || 'Jogador';
   const changed = clean !== playerDisplayName;
@@ -1109,6 +1116,8 @@ if (lobbyToggleSoundEl) lobbyToggleSoundEl.addEventListener('click', toggleSound
 
 function openRoomsModal(defaultTab = 'create') {
   markUserInteraction();
+  closeSkinShopModal();
+  closeRankingModal();
   syncPlayerNameFromLobbyInput();
   if (!currentStagingRoom) setLobbyTab(defaultTab);
   renderStagingAndPresence();
@@ -1689,7 +1698,7 @@ function enterLobbyMode(showWelcome = true) {
   syncBodyModeClasses();
   updateHUD(true);
 
-  if (showWelcome) showBanner('LOBBY PRONTO', 'Gere as tuas cores ou entra numa sala.', 1200);
+  if (showWelcome) showBanner('LOBBY PRONTO', 'Gere as tuas skins ou entra numa sala.', 1200);
 }
 
 function resetPositionsForRound() {
@@ -1781,22 +1790,13 @@ function syncRivalFromPeers() {
     rival.skinId = sk.id;
     rival.hasKawaiiHat = false;
     rival.hasConicalHat = false;
-    rival.body = sk.body;
-    rival.ear = sk.ear;
-    rival.hat = sk.hat;
-    rival.hatShade = sk.hatShade;
   } else if (gameMode === 'match') {
     rival.name = 'A aguardar...';
     rival.hasKawaiiHat = false;
     rival.hasConicalHat = false;
   }
   if (typeof drawAvatarPortrait === 'function') {
-    drawAvatarPortrait(document.getElementById('ui-rival-avatar'), {
-      body: rival.body || '#f472b6',
-      ear: rival.ear || '#fbcfe8',
-      hat: rival.hat || '#f59e0b',
-      hatShade: rival.hatShade || '#d97706'
-    }, false);
+    drawAvatarPortrait(document.getElementById('ui-rival-avatar'), getSkinById(rival.skinId), false);
   }
   updateHUD(true);
 }
@@ -1920,7 +1920,7 @@ function triggerDash(fighter, dirX, dirY, isPlayer = true) {
       addFloatingText(fighter.x, fighter.y - 24, 'DOUBLE DASH!', '#fde047');
     } else {
       playTone(460, 'sine', 0.14, 0.08, 220);
-      spawnParticles(fighter.x, fighter.y, currentSkin.body, 9, 140);
+      spawnParticles(fighter.x, fighter.y, '#38bdf8', 9, 140);
     }
     updateHUD(true);
   }
@@ -2093,12 +2093,12 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
     fighter.vx = fighter.dashDirX * spd;
     fighter.vy = fighter.dashDirY * spd * 0.78;
     if (isPlayer) {
-      fighter.trail.push({ x: fighter.x, y: fighter.y, alpha: 0.5, color: fighter.isDoubleDashActive ? '#fde047' : currentSkin.body });
+      fighter.trail.push({ x: fighter.x, y: fighter.y, alpha: 0.5, color: fighter.isDoubleDashActive ? '#fde047' : '#38bdf8' });
       if (fighter.trail.length > 5) fighter.trail.shift();
     }
     if (fighter.dashTimer <= 0) fighter.isDoubleDashActive = false;
     if (isPlayer && Math.random() < 0.45) {
-      spawnParticles(fighter.x, fighter.y, fighter.isDoubleDashActive ? '#fde047' : currentSkin.body, fighter.isDoubleDashActive ? 2 : 1, 55);
+      spawnParticles(fighter.x, fighter.y, fighter.isDoubleDashActive ? '#fde047' : '#38bdf8', fighter.isDoubleDashActive ? 2 : 1, 55);
     }
   } else {
     const accel = fighter.onGround ? PHYSICS.moveAccel : PHYSICS.airAccel;
