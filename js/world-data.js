@@ -33,15 +33,14 @@ const PHYSICS = {
 };
 
 const SHOP_ITEM_META = {
+  chibi_default: { category: 'skins', price: 0, accent: '#38bdf8' },
+  elfo_arqueiro_sheet: { category: 'skins', price: 250, accent: '#4ade80' },
   cyan_rat: { category: 'skins', price: 0, accent: '#38bdf8' },
   sakura_rat: { category: 'skins', price: 1, accent: '#f472b6' },
   amber_rat: { category: 'skins', price: 2, accent: '#fbbf24' },
   mint_rat: { category: 'skins', price: 3, accent: '#34d399' },
   violet_rat: { category: 'skins', price: 4, accent: '#c084fc' },
-  crimson_rat: { category: 'skins', price: 6, accent: '#f87171' },
-  conical_hat_acc: { category: 'accessories', price: 0, accent: '#f59e0b' },
-  trail_spark_eff: { category: 'effects', price: 2, accent: '#fde047' },
-  trail_sakura_eff: { category: 'effects', price: 3, accent: '#fbcfe8' }
+  crimson_rat: { category: 'skins', price: 6, accent: '#f87171' }
 };
 
 const ARENAS = [
