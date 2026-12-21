@@ -78,10 +78,17 @@ if (typeof window.camera === 'undefined') {
 }
 const camera = window.camera;
 
-if (typeof window.activePlatforms === 'undefined') {
+if (!Array.isArray(window.activePlatforms)) {
   window.activePlatforms = [];
 }
-let activePlatforms = window.activePlatforms;
+
+function getActivePlatforms() {
+  return Array.isArray(window.activePlatforms) ? window.activePlatforms : [];
+}
+
+function setActivePlatforms(list) {
+  window.activePlatforms = Array.isArray(list) ? list : [];
+}
 
 let playerCoins = INITIAL_PLAYER_COINS;
 let currentSkin = DEFAULT_BASE_MODEL;
@@ -1168,7 +1175,7 @@ function handleForceLogout(reason = 'A tua conta foi ligada noutro dispositivo.'
 
   lobbyReady = false;
   gameMode = 'lobby';
-  activePlatforms = [];
+  setActivePlatforms([]);
   roundPaused = false;
   matchFinished = false;
   player.trail = [];
@@ -1930,8 +1937,7 @@ function enterLobbyMode(showWelcome = true) {
   syncPlayerNameFromLobbyInput();
   clearTouchInputs();
   gameMode = 'lobby';
-  activePlatforms = [];
-  window.activePlatforms = activePlatforms;
+  setActivePlatforms([]);
   roundPaused = false;
   matchFinished = false;
   dashHitCooldown = 0;
@@ -1998,8 +2004,7 @@ function applyServerRoomMatch(room) {
   roomConfig.roomLabel = room.title || `Sala de ${playerDisplayName}`;
   window.currentArena = arenas[roomConfig.mapIdx];
   currentArena = window.currentArena;
-  activePlatforms = typeof buildArenaPlatforms === 'function' ? buildArenaPlatforms(currentArena) : [];
-  window.activePlatforms = activePlatforms;
+  setActivePlatforms(typeof buildArenaPlatforms === 'function' ? buildArenaPlatforms(currentArena) : []);
 
   roundNumber = 1;
   playerRoundWins = 0;
@@ -2400,11 +2405,12 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
 
   if (fighter.jumpBufferTimer > 0) executeJump(fighter, isPlayer);
 
+  const platforms = getActivePlatforms();
   const prevVy = fighter.vy;
   fighter.x += fighter.vx * dt;
   fighter.onWall = 0;
 
-  for (const p of activePlatforms) {
+  for (const p of platforms) {
     if (p.type === 'startFloor' || p.type === 'upperFloor') continue;
     if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
       if (fighter.vx > 0) {
@@ -2436,7 +2442,7 @@ function stepFighter(fighter, moveInput, dt, isPlayer) {
   fighter.y += fighter.vy * dt;
   fighter.onGround = false;
 
-  for (const p of activePlatforms) {
+  for (const p of platforms) {
     if (rectsOverlap(fighter.x - fighter.w / 2, fighter.y - fighter.h / 2, fighter.w, fighter.h, p.x, p.y, p.w, p.h)) {
       if (p.type === 'startFloor' || p.type === 'upperFloor') {
         if (fighter.vy >= 0 && prevBottom <= p.y + 18) {
@@ -2690,11 +2696,10 @@ function ensureArenaFallbackRender(now) {
   if (gameMode !== 'match' || !ctx) return;
 
   const arena = (typeof currentArena !== 'undefined' && currentArena) ? currentArena : getArenasSafe()[0];
-  if (!Array.isArray(activePlatforms) || activePlatforms.length === 0) {
-    if (typeof buildArenaPlatforms === 'function') {
-      activePlatforms = buildArenaPlatforms(arena);
-      window.activePlatforms = activePlatforms;
-    }
+  let platforms = getActivePlatforms();
+  if (platforms.length === 0 && typeof buildArenaPlatforms === 'function') {
+    platforms = buildArenaPlatforms(arena);
+    setActivePlatforms(platforms);
   }
 
   const zoom = Number.isFinite(camera.zoom) && camera.zoom > 0 ? camera.zoom : 1;
@@ -2705,8 +2710,8 @@ function ensureArenaFallbackRender(now) {
   ctx.scale(zoom, zoom);
   ctx.translate(-camX, -camY);
 
-  if (Array.isArray(activePlatforms) && activePlatforms.length > 0) {
-    for (const p of activePlatforms) {
+  if (platforms.length > 0) {
+    for (const p of platforms) {
       if (!p) continue;
       ctx.fillStyle = p.type === 'wall' ? '#334155' : '#1e293b';
       ctx.fillRect(p.x, p.y, p.w, p.h);
