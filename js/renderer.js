@@ -7,7 +7,7 @@ function drawRoundedRect(context, x, y, w, h, r = 6) {
   if (!targetCtx) return;
 
   const rx = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? context : x;
-  const ry = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? x : y;
+  const ry = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? context : y;
   const rw = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? y : w;
   const rh = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? w : h;
   const rr = (typeof x === 'number' && typeof context?.beginPath !== 'function') ? h : r;
@@ -47,6 +47,12 @@ function safeEscapeText(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function getRendererPlatforms() {
+  if (Array.isArray(window.activePlatforms)) return window.activePlatforms;
+  if (typeof activePlatforms !== 'undefined' && Array.isArray(activePlatforms)) return activePlatforms;
+  return [];
 }
 
 function rebuildBackgroundCache() {
@@ -220,9 +226,10 @@ function drawArenaBackdrop() {
 }
 
 function drawGroundShadow(f) {
-  if (!Array.isArray(activePlatforms)) return;
+  const platforms = getRendererPlatforms();
+  if (!platforms.length) return;
   let nearestY = null;
-  for (const p of activePlatforms) {
+  for (const p of platforms) {
     if (p.type === 'wall') continue;
     if (f.x >= p.x - 6 && f.x <= p.x + p.w + 6 && p.y >= f.y + f.h * 0.5 - 4) {
       if (nearestY === null || p.y < nearestY) {
@@ -326,6 +333,11 @@ function drawFighter(f, skinObj, label, isMe, nowSec = 0) {
       conicalHat: hatFlag,
       isMoving
     });
+  } else if (typeof drawChibiSpriteSheet === 'function') {
+    ctx.save();
+    ctx.translate(0, f.h * 0.5);
+    drawChibiSpriteSheet(ctx, { facing: f.facing || 1, isMoving, targetHeight: (skinObj && skinObj.targetHeight) || 90 }, nowSec, skinObj);
+    ctx.restore();
   } else {
     ctx.fillStyle = (skinObj && skinObj.body) || '#38bdf8';
     drawRoundedRect(ctx, -f.w * 0.5, -f.h * 0.5, f.w, f.h, 8);
@@ -368,10 +380,24 @@ function draw(now = performance.now()) {
     return;
   }
 
-  const zoom = (typeof camera !== 'undefined' && camera.zoom) ? camera.zoom : 1;
-  const camX = (typeof camera !== 'undefined' && Number.isFinite(camera.x)) ? camera.x : 0;
-  const camY = (typeof camera !== 'undefined' && Number.isFinite(camera.y)) ? camera.y : 0;
-  const shake = (typeof camera !== 'undefined' && camera.shake) ? camera.shake : 0;
+  const arena = (typeof currentArena !== 'undefined' && currentArena)
+    ? currentArena
+    : (typeof getArenasSafe === 'function' ? getArenasSafe()[0] : null);
+
+  let platforms = getRendererPlatforms();
+  if (platforms.length === 0 && arena && typeof buildArenaPlatforms === 'function') {
+    platforms = buildArenaPlatforms(arena);
+    if (typeof setActivePlatforms === 'function') setActivePlatforms(platforms);
+    else window.activePlatforms = platforms;
+  }
+
+  const cam = (typeof window.camera !== 'undefined' && window.camera)
+    ? window.camera
+    : ((typeof camera !== 'undefined' && camera) ? camera : { x: 0, y: 0, zoom: 1, shake: 0 });
+  const zoom = cam.zoom || 1;
+  const camX = Number.isFinite(cam.x) ? cam.x : 0;
+  const camY = Number.isFinite(cam.y) ? cam.y : 0;
+  const shake = cam.shake || 0;
 
   const sx = shake > 0.1 ? (Math.random() - 0.5) * shake : 0;
   const sy = shake > 0.1 ? (Math.random() - 0.5) * shake : 0;
@@ -401,28 +427,28 @@ function draw(now = performance.now()) {
 
   drawArenaBackdrop();
 
-  if (currentArena) {
+  if (arena) {
     const viewW = W / zoom;
     const viewH = H / zoom;
     const abyssLeft = Math.min(-40, camX - 40);
-    const abyssWidth = Math.max(viewW + 160, currentArena.width + 160);
-    const abyssHeight = Math.max(180, (camY + viewH) - currentArena.abyssY + 120);
+    const abyssWidth = Math.max(viewW + 160, arena.width + 160);
+    const abyssHeight = Math.max(180, (camY + viewH) - arena.abyssY + 120);
 
     ctx.fillStyle = 'rgba(185, 28, 28, 0.36)';
-    ctx.fillRect(abyssLeft, currentArena.abyssY, abyssWidth, abyssHeight);
+    ctx.fillRect(abyssLeft, arena.abyssY, abyssWidth, abyssHeight);
 
     ctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.moveTo(abyssLeft, currentArena.abyssY);
-    ctx.lineTo(abyssLeft + abyssWidth, currentArena.abyssY);
+    ctx.moveTo(abyssLeft, arena.abyssY);
+    ctx.lineTo(abyssLeft + abyssWidth, arena.abyssY);
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  for (const p of (activePlatforms || [])) {
-    if (p.type === 'wall') continue;
+  for (const p of platforms) {
+    if (!p || p.type === 'wall') continue;
     if (p.type === 'upperFloor') {
       const uGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
       uGrad.addColorStop(0, '#1e3a5f');
@@ -468,7 +494,7 @@ function draw(now = performance.now()) {
   for (const peer of (remotePeers || [])) {
     if (peer.mode && peer.mode !== 'match') continue;
     const sk = typeof getSkinById === 'function' ? getSkinById(peer.skinId) : currentSkin;
-    const peerOnGround = currentArena ? Math.abs((peer.y + 15) - currentArena.startFloorY) < 4 : false;
+    const peerOnGround = arena ? Math.abs((peer.y + 15) - arena.startFloorY) < 4 : false;
     const peerHasHat = peer.hasKawaiiHat !== undefined && peer.hasKawaiiHat !== null
       ? safeParseBoolean(peer.hasKawaiiHat, false)
       : (peer.hasConicalHat !== undefined && peer.hasConicalHat !== null
